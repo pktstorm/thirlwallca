@@ -2,7 +2,10 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.auth.cognito import get_current_user
+from app.auth.rbac import ensure_author
 from app.deps import get_db
+from app.domain.enums import UserRole
 from app.domain.models import Comment, CommentLike, User
 from app.http.schemas.comment import CommentCreate, CommentUpdate, CommentResponse
 
@@ -61,6 +64,7 @@ async def list_comments(
 @router.post("", response_model=CommentResponse, status_code=status.HTTP_201_CREATED)
 async def create_comment(
     data: CommentCreate,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     # Validate that exactly one target is provided
@@ -71,7 +75,7 @@ async def create_comment(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Exactly one of person_id, story_id, or media_id must be provided",
         )
-    comment = Comment(**data.model_dump())
+    comment = Comment(**data.model_dump(), author_id=current_user.id)
     db.add(comment)
     await db.flush()
     await db.refresh(comment)
@@ -82,12 +86,14 @@ async def create_comment(
 async def update_comment(
     comment_id: uuid.UUID,
     data: CommentUpdate,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(Comment).where(Comment.id == comment_id))
     comment = result.scalar_one_or_none()
     if not comment:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
+    ensure_author(comment.author_id, current_user)
     comment.body = data.body
     await db.flush()
     await db.refresh(comment)
@@ -97,19 +103,21 @@ async def update_comment(
 @router.delete("/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_comment(
     comment_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(Comment).where(Comment.id == comment_id))
     comment = result.scalar_one_or_none()
     if not comment:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
+    ensure_author(comment.author_id, current_user, UserRole.ADMIN)
     await db.delete(comment)
 
 
 @router.post("/{comment_id}/like", status_code=status.HTTP_200_OK)
 async def toggle_like(
     comment_id: uuid.UUID,
-    user_id: uuid.UUID = Query(..., description="The user toggling the like"),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Toggle a like on a comment. If the like exists, remove it; otherwise, create it."""
@@ -123,7 +131,7 @@ async def toggle_like(
     existing = await db.execute(
         select(CommentLike).where(
             CommentLike.comment_id == comment_id,
-            CommentLike.user_id == user_id,
+            CommentLike.user_id == current_user.id,
         )
     )
     like = existing.scalar_one_or_none()
@@ -135,7 +143,7 @@ async def toggle_like(
         action = "unliked"
     else:
         # Like
-        new_like = CommentLike(comment_id=comment_id, user_id=user_id)
+        new_like = CommentLike(comment_id=comment_id, user_id=current_user.id)
         db.add(new_like)
         comment.likes_count = comment.likes_count + 1
         action = "liked"

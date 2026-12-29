@@ -9,7 +9,6 @@ class StoryCreate(BaseModel):
     subtitle: str | None = None
     content: dict[str, Any]
     cover_image_url: str | None = None
-    author_id: uuid.UUID
     published: bool = False
 
 

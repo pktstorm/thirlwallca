@@ -105,7 +105,6 @@ export function DiscussionPanel({ storyId, personId }: DiscussionPanelProps) {
     }) => {
       await api.post("/comments", {
         body,
-        author_id: user?.id,
         story_id: storyId,
         person_id: personId,
         parent_comment_id: parentCommentId ?? null,

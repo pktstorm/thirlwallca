@@ -9,6 +9,7 @@ from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.cognito import get_current_user
+from app.auth.rbac import EDITORS, require_role
 from app.deps import get_db
 from app.domain.models import FamilyEvent, FamilyEventRsvp, FamilyEventPhoto, FamilyEventComment, User
 
@@ -232,7 +233,7 @@ async def get_event(
 @router.post("", status_code=201)
 async def create_event(
     body: EventCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(*EDITORS)),
     db: AsyncSession = Depends(get_db),
 ):
     event = FamilyEvent(
@@ -254,7 +255,7 @@ async def create_event(
 async def update_event(
     event_id: str,
     body: EventUpdate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(*EDITORS)),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(FamilyEvent).where(FamilyEvent.id == event_id))
@@ -291,7 +292,7 @@ async def update_event(
 @router.delete("/{event_id}", status_code=204)
 async def delete_event(
     event_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(*EDITORS)),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(FamilyEvent).where(FamilyEvent.id == event_id))

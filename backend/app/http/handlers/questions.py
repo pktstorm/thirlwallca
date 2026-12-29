@@ -7,7 +7,10 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.cognito import get_current_user
+from app.auth.rbac import EDITORS, ensure_author
 from app.deps import get_db
+from app.domain.enums import UserRole
 from app.domain.models import FamilyAnswer, FamilyQuestion, User
 
 router = APIRouter()
@@ -21,12 +24,10 @@ class QuestionCreate(BaseModel):
     title: str
     body: Optional[str] = None
     person_id: Optional[uuid.UUID] = None
-    author_id: uuid.UUID
 
 
 class AnswerCreate(BaseModel):
     body: str
-    author_id: uuid.UUID
 
 
 class AnswerResponse(BaseModel):
@@ -183,9 +184,10 @@ async def get_question(
 @router.post("", response_model=QuestionListResponse, status_code=status.HTTP_201_CREATED)
 async def create_question(
     data: QuestionCreate,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    question = FamilyQuestion(**data.model_dump())
+    question = FamilyQuestion(**data.model_dump(), author_id=current_user.id)
     db.add(question)
     await db.flush()
     await db.refresh(question)
@@ -212,6 +214,7 @@ async def create_question(
 async def create_answer(
     question_id: uuid.UUID,
     data: AnswerCreate,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     # Verify question exists
@@ -219,7 +222,7 @@ async def create_answer(
     if not q_result.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found")
 
-    answer = FamilyAnswer(question_id=question_id, body=data.body, author_id=data.author_id)
+    answer = FamilyAnswer(question_id=question_id, body=data.body, author_id=current_user.id)
     db.add(answer)
     await db.flush()
     await db.refresh(answer)
@@ -241,6 +244,7 @@ async def create_answer(
 @router.put("/{question_id}/resolve", response_model=QuestionListResponse)
 async def toggle_resolved(
     question_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(FamilyQuestion).where(FamilyQuestion.id == question_id))
@@ -248,6 +252,7 @@ async def toggle_resolved(
     if not question:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found")
 
+    ensure_author(question.author_id, current_user, *EDITORS)
     question.is_resolved = not question.is_resolved
     await db.flush()
     await db.refresh(question)
@@ -279,10 +284,12 @@ async def toggle_resolved(
 @router.delete("/{question_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_question(
     question_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(FamilyQuestion).where(FamilyQuestion.id == question_id))
     question = result.scalar_one_or_none()
     if not question:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found")
+    ensure_author(question.author_id, current_user, UserRole.ADMIN)
     await db.delete(question)

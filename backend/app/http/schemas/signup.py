@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, EmailStr
 
@@ -64,3 +64,15 @@ class OnboardCompleteBody(BaseModel):
     token: str
     password: str
     linked_person_id: uuid.UUID | None = None
+
+
+class OnboardPerson(BaseModel):
+    """Just enough to recognise yourself in the tree while signing up."""
+
+    id: uuid.UUID
+    first_name: str
+    last_name: str
+    birth_date: date | None = None
+    gender: str | None = None
+
+    model_config = {"from_attributes": True}

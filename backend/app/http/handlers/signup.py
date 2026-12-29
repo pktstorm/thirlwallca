@@ -18,9 +18,11 @@ from app.config import settings
 from app.deps import get_db
 from app.domain.models import OnboardToken, SignupCode, SignupRequest, User
 from app.domain.enums import SignupStatus, UserRole
+from app.http.handlers.search import search_persons
 from app.http.schemas.signup import (
     CheckSignupCodeBody,
     OnboardCompleteBody,
+    OnboardPerson,
     OnboardValidateResponse,
     RequestAccessBody,
     RequestSetupLinkBody,
@@ -218,27 +220,29 @@ async def request_setup_link(
     }
 
 
-@router.get("/onboard/validate", response_model=OnboardValidateResponse)
-async def validate_onboard_token(
-    token: str = Query(...),
-    db: AsyncSession = Depends(get_db),
-):
-    """Validate an onboard token and return the signup request details."""
-    result = await db.execute(
-        select(OnboardToken).where(OnboardToken.token == token)
-    )
+async def _open_onboard_token(token: str, db: AsyncSession) -> OnboardToken:
+    """Return the setup link's token, or raise 410 if it can't be used."""
+    result = await db.execute(select(OnboardToken).where(OnboardToken.token == token))
     onboard = result.scalar_one_or_none()
 
     if not onboard:
         # 410, not 404: CloudFront replaces every 404 with the app's index.html
         # and a 200, which made bad links look valid.
         raise HTTPException(status_code=410, detail="This link isn't valid.")
-
-    now = datetime.now(timezone.utc)
     if onboard.used_at is not None:
         raise HTTPException(status_code=410, detail="This link has already been used.")
-    if onboard.expires_at.replace(tzinfo=timezone.utc) < now:
+    if onboard.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
         raise HTTPException(status_code=410, detail="This link has expired.")
+    return onboard
+
+
+@router.get("/onboard/validate", response_model=OnboardValidateResponse)
+async def validate_onboard_token(
+    token: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
+    """Validate an onboard token and return the signup request details."""
+    onboard = await _open_onboard_token(token, db)
 
     # Get signup request
     result = await db.execute(
@@ -256,26 +260,29 @@ async def validate_onboard_token(
     )
 
 
+@router.get("/onboard/people", response_model=list[OnboardPerson])
+async def search_onboard_people(
+    token: str = Query(...),
+    q: str = Query(..., min_length=2, max_length=100),
+    db: AsyncSession = Depends(get_db),
+):
+    """Find yourself in the tree while creating a password.
+
+    There is no account to sign in with yet, so the setup link stands in for
+    one, and only enough to recognise a person is returned.
+    """
+    await _open_onboard_token(token, db)
+    return await search_persons(q=q, place=None, occupation=None, skip=0, limit=10, db=db)
+
+
 @router.post("/onboard/complete", response_model=TokenResponse)
 async def complete_onboard(
     body: OnboardCompleteBody,
     db: AsyncSession = Depends(get_db),
 ):
     """Complete onboarding: set password in Cognito and optionally link to a person."""
-    # Validate token
-    result = await db.execute(
-        select(OnboardToken).where(OnboardToken.token == body.token)
-    )
-    onboard = result.scalar_one_or_none()
-
-    if not onboard:
-        raise HTTPException(status_code=410, detail="This link isn't valid.")
-
+    onboard = await _open_onboard_token(body.token, db)
     now = datetime.now(timezone.utc)
-    if onboard.used_at is not None:
-        raise HTTPException(status_code=410, detail="This link has already been used.")
-    if onboard.expires_at.replace(tzinfo=timezone.utc) < now:
-        raise HTTPException(status_code=410, detail="This link has expired.")
 
     email = onboard.email
 

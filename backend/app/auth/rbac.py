@@ -1,28 +1,32 @@
 """Role-based access control dependencies for FastAPI.
 
-Usage in route handlers:
+Every router except health, auth and signup is mounted in app/main.py with one
+of these, so a new endpoint is protected without its author remembering to do
+anything:
 
-    from app.auth.rbac import require_role
-    from app.domain.enums import UserRole
+    get_current_user        any signed-in user (from app.auth.cognito)
+    editors_write           anyone signed in reads, editors and admins change
+    editors_write_or_own    as above, and people may edit their own profile
+    require_role(...)       only the given roles
 
-    @router.get("/admin-only")
-    async def admin_endpoint(
-        current_user: User = Depends(require_role(UserRole.ADMIN)),
-    ):
-        ...
-
-    @router.get("/editors-and-admins")
-    async def editor_endpoint(
-        current_user: User = Depends(require_role(UserRole.ADMIN, UserRole.EDITOR)),
-    ):
-        ...
+Individual endpoints can be stricter by adding require_role themselves, or by
+calling ensure_author for things people write under their own name.
 """
 
-from fastapi import Depends, HTTPException, status
+import uuid
+
+from fastapi import Depends, HTTPException, Request, status
 
 from app.auth.cognito import get_current_user
 from app.domain.enums import UserRole
 from app.domain.models import User
+
+EDITORS = (UserRole.ADMIN, UserRole.EDITOR)
+_READ_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _forbidden(detail: str = "Insufficient permissions") -> HTTPException:
+    return HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
 
 
 def require_role(*roles: UserRole):
@@ -30,10 +34,34 @@ def require_role(*roles: UserRole):
 
     async def checker(current_user: User = Depends(get_current_user)) -> User:
         if current_user.role not in roles:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Insufficient permissions",
-            )
+            raise _forbidden()
         return current_user
 
     return checker
+
+
+async def editors_write(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Anyone signed in may read; only editors and admins may change anything."""
+    if request.method not in _READ_METHODS and current_user.role not in EDITORS:
+        raise _forbidden()
+    return current_user
+
+
+async def editors_write_or_own(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Like editors_write, but everyone may edit the person they are linked to."""
+    own = current_user.linked_person_id
+    if own is not None and request.path_params.get("person_id") == str(own):
+        return current_user
+    return await editors_write(request, current_user)
+
+
+def ensure_author(author_id: uuid.UUID | None, user: User, *also: UserRole) -> None:
+    """Raise 403 unless the user wrote this, or has one of the other roles given."""
+    if author_id != user.id and user.role not in also:
+        raise _forbidden("Only the person who wrote this can do that.")

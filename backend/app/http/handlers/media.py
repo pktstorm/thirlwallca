@@ -4,8 +4,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 import boto3
 from app.config import settings
+from app.auth.cognito import get_current_user
 from app.deps import get_db
-from app.domain.models import Media, MediaPerson
+from app.domain.models import Media, MediaPerson, User
 from app.http.schemas.media import (
     MediaCreate,
     MediaUpdate,
@@ -56,9 +57,10 @@ async def list_media(
 @router.post("", response_model=MediaResponse, status_code=status.HTTP_201_CREATED)
 async def create_media(
     data: MediaCreate,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    media = Media(**data.model_dump())
+    media = Media(**data.model_dump(), uploaded_by=current_user.id)
     db.add(media)
     await db.flush()
     await db.refresh(media)

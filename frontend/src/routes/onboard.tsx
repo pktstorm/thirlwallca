@@ -126,8 +126,8 @@ function OnboardPage() {
     const timeout = setTimeout(async () => {
       setSearchingPersons(true)
       try {
-        const { data } = await api.get("/search", {
-          params: { q: personQuery, limit: 10 },
+        const { data } = await api.get("/auth/onboard/people", {
+          params: { token, q: personQuery },
         })
         setPersonResults(
           data.map((p: any) => ({
@@ -146,7 +146,7 @@ function OnboardPage() {
     }, 300)
 
     return () => clearTimeout(timeout)
-  }, [personQuery])
+  }, [personQuery, token])
 
   const passwordValid = useMemo(() => {
     return (

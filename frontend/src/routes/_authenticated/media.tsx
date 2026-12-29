@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { Plus, Upload } from "lucide-react"
 import { api } from "../../lib/api"
+import { useAuthStore } from "../../stores/authStore"
 import type { Media, MediaType } from "../../types/media"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { Breadcrumbs } from "../../components/layout/Breadcrumbs"
@@ -75,6 +76,8 @@ function MediaGalleryPage() {
   const [page, setPage] = useState(0)
   const [selectedMedia, setSelectedMedia] = useState<Media | null>(null)
   const [needsInfo, setNeedsInfo] = useState<NeedsInfoFilter>("")
+  const user = useAuthStore((s) => s.user)
+  const canEdit = user?.role === "admin" || user?.role === "editor"
   const [showUpload, setShowUpload] = useState(false)
 
   // Reset page when filter changes
@@ -187,10 +190,12 @@ function MediaGalleryPage() {
                 history
               </p>
             </div>
-            <button onClick={() => setShowUpload(true)} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-earth-900 font-medium text-sm hover:bg-primary-dark hover:text-white transition-colors shadow-sm">
-              <Plus className="h-4 w-4" />
-              Upload New Media
-            </button>
+            {canEdit && (
+              <button onClick={() => setShowUpload(true)} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-earth-900 font-medium text-sm hover:bg-primary-dark hover:text-white transition-colors shadow-sm">
+                <Plus className="h-4 w-4" />
+                Upload New Media
+              </button>
+            )}
           </div>
 
           {/* Filter bar */}
@@ -237,7 +242,7 @@ function MediaGalleryPage() {
               </p>
             </div>
           ) : sortedMedia.length === 0 ? (
-            <EmptyState onUpload={() => setShowUpload(true)} />
+            <EmptyState onUpload={canEdit ? () => setShowUpload(true) : undefined} />
           ) : (
             <>
               <MasonryGrid>
@@ -290,7 +295,7 @@ function SkeletonGrid() {
   )
 }
 
-function EmptyState({ onUpload }: { onUpload: () => void }) {
+function EmptyState({ onUpload }: { onUpload?: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center py-20">
       <div className="w-16 h-16 rounded-full bg-sage-100 dark:bg-dark-surface flex items-center justify-center mb-4">
@@ -300,13 +305,16 @@ function EmptyState({ onUpload }: { onUpload: () => void }) {
         No media yet
       </h3>
       <p className="text-sage-400 dark:text-dark-text-muted text-sm mb-6 text-center max-w-xs">
-        Start building your family archive by uploading photos, documents,
-        videos, and audio recordings.
+        {onUpload
+          ? "Start building your family archive by uploading photos, documents, videos, and audio recordings."
+          : "Photos, documents, videos and recordings will appear here."}
       </p>
-      <button onClick={onUpload} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-earth-900 font-medium text-sm hover:bg-primary-dark hover:text-white transition-colors shadow-sm">
-        <Plus className="h-4 w-4" />
-        Upload New Media
-      </button>
+      {onUpload && (
+        <button onClick={onUpload} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-earth-900 font-medium text-sm hover:bg-primary-dark hover:text-white transition-colors shadow-sm">
+          <Plus className="h-4 w-4" />
+          Upload New Media
+        </button>
+      )}
     </div>
   )
 }

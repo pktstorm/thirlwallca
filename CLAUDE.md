@@ -59,6 +59,7 @@ docker/            Docker Compose for local PostgreSQL
 - Auth via Cognito JWT in Authorization header; DB role is source of truth (not Cognito claim)
 - Signup flow: request-access → admin approval OR signup code → onboard (set password)
 - Setup links: every create/reset password email goes through `services/setup_link_service.py`; always show the admin whether the email was really sent
+- Access control: every router in `app/main.py` is mounted with a policy from `auth/rbac.py`; only health, auth and signup are public. `tests/test_access_control.py` fails if a route is left open. Take authorship from `current_user`, never from the request body
 - Audit logging via `log_audit()` for all mutations
 - Error capture middleware stores 500s in error_logs table
 - Use `values_callable=lambda e: [m.value for m in e]` on Enum columns for PostgreSQL compatibility
