@@ -411,7 +411,7 @@ function StoryEditorPage() {
             items={[
               {
                 label: "Family Tree",
-                onClick: () => navigate({ to: "/tree" }),
+                onClick: () => navigate({ to: "/tree/$personId", params: { personId } }),
               },
               {
                 label: personName,

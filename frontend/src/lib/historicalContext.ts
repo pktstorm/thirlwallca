@@ -83,6 +83,14 @@ const MILESTONES: HistoricalEvent[] = [
   { year: 2022, event: "Queen Elizabeth II died; Charles III became King" },
 ]
 
+/** World events inside a span of years, thinned evenly to at most `limit`. */
+export function getWorldEvents(from: number, to: number, limit: number): { year: number; event: string }[] {
+  const inRange = MILESTONES.filter((m) => m.year > from && m.year <= to)
+  if (inRange.length <= limit) return inRange
+  const step = inRange.length / limit
+  return Array.from({ length: limit }, (_, i) => inRange[Math.floor(i * step + step / 2)]!)
+}
+
 /**
  * Find the closest historical event to a given year.
  */

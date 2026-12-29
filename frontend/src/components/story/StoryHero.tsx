@@ -84,7 +84,7 @@ export function StoryHero({
             items={[
               {
                 label: "Family Tree",
-                onClick: () => navigate({ to: "/tree" }),
+                onClick: () => navigate({ to: "/tree/$personId", params: { personId: person.id } }),
               },
               {
                 label: fullName,

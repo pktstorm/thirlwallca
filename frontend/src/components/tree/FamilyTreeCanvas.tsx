@@ -276,22 +276,12 @@ function FamilyTreeCanvasInner({
     return computeDirectLinePersonIds(focusedPersonId, apiEdges)
   }, [focusedPersonId, apiEdges])
 
-  // Combined visibility at person level, then convert to unit IDs
-  const visibleUnitIds = useMemo<Set<string> | null>(() => {
-    let visiblePersonIds: Set<string> | null = null
-
-    if (timeVisiblePersonIds && directLinePersonIds) {
-      visiblePersonIds = new Set<string>()
-      for (const id of timeVisiblePersonIds) {
-        if (directLinePersonIds.has(id)) visiblePersonIds.add(id)
-      }
-    } else {
-      visiblePersonIds = timeVisiblePersonIds ?? directLinePersonIds
-    }
-
-    if (!visiblePersonIds) return null
-    return personIdsToUnitIds(visiblePersonIds, personToUnit)
-  }, [timeVisiblePersonIds, directLinePersonIds, personToUnit])
+  // Only the time filter hides people. Focusing someone highlights their direct
+  // line and leaves everyone else in place, dimmed.
+  const visibleUnitIds = useMemo<Set<string> | null>(
+    () => (timeVisiblePersonIds ? personIdsToUnitIds(timeVisiblePersonIds, personToUnit) : null),
+    [timeVisiblePersonIds, personToUnit],
+  )
 
   // Compute layout when API data changes
   useEffect(() => {
@@ -405,6 +395,7 @@ function FamilyTreeCanvasInner({
             isDirectLine,
             childNodeIds: e.data?.childNodeIds ?? [],
             parentNodeId: e.data?.parentNodeId ?? "",
+            path: e.data?.path,
           },
         }
       }),
@@ -416,16 +407,18 @@ function FamilyTreeCanvasInner({
     }
 
     const timeout = setTimeout(() => {
-      if (visibleUnitIds) {
-        const visibleRfNodes = Array.from(visibleUnitIds).map((id) => ({ id }))
-        fitView({ nodes: visibleRfNodes, duration: 800, padding: 0.2 })
+      // Frame the highlighted line if there is one, otherwise everyone on show
+      const lineUnitIds = directLinePersonIds && personIdsToUnitIds(directLinePersonIds, personToUnit)
+      const framed = [...(lineUnitIds ?? visibleUnitIds ?? [])].filter((id) => !visibleUnitIds || visibleUnitIds.has(id))
+      if (framed.length > 0) {
+        fitView({ nodes: framed.map((id) => ({ id })), duration: 800, padding: 0.2 })
       } else {
         fitView({ duration: 800, padding: 0.2 })
       }
     }, 50)
 
     return () => clearTimeout(timeout)
-  }, [layoutReady, visibleUnitIds, directLinePersonIds, focusedPersonId, setNodes, setEdges, fitView, units])
+  }, [layoutReady, visibleUnitIds, directLinePersonIds, focusedPersonId, setNodes, setEdges, fitView, units, personToUnit])
 
   // Set focused person from prop
   useEffect(() => {
