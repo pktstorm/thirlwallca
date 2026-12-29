@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_authenticated/questions")({
 
 interface Question {
   id: string; title: string; body: string | null; person_id: string | null
-  person_name: string | null; author_name: string; is_resolved: boolean
+  person_name: string | null; author_id: string; author_name: string; is_resolved: boolean
   answer_count: number; created_at: string
 }
 
@@ -32,6 +32,7 @@ function timeAgo(d: string): string {
 
 function QuestionsPage() {
   const user = useAuthStore((s) => s.user)
+  const canEdit = user?.role === "admin" || user?.role === "editor"
   const queryClient = useQueryClient()
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState("")
@@ -61,7 +62,7 @@ function QuestionsPage() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      await api.post("/questions", { title, body: body || null, author_id: user!.id })
+      await api.post("/questions", { title, body: body || null })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["questions"] })
@@ -71,7 +72,7 @@ function QuestionsPage() {
 
   const answerMutation = useMutation({
     mutationFn: async (questionId: string) => {
-      await api.post(`/questions/${questionId}/answers`, { body: answerText, author_id: user!.id })
+      await api.post(`/questions/${questionId}/answers`, { body: answerText })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["question-answers", expandedId] })
@@ -171,7 +172,7 @@ function QuestionsPage() {
                     </button>
                   </div>
 
-                  {!q.is_resolved && (
+                  {!q.is_resolved && (canEdit || q.author_id === user?.id) && (
                     <button onClick={() => resolveMutation.mutate(q.id)}
                       className="text-xs text-primary-dark hover:text-primary flex items-center gap-1 transition-colors">
                       <Check className="h-3 w-3" /> Mark as answered

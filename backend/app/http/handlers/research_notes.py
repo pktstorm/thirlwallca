@@ -7,7 +7,10 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.cognito import get_current_user
+from app.auth.rbac import EDITORS, ensure_author
 from app.deps import get_db
+from app.domain.enums import UserRole
 from app.domain.models import ResearchNote, User
 
 router = APIRouter()
@@ -22,7 +25,6 @@ class ResearchNoteCreate(BaseModel):
     body: str
     status: str = "open"
     person_id: Optional[uuid.UUID] = None
-    author_id: uuid.UUID
 
 
 class ResearchNoteUpdate(BaseModel):
@@ -94,9 +96,10 @@ async def list_research_notes(
 @router.post("", response_model=ResearchNoteResponse, status_code=status.HTTP_201_CREATED)
 async def create_research_note(
     data: ResearchNoteCreate,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    note = ResearchNote(**data.model_dump())
+    note = ResearchNote(**data.model_dump(), author_id=current_user.id)
     db.add(note)
     await db.flush()
     await db.refresh(note)
@@ -122,6 +125,7 @@ async def create_research_note(
 async def update_research_note(
     note_id: uuid.UUID,
     data: ResearchNoteUpdate,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(ResearchNote).where(ResearchNote.id == note_id))
@@ -129,6 +133,7 @@ async def update_research_note(
     if not note:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Research note not found")
 
+    ensure_author(note.author_id, current_user, *EDITORS)
     update_data = data.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(note, key, value)
@@ -155,10 +160,12 @@ async def update_research_note(
 @router.delete("/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_research_note(
     note_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(ResearchNote).where(ResearchNote.id == note_id))
     note = result.scalar_one_or_none()
     if not note:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Research note not found")
+    ensure_author(note.author_id, current_user, UserRole.ADMIN)
     await db.delete(note)

@@ -112,6 +112,14 @@ resource "aws_instance" "app" {
   tags = {
     Name = "${var.project_name}-app"
   }
+
+  # The production database lives on this machine's disk, so it must never be
+  # replaced as a side effect. A newer Amazon Linux image or a different
+  # db_password value would otherwise do that or restart it.
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [ami, user_data]
+  }
 }
 
 resource "aws_eip_association" "app" {

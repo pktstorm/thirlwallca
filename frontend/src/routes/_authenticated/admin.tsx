@@ -22,6 +22,7 @@ interface SignupRequest {
   id: string; email: string; first_name: string; last_name: string
   status: "pending" | "approved" | "rejected"
   reviewed_at: string | null; reject_reason: string | null; created_at: string
+  has_account: boolean
 }
 
 interface AdminUser {
@@ -77,6 +78,70 @@ function roleBadge(role: string) {
   return colors[role] ?? "bg-sage-50 text-sage-600"
 }
 
+// --- Setup link result: did the email go out, and the link to pass on if not ---
+
+interface SetupLink {
+  setup_url: string
+  email_sent: boolean
+  email_error: string | null
+}
+
+type SetupLinkNotice = SetupLink & { name: string }
+
+function SetupLinkBanner({ notice, onDismiss }: { notice: SetupLinkNotice; onDismiss: () => void }) {
+  const [copied, setCopied] = useState(false)
+  const failed = !notice.email_sent && !!notice.email_error
+
+  return (
+    <div
+      role="status"
+      className={cn(
+        "mb-4 rounded-xl border p-4 text-sm",
+        failed
+          ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+          : "border-primary/40 bg-primary/10 text-earth-900 dark:text-dark-text",
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold">
+            {notice.email_sent
+              ? `Setup email sent to ${notice.name}`
+              : failed
+                ? `${notice.name} was NOT emailed. Send them this link yourself.`
+                : `Setup link for ${notice.name}`}
+          </p>
+          {failed && <p className="mt-1">{notice.email_error}</p>}
+        </div>
+        <button onClick={onDismiss} aria-label="Dismiss" className="p-1 opacity-60 hover:opacity-100">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="mt-3 flex gap-2">
+        <input
+          readOnly
+          aria-label="Setup link"
+          value={notice.setup_url}
+          onFocus={(e) => e.target.select()}
+          className="min-w-0 flex-1 rounded-lg border border-sage-200 bg-white px-3 py-2 text-xs text-earth-900 dark:border-dark-border dark:bg-dark-surface dark:text-dark-text"
+        />
+        <button
+          onClick={async () => {
+            await navigator.clipboard.writeText(notice.setup_url)
+            setCopied(true)
+          }}
+          className="rounded-lg bg-primary-dark px-3 py-2 text-xs font-medium text-white hover:bg-primary hover:text-earth-900"
+        >
+          {copied ? "Copied" : "Copy link"}
+        </button>
+      </div>
+      <p className="mt-2 text-xs opacity-80">
+        They use it to choose a password. It works once, for 7 days. Only share it with {notice.name}.
+      </p>
+    </div>
+  )
+}
+
 // --- Users Tab ---
 
 function UsersTab() {
@@ -100,9 +165,33 @@ function UsersTab() {
     queryFn: async () => { const res = await api.get("/admin/users"); return res.data },
   })
 
+  const [linkNotice, setLinkNotice] = useState<SetupLinkNotice | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const showError = (err: any) => setActionError(err.response?.data?.detail || "Something went wrong. Please try again.")
+
   const approveMutation = useMutation({
-    mutationFn: async (id: string) => { await api.post(`/admin/signup-requests/${id}/approve`) },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["admin-signups"] }) },
+    mutationFn: async (req: SignupRequest) => {
+      const res = await api.post<SetupLink>(`/admin/signup-requests/${req.id}/approve`)
+      return { ...res.data, name: req.first_name }
+    },
+    onSuccess: (notice) => {
+      setActionError(null)
+      setLinkNotice(notice)
+      queryClient.invalidateQueries({ queryKey: ["admin-signups"] })
+    },
+    onError: showError,
+  })
+
+  const setupLinkMutation = useMutation({
+    mutationFn: async ({ req, sendEmail }: { req: SignupRequest; sendEmail: boolean }) => {
+      const res = await api.post<SetupLink>(`/admin/signup-requests/${req.id}/setup-link`, null, {
+        params: { send_email: sendEmail },
+      })
+      return { ...res.data, name: req.first_name }
+    },
+    onSuccess: (notice) => { setActionError(null); setLinkNotice(notice) },
+    onError: showError,
   })
 
   const rejectMutation = useMutation({
@@ -152,14 +241,19 @@ function UsersTab() {
   })
 
   const resetPasswordMutation = useMutation({
-    mutationFn: async (userId: string) => {
-      const res = await api.post(`/admin/users/${userId}/reset-password`)
-      return res.data
+    mutationFn: async (user: AdminUser) => {
+      const res = await api.post<SetupLink>(`/admin/users/${user.id}/reset-password`)
+      return { ...res.data, name: user.display_name }
     },
+    onSuccess: (notice) => {
+      setActionError(null)
+      setLinkNotice(notice)
+      window.scrollTo({ top: 0, behavior: "smooth" })
+    },
+    onError: showError,
   })
 
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null)
-  const [resetSuccessUserId, setResetSuccessUserId] = useState<string | null>(null)
 
   const pendingCount = signupRequests?.filter((r) => r.status === "pending").length ?? 0
 
@@ -167,6 +261,14 @@ function UsersTab() {
     <div className="space-y-8">
       {/* Pending Signup Requests */}
       <section>
+        {actionError && (
+          <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300">
+            {actionError}
+          </p>
+        )}
+        {linkNotice && (
+          <SetupLinkBanner key={linkNotice.setup_url} notice={linkNotice} onDismiss={() => setLinkNotice(null)} />
+        )}
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-earth-900 dark:text-dark-text flex items-center gap-2">
             <UserCheck className="h-5 w-5 text-primary" />
@@ -201,7 +303,7 @@ function UsersTab() {
                 </div>
                 {req.status === "pending" && (
                   <div className="flex gap-2 flex-shrink-0">
-                    <button onClick={() => approveMutation.mutate(req.id)} disabled={approveMutation.isPending}
+                    <button onClick={() => approveMutation.mutate(req)} disabled={approveMutation.isPending}
                       className="flex items-center gap-1 px-2.5 py-1.5 bg-primary-dark text-white text-xs font-medium rounded-lg hover:bg-primary hover:text-earth-900 transition-colors disabled:opacity-50">
                       <Check className="h-3 w-3" /> Approve
                     </button>
@@ -211,7 +313,22 @@ function UsersTab() {
                     </button>
                   </div>
                 )}
-                {req.status !== "pending" && (
+                {req.status === "approved" && !req.has_account && (
+                  <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2">
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                      Approved, no password yet
+                    </span>
+                    <button onClick={() => setupLinkMutation.mutate({ req, sendEmail: true })} disabled={setupLinkMutation.isPending}
+                      className="rounded-lg bg-primary-dark px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-primary hover:text-earth-900 disabled:opacity-50">
+                      Resend email
+                    </button>
+                    <button onClick={() => setupLinkMutation.mutate({ req, sendEmail: false })} disabled={setupLinkMutation.isPending}
+                      className="rounded-lg border border-sage-200 px-2.5 py-1.5 text-xs font-medium text-sage-800 transition-colors hover:bg-sage-50 disabled:opacity-50 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-surface">
+                      Get link
+                    </button>
+                  </div>
+                )}
+                {(req.status === "rejected" || (req.status === "approved" && req.has_account)) && (
                   <span className={cn("text-[10px] font-bold uppercase px-2 py-0.5 rounded-full",
                     req.status === "approved" ? "bg-primary/10 text-primary-dark" : "bg-red-50 text-red-600")}>
                     {req.status}
@@ -283,16 +400,12 @@ function UsersTab() {
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
-                          onClick={() => {
-                            resetPasswordMutation.mutate(u.id, {
-                              onSuccess: () => { setResetSuccessUserId(u.id); setTimeout(() => setResetSuccessUserId(null), 3000) },
-                            })
-                          }}
+                          onClick={() => resetPasswordMutation.mutate(u)}
                           disabled={resetPasswordMutation.isPending}
                           className="text-xs text-sage-400 hover:text-primary-dark transition-colors"
                           title="Send password reset email"
                         >
-                          {resetSuccessUserId === u.id ? "Sent!" : "Reset PW"}
+                          Reset PW
                         </button>
                         <button
                           onClick={() => toggleActiveMutation.mutate(u.id)}

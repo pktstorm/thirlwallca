@@ -14,10 +14,12 @@ interface AddMemberModalProps {
   onCreated: () => void
   existingPersons: ExistingPerson[]
   defaultConnectTo?: string | null
+  /** How the new person relates to `defaultConnectTo` */
+  defaultRelationship?: RelationshipType
 }
 
 type Gender = "male" | "female" | "other" | "unknown"
-type RelationshipType = "parent" | "child" | "spouse"
+export type RelationshipType = "parent" | "child" | "spouse"
 
 interface RelationshipEntry {
   connectTo: string
@@ -57,8 +59,8 @@ const initialFormState: FormState = {
   birthCountry: "",
 }
 
-function makeRelationshipEntry(connectTo = ""): RelationshipEntry {
-  return { connectTo, relationshipType: "child", marriageDate: "" }
+function makeRelationshipEntry(connectTo = "", relationshipType: RelationshipType = "child"): RelationshipEntry {
+  return { connectTo, relationshipType, marriageDate: "" }
 }
 
 // ── Typeahead combobox for person selection ──
@@ -241,6 +243,7 @@ export function AddMemberModal({
   onCreated,
   existingPersons,
   defaultConnectTo,
+  defaultRelationship,
 }: AddMemberModalProps) {
   const [form, setForm] = useState<FormState>(initialFormState)
   const [relationships, setRelationships] = useState<RelationshipEntry[]>([])
@@ -255,7 +258,7 @@ export function AddMemberModal({
       setForm(initialFormState)
       setRelationships(
         defaultConnectTo
-          ? [makeRelationshipEntry(defaultConnectTo)]
+          ? [makeRelationshipEntry(defaultConnectTo, defaultRelationship)]
           : [makeRelationshipEntry()],
       )
       setErrors({})
@@ -263,7 +266,7 @@ export function AddMemberModal({
       setSubmitting(false)
       setSuccess(false)
     }
-  }, [open, defaultConnectTo])
+  }, [open, defaultConnectTo, defaultRelationship])
 
   const updateRelationship = useCallback(
     (index: number, field: keyof RelationshipEntry, value: string) => {

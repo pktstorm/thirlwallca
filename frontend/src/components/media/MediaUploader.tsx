@@ -222,7 +222,7 @@ export function MediaUploader({
       const uploadUrl = new URL(upload_url)
       const s3Bucket = uploadUrl.hostname.split(".")[0] ?? ""
 
-      await api.post("/media/", {
+      await api.post("/media", {
         title: state.title.trim() || null,
         description: state.description.trim() || null,
         media_type: state.mediaType,

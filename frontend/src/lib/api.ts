@@ -23,7 +23,14 @@ api.interceptors.request.use(async (config) => {
 })
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // CloudFront swaps API 403s and 404s for the app's own page with a 200, so
+    // without this check a refused change would look like it had worked.
+    if (String(response.headers["content-type"] ?? "").includes("text/html")) {
+      return Promise.reject(new Error("You don't have access to that, or it no longer exists."))
+    }
+    return response
+  },
   async (error) => {
     if (error.response?.status === 401) {
       window.location.href = "/login"

@@ -19,7 +19,6 @@ class MediaCreate(BaseModel):
     date_taken_approx: bool = False
     location_id: uuid.UUID | None = None
     status: str = "ready"
-    uploaded_by: uuid.UUID
 
 
 class MediaUpdate(BaseModel):

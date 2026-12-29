@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useState, useEffect, useMemo } from "react"
 import { Lock, Eye, EyeOff, Loader2, Search, Check, AlertCircle } from "lucide-react"
 import { signIn, signOut } from "aws-amplify/auth"
@@ -93,7 +93,7 @@ function OnboardPage() {
   // Validate token on mount
   useEffect(() => {
     if (!token) {
-      setInvalidMessage("No token provided. Please use the link from your email.")
+      setInvalidMessage("This address is missing its code. Please use the full link from your email.")
       setValidating(false)
       return
     }
@@ -101,6 +101,11 @@ function OnboardPage() {
     api
       .get("/auth/onboard/validate", { params: { token } })
       .then(({ data }) => {
+        // A bad link can come back as a 200 with the app's HTML (CDN fallback page)
+        if (!data?.valid) {
+          setInvalidMessage("This link isn't valid.")
+          return
+        }
         setInfo(data)
         // Pre-populate person search with their name
         setPersonQuery(`${data.first_name} ${data.last_name}`)
@@ -121,8 +126,8 @@ function OnboardPage() {
     const timeout = setTimeout(async () => {
       setSearchingPersons(true)
       try {
-        const { data } = await api.get("/search", {
-          params: { q: personQuery, limit: 10 },
+        const { data } = await api.get("/auth/onboard/people", {
+          params: { token, q: personQuery },
         })
         setPersonResults(
           data.map((p: any) => ({
@@ -141,7 +146,7 @@ function OnboardPage() {
     }, 300)
 
     return () => clearTimeout(timeout)
-  }, [personQuery])
+  }, [personQuery, token])
 
   const passwordValid = useMemo(() => {
     return (
@@ -227,11 +232,16 @@ function OnboardPage() {
         <main className="relative z-10 w-full max-w-md px-4">
           <div className="glass-card rounded-xl p-8 text-center space-y-4">
             <AlertCircle className="h-12 w-12 text-red-400 mx-auto" />
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text">Invalid Link</h2>
-            <p className="text-sm text-gray-500 dark:text-dark-text-muted">{invalidMessage}</p>
-            <a href="/login" className="inline-block text-sm font-medium text-primary-dark hover:text-primary transition-colors">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text">This link won't work</h2>
+            <p className="text-base text-gray-600 dark:text-dark-text-muted">
+              {invalidMessage} If you've already created your password, just sign in. Otherwise we can email you a new link.
+            </p>
+            <Link to="/setup-link" className="flex w-full items-center justify-center rounded-lg bg-primary-dark py-3 text-base font-semibold text-white transition-colors hover:bg-primary hover:text-gray-900">
+              Email me a new link
+            </Link>
+            <Link to="/login" className="inline-block text-sm font-medium text-primary-dark dark:text-primary hover:underline">
               Go to sign in
-            </a>
+            </Link>
           </div>
         </main>
       </div>

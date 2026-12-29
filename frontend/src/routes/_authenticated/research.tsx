@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated/research")({
 })
 
 interface ResearchNote {
-  id: string; title: string; body: string; status: string
+  id: string; title: string; body: string; status: string; author_id: string
   person_id: string | null; person_name: string | null
   author_name: string; created_at: string; updated_at: string
 }
@@ -26,6 +26,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: typeof
 
 function ResearchPage() {
   const user = useAuthStore((s) => s.user)
+  const canEdit = user?.role === "admin" || user?.role === "editor"
   const queryClient = useQueryClient()
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState("")
@@ -45,7 +46,7 @@ function ResearchPage() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      await api.post("/research", { title, body, status, author_id: user!.id })
+      await api.post("/research", { title, body, status })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["research-notes"] })
@@ -130,7 +131,7 @@ function ResearchPage() {
                     <div className="flex items-center gap-3 mt-2 text-[10px] text-sage-400">
                       <span>{note.author_name}</span>
                       <span>{new Date(note.updated_at).toLocaleDateString()}</span>
-                      {note.status !== "resolved" && (
+                      {note.status !== "resolved" && (canEdit || note.author_id === user?.id) && (
                         <button onClick={() => updateStatusMutation.mutate({ id: note.id, newStatus: "resolved" })}
                           className="text-primary-dark hover:text-primary flex items-center gap-0.5 font-medium">
                           <Check className="h-2.5 w-2.5" /> Resolve

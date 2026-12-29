@@ -50,7 +50,6 @@ export function ShareMemory({ personId, personName }: ShareMemoryProps) {
     mutationFn: async () => {
       await api.post("/memories", {
         person_id: personId,
-        author_id: user!.id,
         body,
       })
     },

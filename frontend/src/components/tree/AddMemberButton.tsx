@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Plus } from "lucide-react"
+import { useAuthStore } from "../../stores/authStore"
 import { AddMemberModal } from "./AddMemberModal"
 
 interface AddMemberButtonProps {
@@ -13,7 +14,10 @@ export function AddMemberButton({
   onCreated,
   defaultConnectTo,
 }: AddMemberButtonProps) {
+  const role = useAuthStore((s) => s.user?.role)
   const [modalOpen, setModalOpen] = useState(false)
+
+  if (role !== "admin" && role !== "editor") return null
 
   return (
     <>

@@ -41,7 +41,6 @@ const CATEGORY_ICONS: Record<string, typeof UtensilsCrossed> = {
 
 function AddTraditionForm({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient()
-  const user = useAuthStore((s) => s.user)
   const [title, setTitle] = useState("")
   const [category, setCategory] = useState("recipe")
   const [content, setContent] = useState("")
@@ -52,7 +51,6 @@ function AddTraditionForm({ onClose }: { onClose: () => void }) {
         title,
         category,
         content,
-        author_id: user!.id,
       })
     },
     onSuccess: () => {
@@ -103,6 +101,9 @@ function TraditionsPage() {
   const [showForm, setShowForm] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
+  const user = useAuthStore((s) => s.user)
+  const canEdit = user?.role === "admin" || user?.role === "editor"
+
   const { data: traditions, isLoading } = useQuery<Tradition[]>({
     queryKey: ["traditions", categoryFilter],
     queryFn: async () => {
@@ -143,12 +144,14 @@ function TraditionsPage() {
               </button>
             ))}
           </div>
-          <button
-            onClick={() => setShowForm(true)}
-            className="flex items-center gap-1.5 px-3 py-2 bg-primary text-earth-900 font-medium text-sm rounded-xl hover:bg-primary-dark hover:text-white transition-colors"
-          >
-            <Plus className="h-4 w-4" /> Add
-          </button>
+          {canEdit && (
+            <button
+              onClick={() => setShowForm(true)}
+              className="flex items-center gap-1.5 px-3 py-2 bg-primary text-earth-900 font-medium text-sm rounded-xl hover:bg-primary-dark hover:text-white transition-colors"
+            >
+              <Plus className="h-4 w-4" /> Add
+            </button>
+          )}
         </div>
 
         {showForm && <div className="mb-6"><AddTraditionForm onClose={() => setShowForm(false)} /></div>}

@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SetupLinkRouteImport } from './routes/setup-link'
 import { Route as RequestAccessRouteImport } from './routes/request-access'
 import { Route as OnboardRouteImport } from './routes/onboard'
 import { Route as MagicLinkRouteImport } from './routes/magic-link'
@@ -16,7 +17,6 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedTreeRouteImport } from './routes/_authenticated/tree'
 import { Route as AuthenticatedTraditionsRouteImport } from './routes/_authenticated/traditions'
 import { Route as AuthenticatedStatsRouteImport } from './routes/_authenticated/stats'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
@@ -27,10 +27,13 @@ import { Route as AuthenticatedQuestionsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedMediaRouteImport } from './routes/_authenticated/media'
 import { Route as AuthenticatedMapRouteImport } from './routes/_authenticated/map'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
+import { Route as AuthenticatedChartRouteImport } from './routes/_authenticated/chart'
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedTreeIndexRouteImport } from './routes/_authenticated/tree.index'
 import { Route as AuthenticatedFamilyStoriesIndexRouteImport } from './routes/_authenticated/family-stories.index'
 import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events.index'
+import { Route as AuthenticatedTreeEveryoneRouteImport } from './routes/_authenticated/tree.everyone'
 import { Route as AuthenticatedTreePersonIdRouteImport } from './routes/_authenticated/tree.$personId'
 import { Route as AuthenticatedPersonPersonIdRouteImport } from './routes/_authenticated/person.$personId'
 import { Route as AuthenticatedFamilyStoriesNewRouteImport } from './routes/_authenticated/family-stories.new'
@@ -41,6 +44,11 @@ import { Route as AuthenticatedAdminSignupRequestsRouteImport } from './routes/_
 import { Route as AuthenticatedPersonPersonIdStoryEditRouteImport } from './routes/_authenticated/person.$personId_.story-edit'
 import { Route as AuthenticatedPersonPersonIdStoryRouteImport } from './routes/_authenticated/person.$personId_.story'
 
+const SetupLinkRoute = SetupLinkRouteImport.update({
+  id: '/setup-link',
+  path: '/setup-link',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RequestAccessRoute = RequestAccessRouteImport.update({
   id: '/request-access',
   path: '/request-access',
@@ -74,11 +82,6 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedTreeRoute = AuthenticatedTreeRouteImport.update({
-  id: '/tree',
-  path: '/tree',
-  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedTraditionsRoute = AuthenticatedTraditionsRouteImport.update({
   id: '/traditions',
@@ -130,6 +133,11 @@ const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedChartRoute = AuthenticatedChartRouteImport.update({
+  id: '/chart',
+  path: '/chart',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedCalendarRoute = AuthenticatedCalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
@@ -138,6 +146,11 @@ const AuthenticatedCalendarRoute = AuthenticatedCalendarRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedTreeIndexRoute = AuthenticatedTreeIndexRouteImport.update({
+  id: '/tree/',
+  path: '/tree/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedFamilyStoriesIndexRoute =
@@ -152,11 +165,17 @@ const AuthenticatedEventsIndexRoute =
     path: '/events/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedTreeEveryoneRoute =
+  AuthenticatedTreeEveryoneRouteImport.update({
+    id: '/tree/everyone',
+    path: '/tree/everyone',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTreePersonIdRoute =
   AuthenticatedTreePersonIdRouteImport.update({
-    id: '/$personId',
-    path: '/$personId',
-    getParentRoute: () => AuthenticatedTreeRoute,
+    id: '/tree/$personId',
+    path: '/tree/$personId',
+    getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedPersonPersonIdRoute =
   AuthenticatedPersonPersonIdRouteImport.update({
@@ -213,8 +232,10 @@ export interface FileRoutesByFullPath {
   '/magic-link': typeof MagicLinkRoute
   '/onboard': typeof OnboardRoute
   '/request-access': typeof RequestAccessRoute
+  '/setup-link': typeof SetupLinkRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/calendar': typeof AuthenticatedCalendarRoute
+  '/chart': typeof AuthenticatedChartRoute
   '/home': typeof AuthenticatedHomeRoute
   '/map': typeof AuthenticatedMapRoute
   '/media': typeof AuthenticatedMediaRoute
@@ -225,7 +246,6 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/stats': typeof AuthenticatedStatsRoute
   '/traditions': typeof AuthenticatedTraditionsRoute
-  '/tree': typeof AuthenticatedTreeRouteWithChildren
   '/admin/signup-requests': typeof AuthenticatedAdminSignupRequestsRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/events/new': typeof AuthenticatedEventsNewRoute
@@ -233,8 +253,10 @@ export interface FileRoutesByFullPath {
   '/family-stories/new': typeof AuthenticatedFamilyStoriesNewRoute
   '/person/$personId': typeof AuthenticatedPersonPersonIdRoute
   '/tree/$personId': typeof AuthenticatedTreePersonIdRoute
+  '/tree/everyone': typeof AuthenticatedTreeEveryoneRoute
   '/events/': typeof AuthenticatedEventsIndexRoute
   '/family-stories/': typeof AuthenticatedFamilyStoriesIndexRoute
+  '/tree/': typeof AuthenticatedTreeIndexRoute
   '/person/$personId/story': typeof AuthenticatedPersonPersonIdStoryRoute
   '/person/$personId/story-edit': typeof AuthenticatedPersonPersonIdStoryEditRoute
 }
@@ -245,8 +267,10 @@ export interface FileRoutesByTo {
   '/magic-link': typeof MagicLinkRoute
   '/onboard': typeof OnboardRoute
   '/request-access': typeof RequestAccessRoute
+  '/setup-link': typeof SetupLinkRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/calendar': typeof AuthenticatedCalendarRoute
+  '/chart': typeof AuthenticatedChartRoute
   '/home': typeof AuthenticatedHomeRoute
   '/map': typeof AuthenticatedMapRoute
   '/media': typeof AuthenticatedMediaRoute
@@ -257,7 +281,6 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/stats': typeof AuthenticatedStatsRoute
   '/traditions': typeof AuthenticatedTraditionsRoute
-  '/tree': typeof AuthenticatedTreeRouteWithChildren
   '/admin/signup-requests': typeof AuthenticatedAdminSignupRequestsRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/events/new': typeof AuthenticatedEventsNewRoute
@@ -265,8 +288,10 @@ export interface FileRoutesByTo {
   '/family-stories/new': typeof AuthenticatedFamilyStoriesNewRoute
   '/person/$personId': typeof AuthenticatedPersonPersonIdRoute
   '/tree/$personId': typeof AuthenticatedTreePersonIdRoute
+  '/tree/everyone': typeof AuthenticatedTreeEveryoneRoute
   '/events': typeof AuthenticatedEventsIndexRoute
   '/family-stories': typeof AuthenticatedFamilyStoriesIndexRoute
+  '/tree': typeof AuthenticatedTreeIndexRoute
   '/person/$personId/story': typeof AuthenticatedPersonPersonIdStoryRoute
   '/person/$personId/story-edit': typeof AuthenticatedPersonPersonIdStoryEditRoute
 }
@@ -279,8 +304,10 @@ export interface FileRoutesById {
   '/magic-link': typeof MagicLinkRoute
   '/onboard': typeof OnboardRoute
   '/request-access': typeof RequestAccessRoute
+  '/setup-link': typeof SetupLinkRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
+  '/_authenticated/chart': typeof AuthenticatedChartRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/map': typeof AuthenticatedMapRoute
   '/_authenticated/media': typeof AuthenticatedMediaRoute
@@ -291,7 +318,6 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/stats': typeof AuthenticatedStatsRoute
   '/_authenticated/traditions': typeof AuthenticatedTraditionsRoute
-  '/_authenticated/tree': typeof AuthenticatedTreeRouteWithChildren
   '/_authenticated/admin/signup-requests': typeof AuthenticatedAdminSignupRequestsRoute
   '/_authenticated/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/_authenticated/events/new': typeof AuthenticatedEventsNewRoute
@@ -299,8 +325,10 @@ export interface FileRoutesById {
   '/_authenticated/family-stories/new': typeof AuthenticatedFamilyStoriesNewRoute
   '/_authenticated/person/$personId': typeof AuthenticatedPersonPersonIdRoute
   '/_authenticated/tree/$personId': typeof AuthenticatedTreePersonIdRoute
+  '/_authenticated/tree/everyone': typeof AuthenticatedTreeEveryoneRoute
   '/_authenticated/events/': typeof AuthenticatedEventsIndexRoute
   '/_authenticated/family-stories/': typeof AuthenticatedFamilyStoriesIndexRoute
+  '/_authenticated/tree/': typeof AuthenticatedTreeIndexRoute
   '/_authenticated/person/$personId_/story': typeof AuthenticatedPersonPersonIdStoryRoute
   '/_authenticated/person/$personId_/story-edit': typeof AuthenticatedPersonPersonIdStoryEditRoute
 }
@@ -313,8 +341,10 @@ export interface FileRouteTypes {
     | '/magic-link'
     | '/onboard'
     | '/request-access'
+    | '/setup-link'
     | '/admin'
     | '/calendar'
+    | '/chart'
     | '/home'
     | '/map'
     | '/media'
@@ -325,7 +355,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/traditions'
-    | '/tree'
     | '/admin/signup-requests'
     | '/events/$eventId'
     | '/events/new'
@@ -333,8 +362,10 @@ export interface FileRouteTypes {
     | '/family-stories/new'
     | '/person/$personId'
     | '/tree/$personId'
+    | '/tree/everyone'
     | '/events/'
     | '/family-stories/'
+    | '/tree/'
     | '/person/$personId/story'
     | '/person/$personId/story-edit'
   fileRoutesByTo: FileRoutesByTo
@@ -345,8 +376,10 @@ export interface FileRouteTypes {
     | '/magic-link'
     | '/onboard'
     | '/request-access'
+    | '/setup-link'
     | '/admin'
     | '/calendar'
+    | '/chart'
     | '/home'
     | '/map'
     | '/media'
@@ -357,7 +390,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/traditions'
-    | '/tree'
     | '/admin/signup-requests'
     | '/events/$eventId'
     | '/events/new'
@@ -365,8 +397,10 @@ export interface FileRouteTypes {
     | '/family-stories/new'
     | '/person/$personId'
     | '/tree/$personId'
+    | '/tree/everyone'
     | '/events'
     | '/family-stories'
+    | '/tree'
     | '/person/$personId/story'
     | '/person/$personId/story-edit'
   id:
@@ -378,8 +412,10 @@ export interface FileRouteTypes {
     | '/magic-link'
     | '/onboard'
     | '/request-access'
+    | '/setup-link'
     | '/_authenticated/admin'
     | '/_authenticated/calendar'
+    | '/_authenticated/chart'
     | '/_authenticated/home'
     | '/_authenticated/map'
     | '/_authenticated/media'
@@ -390,7 +426,6 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/stats'
     | '/_authenticated/traditions'
-    | '/_authenticated/tree'
     | '/_authenticated/admin/signup-requests'
     | '/_authenticated/events/$eventId'
     | '/_authenticated/events/new'
@@ -398,8 +433,10 @@ export interface FileRouteTypes {
     | '/_authenticated/family-stories/new'
     | '/_authenticated/person/$personId'
     | '/_authenticated/tree/$personId'
+    | '/_authenticated/tree/everyone'
     | '/_authenticated/events/'
     | '/_authenticated/family-stories/'
+    | '/_authenticated/tree/'
     | '/_authenticated/person/$personId_/story'
     | '/_authenticated/person/$personId_/story-edit'
   fileRoutesById: FileRoutesById
@@ -412,10 +449,18 @@ export interface RootRouteChildren {
   MagicLinkRoute: typeof MagicLinkRoute
   OnboardRoute: typeof OnboardRoute
   RequestAccessRoute: typeof RequestAccessRoute
+  SetupLinkRoute: typeof SetupLinkRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/setup-link': {
+      id: '/setup-link'
+      path: '/setup-link'
+      fullPath: '/setup-link'
+      preLoaderRoute: typeof SetupLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/request-access': {
       id: '/request-access'
       path: '/request-access'
@@ -464,13 +509,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/tree': {
-      id: '/_authenticated/tree'
-      path: '/tree'
-      fullPath: '/tree'
-      preLoaderRoute: typeof AuthenticatedTreeRouteImport
-      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/traditions': {
       id: '/_authenticated/traditions'
@@ -542,6 +580,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHomeRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/chart': {
+      id: '/_authenticated/chart'
+      path: '/chart'
+      fullPath: '/chart'
+      preLoaderRoute: typeof AuthenticatedChartRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/calendar': {
       id: '/_authenticated/calendar'
       path: '/calendar'
@@ -554,6 +599,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tree/': {
+      id: '/_authenticated/tree/'
+      path: '/tree'
+      fullPath: '/tree/'
+      preLoaderRoute: typeof AuthenticatedTreeIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/family-stories/': {
@@ -570,12 +622,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEventsIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/tree/everyone': {
+      id: '/_authenticated/tree/everyone'
+      path: '/tree/everyone'
+      fullPath: '/tree/everyone'
+      preLoaderRoute: typeof AuthenticatedTreeEveryoneRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/tree/$personId': {
       id: '/_authenticated/tree/$personId'
-      path: '/$personId'
+      path: '/tree/$personId'
       fullPath: '/tree/$personId'
       preLoaderRoute: typeof AuthenticatedTreePersonIdRouteImport
-      parentRoute: typeof AuthenticatedTreeRoute
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/person/$personId': {
       id: '/_authenticated/person/$personId'
@@ -647,20 +706,10 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
 const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
-interface AuthenticatedTreeRouteChildren {
-  AuthenticatedTreePersonIdRoute: typeof AuthenticatedTreePersonIdRoute
-}
-
-const AuthenticatedTreeRouteChildren: AuthenticatedTreeRouteChildren = {
-  AuthenticatedTreePersonIdRoute: AuthenticatedTreePersonIdRoute,
-}
-
-const AuthenticatedTreeRouteWithChildren =
-  AuthenticatedTreeRoute._addFileChildren(AuthenticatedTreeRouteChildren)
-
 interface AuthenticatedRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedCalendarRoute: typeof AuthenticatedCalendarRoute
+  AuthenticatedChartRoute: typeof AuthenticatedChartRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedMapRoute: typeof AuthenticatedMapRoute
   AuthenticatedMediaRoute: typeof AuthenticatedMediaRoute
@@ -671,14 +720,16 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedStatsRoute: typeof AuthenticatedStatsRoute
   AuthenticatedTraditionsRoute: typeof AuthenticatedTraditionsRoute
-  AuthenticatedTreeRoute: typeof AuthenticatedTreeRouteWithChildren
   AuthenticatedEventsEventIdRoute: typeof AuthenticatedEventsEventIdRoute
   AuthenticatedEventsNewRoute: typeof AuthenticatedEventsNewRoute
   AuthenticatedFamilyStoriesStoryIdRoute: typeof AuthenticatedFamilyStoriesStoryIdRoute
   AuthenticatedFamilyStoriesNewRoute: typeof AuthenticatedFamilyStoriesNewRoute
   AuthenticatedPersonPersonIdRoute: typeof AuthenticatedPersonPersonIdRoute
+  AuthenticatedTreePersonIdRoute: typeof AuthenticatedTreePersonIdRoute
+  AuthenticatedTreeEveryoneRoute: typeof AuthenticatedTreeEveryoneRoute
   AuthenticatedEventsIndexRoute: typeof AuthenticatedEventsIndexRoute
   AuthenticatedFamilyStoriesIndexRoute: typeof AuthenticatedFamilyStoriesIndexRoute
+  AuthenticatedTreeIndexRoute: typeof AuthenticatedTreeIndexRoute
   AuthenticatedPersonPersonIdStoryRoute: typeof AuthenticatedPersonPersonIdStoryRoute
   AuthenticatedPersonPersonIdStoryEditRoute: typeof AuthenticatedPersonPersonIdStoryEditRoute
 }
@@ -686,6 +737,7 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedCalendarRoute: AuthenticatedCalendarRoute,
+  AuthenticatedChartRoute: AuthenticatedChartRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedMapRoute: AuthenticatedMapRoute,
   AuthenticatedMediaRoute: AuthenticatedMediaRoute,
@@ -696,15 +748,17 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedStatsRoute: AuthenticatedStatsRoute,
   AuthenticatedTraditionsRoute: AuthenticatedTraditionsRoute,
-  AuthenticatedTreeRoute: AuthenticatedTreeRouteWithChildren,
   AuthenticatedEventsEventIdRoute: AuthenticatedEventsEventIdRoute,
   AuthenticatedEventsNewRoute: AuthenticatedEventsNewRoute,
   AuthenticatedFamilyStoriesStoryIdRoute:
     AuthenticatedFamilyStoriesStoryIdRoute,
   AuthenticatedFamilyStoriesNewRoute: AuthenticatedFamilyStoriesNewRoute,
   AuthenticatedPersonPersonIdRoute: AuthenticatedPersonPersonIdRoute,
+  AuthenticatedTreePersonIdRoute: AuthenticatedTreePersonIdRoute,
+  AuthenticatedTreeEveryoneRoute: AuthenticatedTreeEveryoneRoute,
   AuthenticatedEventsIndexRoute: AuthenticatedEventsIndexRoute,
   AuthenticatedFamilyStoriesIndexRoute: AuthenticatedFamilyStoriesIndexRoute,
+  AuthenticatedTreeIndexRoute: AuthenticatedTreeIndexRoute,
   AuthenticatedPersonPersonIdStoryRoute: AuthenticatedPersonPersonIdStoryRoute,
   AuthenticatedPersonPersonIdStoryEditRoute:
     AuthenticatedPersonPersonIdStoryEditRoute,
@@ -722,6 +776,7 @@ const rootRouteChildren: RootRouteChildren = {
   MagicLinkRoute: MagicLinkRoute,
   OnboardRoute: OnboardRoute,
   RequestAccessRoute: RequestAccessRoute,
+  SetupLinkRoute: SetupLinkRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -21,7 +21,6 @@ router = APIRouter()
 class MemoryCreate(BaseModel):
     body: str
     person_id: uuid.UUID
-    author_id: uuid.UUID
     photo_s3_key: Optional[str] = None
 
 
@@ -86,9 +85,10 @@ async def list_memories(
 @router.post("", response_model=MemoryResponse, status_code=status.HTTP_201_CREATED)
 async def create_memory(
     data: MemoryCreate,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    memory = Memory(**data.model_dump())
+    memory = Memory(**data.model_dump(), author_id=current_user.id)
     db.add(memory)
     await db.flush()
     await db.refresh(memory)

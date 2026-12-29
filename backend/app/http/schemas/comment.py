@@ -5,7 +5,6 @@ from pydantic import BaseModel
 
 class CommentCreate(BaseModel):
     body: str
-    author_id: uuid.UUID
     person_id: uuid.UUID | None = None
     story_id: uuid.UUID | None = None
     media_id: uuid.UUID | None = None

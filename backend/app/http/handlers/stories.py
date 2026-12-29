@@ -2,8 +2,9 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.auth.cognito import get_current_user
 from app.deps import get_db
-from app.domain.models import Story, StoryPerson, Person
+from app.domain.models import Person, Story, StoryPerson, User
 from app.http.schemas.story import StoryCreate, StoryUpdate, StoryResponse
 
 router = APIRouter()
@@ -35,9 +36,10 @@ async def list_stories(
 @router.post("", response_model=StoryResponse, status_code=status.HTTP_201_CREATED)
 async def create_story(
     data: StoryCreate,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    story = Story(**data.model_dump())
+    story = Story(**data.model_dump(), author_id=current_user.id)
     db.add(story)
     await db.flush()
     await db.refresh(story)

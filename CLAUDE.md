@@ -46,6 +46,8 @@ docker/            Docker Compose for local PostgreSQL
 - `make deploy-fe` / `make deploy-be` - Deploy individually
 - `make logs` - Tail production API logs
 - `make ssh` - SSH into production EC2
+- `make ses-status` - Explain why SES is or isn't delivering (sandbox, DNS, DKIM, bounces)
+- `make ses-test TO=you@example.com` - Send a test email
 
 ## Key Conventions
 - Never name a database column "metadata" — reserved in PostgreSQL
@@ -56,6 +58,8 @@ docker/            Docker Compose for local PostgreSQL
 - API endpoints prefixed with `/api/v1/`
 - Auth via Cognito JWT in Authorization header; DB role is source of truth (not Cognito claim)
 - Signup flow: request-access → admin approval OR signup code → onboard (set password)
+- Setup links: every create/reset password email goes through `services/setup_link_service.py`; always show the admin whether the email was really sent
+- Access control: every router in `app/main.py` is mounted with a policy from `auth/rbac.py`; only health, auth and signup are public. `tests/test_access_control.py` fails if a route is left open. Take authorship from `current_user`, never from the request body
 - Audit logging via `log_audit()` for all mutations
 - Error capture middleware stores 500s in error_logs table
 - Use `values_callable=lambda e: [m.value for m in e]` on Enum columns for PostgreSQL compatibility
@@ -76,7 +80,10 @@ docker/            Docker Compose for local PostgreSQL
 | Route | Description | Auth |
 |-------|-------------|------|
 | `/home` | Dashboard: stats, on-this-day, role-based panels, activity | All |
-| `/tree` | Interactive family tree (couple nodes, semantic zoom, branch/full) | All |
+| `/tree` | Goes to your own place in the tree, or a "find yourself" start page if not linked | All |
+| `/tree/:id` | Family tree: one person at the centre, tap a relative to step to them; life panel; walk back in time | All |
+| `/tree/everyone` | Whole family, one generation per row | All |
+| `/chart` | Classic pan/zoom chart (couple nodes, semantic zoom, branch/full) | All |
 | `/map` | Migration map (ancestor trails, timeline playback, generation colors) | All |
 | `/search` | Person search with relationship + quick stats | All |
 | `/person/:id` | Profile (tabs: overview, story & timeline, gallery, details) | All |
@@ -93,8 +100,10 @@ docker/            Docker Compose for local PostgreSQL
 | `/login` | Login (show/hide password) | Public |
 | `/request-access` | Signup request (optional signup code) | Public |
 | `/onboard` | Password setup after approval | Public |
+| `/setup-link` | Ask for a new create/reset password link | Public |
 
 ## Key Features
+- **Person-centred tree** (`components/family/`, logic in `lib/family.ts`): loads `GET /tree` once and works out relatives, kinship names and generations in the browser
 - **Couple-centric tree nodes** with semantic zoom (bird's eye, overview, detail)
 - **Family-unit layout algorithm** (replaces ELK) grouping couples + children
 - **Ancestor trail** on map with generation-colored paths

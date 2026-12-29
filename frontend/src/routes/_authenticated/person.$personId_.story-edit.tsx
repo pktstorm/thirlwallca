@@ -213,7 +213,7 @@ function StoryEditorPage() {
   } = useQuery({
     queryKey: ["stories", "person", personId],
     queryFn: async () => {
-      const res = await api.get<StoryApiResponse[]>("/stories/", {
+      const res = await api.get<StoryApiResponse[]>("/stories", {
         params: { person_id: personId },
       })
       if (res.data.length > 0) {
@@ -243,12 +243,11 @@ function StoryEditorPage() {
     mutationFn: async () => {
       if (!user) throw new Error("Not authenticated")
 
-      const res = await api.post<StoryApiResponse>("/stories/", {
+      const res = await api.post<StoryApiResponse>("/stories", {
         title,
         subtitle: subtitle || null,
         content: wrapTextAsContent(contentText),
         cover_image_url: coverImageUrl || null,
-        author_id: user.id,
         published,
       })
       const story = mapApiStory(res.data)
@@ -411,7 +410,7 @@ function StoryEditorPage() {
             items={[
               {
                 label: "Family Tree",
-                onClick: () => navigate({ to: "/tree" }),
+                onClick: () => navigate({ to: "/tree/$personId", params: { personId } }),
               },
               {
                 label: personName,

@@ -29,7 +29,7 @@ function LoginPage() {
       try { await signOut() } catch { /* ignore */ }
 
       const result = await signIn({
-        username: email,
+        username: email.trim(),
         password,
         options: { authFlowType: "USER_PASSWORD_AUTH" },
       })
@@ -200,6 +200,14 @@ function LoginPage() {
             </button>
           </form>
 
+          <Link
+            to="/setup-link"
+            search={{ email: email || undefined }}
+            className="mt-4 block text-center text-sm font-medium text-primary-dark dark:text-primary underline-offset-2 hover:underline"
+          >
+            First time signing in, or forgot your password?
+          </Link>
+
           {/* Divider */}
           <div className="mt-6 flex items-center gap-3">
             <div className="h-px flex-1 bg-gray-200 dark:bg-dark-border" />
@@ -212,7 +220,7 @@ function LoginPage() {
             to="/request-access"
             className="mt-4 flex w-full items-center justify-center rounded-lg border border-gray-200 dark:border-dark-border bg-white/50 dark:bg-dark-surface/50 py-2.5 text-sm font-medium text-gray-700 dark:text-dark-text transition-colors hover:bg-gray-50 dark:hover:bg-dark-surface hover:border-gray-300"
           >
-            Sign Up
+            Request access
           </Link>
 
           {/* Bottom text */}

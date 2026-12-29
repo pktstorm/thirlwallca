@@ -22,8 +22,8 @@ import { OrbitalCanvas } from "../../components/orbital/OrbitalCanvas"
 import { OrbitalControlsPanel } from "../../components/orbital/OrbitalControlsPanel"
 import { TreeDisplayControls } from "../../components/tree/TreeDisplayControls"
 
-export const Route = createFileRoute("/_authenticated/tree")({
-  component: TreePage,
+export const Route = createFileRoute("/_authenticated/chart")({
+  component: ChartPage,
 })
 
 interface TreeResponse {
@@ -31,7 +31,7 @@ interface TreeResponse {
   edges: ApiTreeEdge[]
 }
 
-function TreePage() {
+function ChartPage() {
   const queryClient = useQueryClient()
   const focusedPersonId = useTreeStore((s) => s.focusedPersonId)
   const setFocusedPerson = useTreeStore((s) => s.setFocusedPerson)
