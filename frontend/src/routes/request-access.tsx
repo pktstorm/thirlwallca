@@ -95,7 +95,7 @@ function RequestAccessPage() {
                 <CheckCircle className="h-6 w-6 text-primary-dark" />
               </div>
               <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text">
-                Request Submitted
+                Thank you
               </h2>
               <p className="text-sm text-gray-500 dark:text-dark-text-muted leading-relaxed">
                 {successMessage}

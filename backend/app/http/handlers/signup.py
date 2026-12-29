@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 import boto3
 from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -23,8 +23,16 @@ from app.http.schemas.signup import (
     OnboardCompleteBody,
     OnboardValidateResponse,
     RequestAccessBody,
+    RequestSetupLinkBody,
 )
 from app.http.schemas.auth import TokenResponse
+from app.services.setup_link_service import (
+    find_signup_request,
+    find_user,
+    issue_reset_link,
+    issue_setup_link,
+    recently_issued,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -60,9 +68,10 @@ async def request_access(
     db: AsyncSession = Depends(get_db),
 ):
     """Submit a signup request. If a valid signup_code is provided, bypass approval."""
-    # Check if email already has a Cognito/User account
-    result = await db.execute(select(User).where(User.email == body.email))
-    if result.scalar_one_or_none():
+    # Phones capitalise the first letter; Cognito usernames may be case-sensitive.
+    email = body.email.strip().lower()
+
+    if await find_user(db, email):
         return {"detail": "An account with this email already exists. Please sign in."}
 
     # --- Signup code fast-path: bypass approval entirely ---
@@ -88,9 +97,9 @@ async def request_access(
                 temp_password = secrets.token_urlsafe(16) + "!A1"
                 client.admin_create_user(
                     UserPoolId=settings.cognito_user_pool_id,
-                    Username=body.email,
+                    Username=email,
                     UserAttributes=[
-                        {"Name": "email", "Value": body.email},
+                        {"Name": "email", "Value": email},
                         {"Name": "email_verified", "Value": "true"},
                         {"Name": "name", "Value": f"{body.first_name} {body.last_name}"},
                         {"Name": "custom:role", "Value": code_obj.role},
@@ -104,10 +113,7 @@ async def request_access(
                     raise HTTPException(status_code=500, detail="Failed to create account.") from exc
 
         # Find or create signup request as already approved
-        existing_req = await db.execute(
-            select(SignupRequest).where(SignupRequest.email == body.email)
-        )
-        req = existing_req.scalar_one_or_none()
+        req = await find_signup_request(db, email)
         if req:
             req.status = SignupStatus.APPROVED
             req.first_name = body.first_name
@@ -115,7 +121,7 @@ async def request_access(
             req.reviewed_at = datetime.now(timezone.utc)
         else:
             req = SignupRequest(
-                email=body.email,
+                email=email,
                 first_name=body.first_name,
                 last_name=body.last_name,
                 status=SignupStatus.APPROVED,
@@ -128,7 +134,7 @@ async def request_access(
         token = secrets.token_urlsafe(48)
         onboard = OnboardToken(
             signup_request_id=req.id,
-            email=body.email,
+            email=email,
             token=token,
             expires_at=datetime.now(timezone.utc) + timedelta(days=7),
         )
@@ -147,35 +153,25 @@ async def request_access(
     # --- Normal flow: submit for admin approval ---
 
     # Check for existing request
-    result = await db.execute(
-        select(SignupRequest).where(SignupRequest.email == body.email)
-    )
-    existing = result.scalar_one_or_none()
+    existing = await find_signup_request(db, email)
 
     if existing:
         if existing.status == SignupStatus.PENDING:
             return {"detail": "Your request is already pending review."}
         if existing.status == SignupStatus.APPROVED:
-            # Check if they already have a User account (fully onboarded)
-            user_check = await db.execute(select(User).where(User.email == body.email))
-            if user_check.scalar_one_or_none():
-                return {"detail": "An account with this email already exists. Please sign in."}
-
-            # Approved but not yet onboarded — generate a fresh onboard token
-            token = secrets.token_urlsafe(48)
-            onboard = OnboardToken(
-                signup_request_id=existing.id,
-                email=body.email,
-                token=token,
-                expires_at=datetime.now(timezone.utc) + timedelta(days=7),
-            )
-            db.add(onboard)
-            await db.flush()
-
+            # Never hand the link back here: anyone can type someone else's
+            # address into this form. It only goes to the inbox itself.
+            if await recently_issued(db, email):
+                return {
+                    "detail": "You're approved! A setup link was created for you a moment ago. Check your inbox and "
+                    "spam folder, and if nothing arrives, ask the family member who runs the site for the link."
+                }
+            link = await issue_setup_link(db, existing)
+            if link.email and link.email.sent:
+                return {"detail": "You're approved! We've emailed you a link to create your password."}
             return {
-                "detail": "Your request was already approved! Set up your password to get started.",
-                "auto_approved": True,
-                "onboard_token": token,
+                "detail": "You're approved, but we couldn't email your setup link. "
+                "Please ask the family member who runs the site to send it to you."
             }
         if existing.status == SignupStatus.REJECTED:
             existing.status = SignupStatus.PENDING
@@ -188,7 +184,7 @@ async def request_access(
             return {"detail": "Your request has been resubmitted for review."}
 
     req = SignupRequest(
-        email=body.email,
+        email=email,
         first_name=body.first_name,
         last_name=body.last_name,
     )
@@ -196,6 +192,30 @@ async def request_access(
     await db.flush()
 
     return {"detail": "Your request has been submitted. You'll receive an email when approved."}
+
+
+@router.post("/setup-link")
+async def request_setup_link(
+    body: RequestSetupLinkBody,
+    db: AsyncSession = Depends(get_db),
+):
+    """Email a link to create or reset a password.
+
+    The answer is always the same, so this can't be used to find out who has
+    an account.
+    """
+    if not await recently_issued(db, body.email):
+        user = await find_user(db, body.email)
+        req = await find_signup_request(db, body.email)
+        if user:
+            if user.is_active:
+                await issue_reset_link(db, user)
+        elif req and req.status == SignupStatus.APPROVED:
+            await issue_setup_link(db, req)
+
+    return {
+        "detail": "If that address has been approved, a link to create your password is on its way."
+    }
 
 
 @router.get("/onboard/validate", response_model=OnboardValidateResponse)
@@ -210,7 +230,9 @@ async def validate_onboard_token(
     onboard = result.scalar_one_or_none()
 
     if not onboard:
-        raise HTTPException(status_code=404, detail="Invalid or expired link.")
+        # 410, not 404: CloudFront replaces every 404 with the app's index.html
+        # and a 200, which made bad links look valid.
+        raise HTTPException(status_code=410, detail="This link isn't valid.")
 
     now = datetime.now(timezone.utc)
     if onboard.used_at is not None:
@@ -247,7 +269,7 @@ async def complete_onboard(
     onboard = result.scalar_one_or_none()
 
     if not onboard:
-        raise HTTPException(status_code=404, detail="Invalid or expired link.")
+        raise HTTPException(status_code=410, detail="This link isn't valid.")
 
     now = datetime.now(timezone.utc)
     if onboard.used_at is not None:
@@ -297,12 +319,16 @@ async def complete_onboard(
                 raise HTTPException(status_code=500, detail="Could not retrieve user identity.")
 
         except ClientError as exc:
+            if exc.response["Error"]["Code"] == "InvalidPasswordException":
+                raise HTTPException(
+                    status_code=400,
+                    detail="That password doesn't meet the requirements. Please try another.",
+                ) from exc
             logger.error("Cognito error during onboard: %s", exc)
             raise HTTPException(status_code=500, detail="Failed to set password.") from exc
 
     # Create or update the User record in our database
-    result = await db.execute(select(User).where(User.email == email))
-    user = result.scalar_one_or_none()
+    user = await find_user(db, email)
 
     # Determine the role: use Cognito custom:role (set by signup code) or default to VIEWER
     assigned_role = UserRole.VIEWER
@@ -326,9 +352,15 @@ async def complete_onboard(
         if body.linked_person_id:
             user.linked_person_id = body.linked_person_id
 
-    # Mark token as used
-    onboard.used_at = now
-    await db.flush()
+    # Retire this link and any others still outstanding for the same person
+    await db.execute(
+        update(OnboardToken)
+        .where(OnboardToken.signup_request_id == req.id, OnboardToken.used_at.is_(None))
+        .values(used_at=now)
+    )
+    # The password is already set in Cognito, so keep our side even if the
+    # automatic sign-in below fails.
+    await db.commit()
 
     # Log the user in by initiating auth
     if not settings.cognito_user_pool_id:

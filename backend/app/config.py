@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     s3_media_bucket: str = "thirlwall-media"
     s3_region: str = "us-east-1"
 
+    # Public site address, used to build the links we email to people
+    frontend_url: str = "https://thirlwall.ca"
+    email_sender: str = "Thirlwall.ca <noreply@thirlwall.ca>"
+
     api_cors_origins: str = "http://localhost:5173"
 
     class Config:

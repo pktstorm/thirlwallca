@@ -87,7 +87,7 @@
 .PHONY: lint lint-fe lint-be test test-fe test-be typecheck
 .PHONY: invite-user list-users set-role
 .PHONY: import-gedcom import-gedcom-dry
-.PHONY: logs ssh
+.PHONY: logs ssh ses-status ses-test
 
 # AWS profile for this project (empty = default profile)
 AWS_PROFILE :=
@@ -255,3 +255,10 @@ logs: ## Tail production API logs
 ssh: ## SSH into production EC2
 	$(eval EC2_IP := $(shell cd $(TF_DIR) && terraform output -raw ec2_public_ip))
 	ssh -i ~/.ssh/thirlwall-key.pem ec2-user@$(EC2_IP)
+
+ses-status: ## Diagnose why emails are not being delivered (SES sandbox, DNS, DKIM)
+	cd backend && $(if $(AWS_PROFILE),AWS_PROFILE=$(AWS_PROFILE)) poetry run python -m scripts.check_ses --region $(AWS_REGION)
+
+ses-test: ## Send a real test email (TO required)
+	@if [ -z "$(TO)" ]; then echo "Usage: make ses-test TO=you@example.com"; exit 1; fi
+	cd backend && $(if $(AWS_PROFILE),AWS_PROFILE=$(AWS_PROFILE)) poetry run python -m scripts.check_ses --region $(AWS_REGION) --to $(TO)

@@ -15,21 +15,27 @@ from app.auth.cognito import get_current_user
 from app.config import settings
 from app.deps import get_db
 from app.domain.enums import SignupStatus, UserRole
-from app.domain.models import AuditLog, ErrorLog, OnboardToken, SignupCode, SignupRequest, User
-from app.http.schemas.signup import RejectBody, SignupRequestResponse
+from app.domain.models import AuditLog, ErrorLog, SignupCode, SignupRequest, User
+from app.http.schemas.signup import ApprovalResponse, RejectBody, SetupLinkResponse, SignupRequestResponse
 from app.services.audit_service import log_audit
-from app.services.email_service import send_onboard_email
+from app.services.setup_link_service import SetupLink, find_user, issue_reset_link, issue_setup_link
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-ONBOARD_TOKEN_EXPIRY_DAYS = 7
-
 
 def _require_admin(user: User) -> None:
     if user.role != UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="Admin access required.")
+
+
+def _setup_link_response(link: SetupLink) -> SetupLinkResponse:
+    return SetupLinkResponse(
+        setup_url=link.url,
+        email_sent=bool(link.email and link.email.sent),
+        email_error=link.email.error if link.email else None,
+    )
 
 
 @router.get("/signup-requests", response_model=list[SignupRequestResponse])
@@ -45,11 +51,17 @@ async def list_signup_requests(
     if status_filter:
         stmt = stmt.where(SignupRequest.status == status_filter)
 
-    result = await db.execute(stmt)
-    return result.scalars().all()
+    requests = (await db.execute(stmt)).scalars().all()
+    account_emails = set((await db.execute(select(func.lower(User.email)))).scalars().all())
+    return [
+        SignupRequestResponse.model_validate(r).model_copy(
+            update={"has_account": r.email.lower() in account_emails}
+        )
+        for r in requests
+    ]
 
 
-@router.post("/signup-requests/{request_id}/approve", response_model=SignupRequestResponse)
+@router.post("/signup-requests/{request_id}/approve", response_model=ApprovalResponse)
 async def approve_signup_request(
     request_id: str,
     current_user: User = Depends(get_current_user),
@@ -97,29 +109,47 @@ async def approve_signup_request(
     else:
         logger.info("Dev mode: would create Cognito user for %s", req.email)
 
-    # Generate onboard token
-    token = secrets.token_urlsafe(48)
-    now = datetime.now(timezone.utc)
-
-    onboard = OnboardToken(
-        signup_request_id=req.id,
-        email=req.email,
-        token=token,
-        expires_at=now + timedelta(days=ONBOARD_TOKEN_EXPIRY_DAYS),
-    )
-    db.add(onboard)
-
-    # Update request status
     req.status = SignupStatus.APPROVED
     req.reviewed_by = current_user.id
-    req.reviewed_at = now
+    req.reviewed_at = datetime.now(timezone.utc)
     await db.flush()
 
-    # Send welcome email
-    send_onboard_email(req.email, req.first_name, token)
+    link = await issue_setup_link(db, req)
+    await log_audit(db, user=current_user, action="approve", entity_type="signup_request",
+                    entity_id=req.id, entity_label=f"{req.first_name} {req.last_name}",
+                    details={"email_sent": bool(link.email and link.email.sent)})
 
     await db.refresh(req)
-    return req
+    return ApprovalResponse(
+        **SignupRequestResponse.model_validate(req).model_dump(),
+        **_setup_link_response(link).model_dump(),
+    )
+
+
+@router.post("/signup-requests/{request_id}/setup-link", response_model=SetupLinkResponse)
+async def create_setup_link(
+    request_id: str,
+    send_email: bool = Query(True, description="Email the link; false just returns it to share by hand"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Issue a fresh setup link for someone approved who has not chosen a password yet."""
+    _require_admin(current_user)
+
+    result = await db.execute(select(SignupRequest).where(SignupRequest.id == request_id))
+    req = result.scalar_one_or_none()
+    if not req:
+        raise HTTPException(status_code=404, detail="Signup request not found.")
+    if req.status != SignupStatus.APPROVED:
+        raise HTTPException(status_code=400, detail="Approve this request first.")
+    if await find_user(db, req.email):
+        raise HTTPException(status_code=400, detail="This person already has an account. Use Reset PW instead.")
+
+    link = await issue_setup_link(db, req, send_email=send_email)
+    await log_audit(db, user=current_user, action="update", entity_type="signup_request",
+                    entity_id=req.id, entity_label=f"{req.first_name} {req.last_name}",
+                    details={"action": "setup_link", "emailed": send_email})
+    return _setup_link_response(link)
 
 
 @router.post("/signup-requests/{request_id}/reject", response_model=SignupRequestResponse)
@@ -503,7 +533,7 @@ async def delete_user(
     await db.commit()
 
 
-@router.post("/users/{user_id}/reset-password")
+@router.post("/users/{user_id}/reset-password", response_model=SetupLinkResponse)
 async def reset_user_password(
     user_id: str,
     current_user: User = Depends(get_current_user),
@@ -517,44 +547,13 @@ async def reset_user_password(
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
 
-    # Create a signup request record if one doesn't exist (needed for onboard token FK)
-    from app.domain.models import SignupRequest as SR
-    sr_result = await db.execute(select(SR).where(SR.email == user.email))
-    signup_req = sr_result.scalar_one_or_none()
-
-    if not signup_req:
-        signup_req = SR(
-            email=user.email,
-            first_name=user.display_name.split(" ")[0] if user.display_name else "User",
-            last_name=user.display_name.split(" ")[-1] if user.display_name and " " in user.display_name else "",
-            status=SignupStatus.APPROVED,
-            reviewed_at=datetime.now(timezone.utc),
-        )
-        db.add(signup_req)
-        await db.flush()
-
-    # Generate onboard token
-    token = secrets.token_urlsafe(48)
-    now = datetime.now(timezone.utc)
-
-    onboard = OnboardToken(
-        signup_request_id=signup_req.id,
-        email=user.email,
-        token=token,
-        expires_at=now + timedelta(days=7),
-    )
-    db.add(onboard)
-    await db.flush()
-
-    # Send reset email
-    first_name = user.display_name.split(" ")[0] if user.display_name else "there"
-    send_onboard_email(user.email, first_name, token)
+    link = await issue_reset_link(db, user)
 
     await log_audit(db, user=current_user, action="update", entity_type="user",
                     entity_id=user_id, entity_label=user.display_name,
                     details={"action": "password_reset"})
 
-    return {"detail": f"Password reset email sent to {user.email}."}
+    return _setup_link_response(link)
 
 
 # ---------------------------------------------------------------------------

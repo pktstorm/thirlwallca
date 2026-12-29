@@ -54,6 +54,8 @@ def create_app() -> FastAPI:
     app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"])
     app.include_router(signup.router, prefix="/api/v1/auth", tags=["signup"])
     app.include_router(admin.router, prefix="/api/v1/admin", tags=["admin"])
+    # Before persons, whose /{person_id} would otherwise swallow /suggestions
+    app.include_router(suggestions.router, prefix="/api/v1/persons", tags=["suggestions"])
     app.include_router(persons.router, prefix="/api/v1/persons", tags=["persons"])
     app.include_router(relationships.router, prefix="/api/v1/relationships", tags=["relationships"])
     app.include_router(locations.router, prefix="/api/v1/locations", tags=["locations"])
@@ -80,7 +82,6 @@ def create_app() -> FastAPI:
     app.include_router(challenges.router, prefix="/api/v1/challenges", tags=["challenges"])
     app.include_router(photo_comparisons.router, prefix="/api/v1/photo-comparisons", tags=["photo-comparisons"])
     app.include_router(calendar_events.router, prefix="/api/v1/calendar", tags=["calendar"])
-    app.include_router(suggestions.router, prefix="/api/v1/persons", tags=["suggestions"])
     app.include_router(family_stories.router, prefix="/api/v1/family-stories", tags=["family-stories"])
     app.include_router(events.router, prefix="/api/v1/events", tags=["events"])
 

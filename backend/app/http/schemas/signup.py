@@ -28,7 +28,25 @@ class SignupRequestResponse(BaseModel):
     reject_reason: str | None
     created_at: datetime
 
+    # Whether they have chosen a password yet. Approved without this = stuck.
+    has_account: bool = False
+
     model_config = {"from_attributes": True}
+
+
+class SetupLinkResponse(BaseModel):
+    """What happened to a setup link, so an admin can step in if email failed."""
+    setup_url: str
+    email_sent: bool
+    email_error: str | None = None
+
+
+class ApprovalResponse(SignupRequestResponse, SetupLinkResponse):
+    pass
+
+
+class RequestSetupLinkBody(BaseModel):
+    email: EmailStr
 
 
 class RejectBody(BaseModel):
