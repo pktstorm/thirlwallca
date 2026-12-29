@@ -9,64 +9,48 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SetupLinkRouteImport } from './routes/setup-link'
-import { Route as RequestAccessRouteImport } from './routes/request-access'
-import { Route as OnboardRouteImport } from './routes/onboard'
-import { Route as MagicLinkRouteImport } from './routes/magic-link'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as ChangePasswordRouteImport } from './routes/change-password'
-import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedTraditionsRouteImport } from './routes/_authenticated/traditions'
-import { Route as AuthenticatedStatsRouteImport } from './routes/_authenticated/stats'
-import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
-import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated/search'
-import { Route as AuthenticatedResearchRouteImport } from './routes/_authenticated/research'
-import { Route as AuthenticatedRelatedRouteImport } from './routes/_authenticated/related'
-import { Route as AuthenticatedQuestionsRouteImport } from './routes/_authenticated/questions'
-import { Route as AuthenticatedMediaRouteImport } from './routes/_authenticated/media'
-import { Route as AuthenticatedMapRouteImport } from './routes/_authenticated/map'
-import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
-import { Route as AuthenticatedChartRouteImport } from './routes/_authenticated/chart'
-import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as ChangePasswordRouteImport } from './routes/change-password'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MagicLinkRouteImport } from './routes/magic-link'
+import { Route as OnboardRouteImport } from './routes/onboard'
+import { Route as RequestAccessRouteImport } from './routes/request-access'
+import { Route as SetupLinkRouteImport } from './routes/setup-link'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
-import { Route as AuthenticatedTreeIndexRouteImport } from './routes/_authenticated/tree.index'
-import { Route as AuthenticatedFamilyStoriesIndexRouteImport } from './routes/_authenticated/family-stories.index'
-import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events.index'
-import { Route as AuthenticatedTreeEveryoneRouteImport } from './routes/_authenticated/tree.everyone'
-import { Route as AuthenticatedTreePersonIdRouteImport } from './routes/_authenticated/tree.$personId'
-import { Route as AuthenticatedPersonPersonIdRouteImport } from './routes/_authenticated/person.$personId'
-import { Route as AuthenticatedFamilyStoriesNewRouteImport } from './routes/_authenticated/family-stories.new'
-import { Route as AuthenticatedFamilyStoriesStoryIdRouteImport } from './routes/_authenticated/family-stories.$storyId'
-import { Route as AuthenticatedEventsNewRouteImport } from './routes/_authenticated/events.new'
-import { Route as AuthenticatedEventsEventIdRouteImport } from './routes/_authenticated/events.$eventId'
+import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
+import { Route as AuthenticatedChartRouteImport } from './routes/_authenticated/chart'
+import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
+import { Route as AuthenticatedMapRouteImport } from './routes/_authenticated/map'
+import { Route as AuthenticatedMediaRouteImport } from './routes/_authenticated/media'
+import { Route as AuthenticatedQuestionsRouteImport } from './routes/_authenticated/questions'
+import { Route as AuthenticatedRelatedRouteImport } from './routes/_authenticated/related'
+import { Route as AuthenticatedResearchRouteImport } from './routes/_authenticated/research'
+import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated/search'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedStatsRouteImport } from './routes/_authenticated/stats'
+import { Route as AuthenticatedTraditionsRouteImport } from './routes/_authenticated/traditions'
 import { Route as AuthenticatedAdminSignupRequestsRouteImport } from './routes/_authenticated/admin.signup-requests'
-import { Route as AuthenticatedPersonPersonIdStoryEditRouteImport } from './routes/_authenticated/person.$personId_.story-edit'
+import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events.index'
+import { Route as AuthenticatedEventsEventIdRouteImport } from './routes/_authenticated/events.$eventId'
+import { Route as AuthenticatedEventsNewRouteImport } from './routes/_authenticated/events.new'
+import { Route as AuthenticatedFamilyStoriesIndexRouteImport } from './routes/_authenticated/family-stories.index'
+import { Route as AuthenticatedFamilyStoriesStoryIdRouteImport } from './routes/_authenticated/family-stories.$storyId'
+import { Route as AuthenticatedFamilyStoriesNewRouteImport } from './routes/_authenticated/family-stories.new'
+import { Route as AuthenticatedPersonPersonIdRouteImport } from './routes/_authenticated/person.$personId'
+import { Route as AuthenticatedTreeIndexRouteImport } from './routes/_authenticated/tree.index'
+import { Route as AuthenticatedTreePersonIdRouteImport } from './routes/_authenticated/tree.$personId'
+import { Route as AuthenticatedTreeEveryoneRouteImport } from './routes/_authenticated/tree.everyone'
 import { Route as AuthenticatedPersonPersonIdStoryRouteImport } from './routes/_authenticated/person.$personId_.story'
+import { Route as AuthenticatedPersonPersonIdStoryEditRouteImport } from './routes/_authenticated/person.$personId_.story-edit'
 
-const SetupLinkRoute = SetupLinkRouteImport.update({
-  id: '/setup-link',
-  path: '/setup-link',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RequestAccessRoute = RequestAccessRouteImport.update({
-  id: '/request-access',
-  path: '/request-access',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardRoute = OnboardRouteImport.update({
-  id: '/onboard',
-  path: '/onboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MagicLinkRoute = MagicLinkRouteImport.update({
-  id: '/magic-link',
-  path: '/magic-link',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChangePasswordRoute = ChangePasswordRouteImport.update({
@@ -74,68 +58,34 @@ const ChangePasswordRoute = ChangePasswordRouteImport.update({
   path: '/change-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRoute = AuthenticatedRouteImport.update({
-  id: '/_authenticated',
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const MagicLinkRoute = MagicLinkRouteImport.update({
+  id: '/magic-link',
+  path: '/magic-link',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedTraditionsRoute = AuthenticatedTraditionsRouteImport.update({
-  id: '/traditions',
-  path: '/traditions',
-  getParentRoute: () => AuthenticatedRoute,
+const OnboardRoute = OnboardRouteImport.update({
+  id: '/onboard',
+  path: '/onboard',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedStatsRoute = AuthenticatedStatsRouteImport.update({
-  id: '/stats',
-  path: '/stats',
-  getParentRoute: () => AuthenticatedRoute,
+const RequestAccessRoute = RequestAccessRouteImport.update({
+  id: '/request-access',
+  path: '/request-access',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AuthenticatedRoute,
+const SetupLinkRoute = SetupLinkRouteImport.update({
+  id: '/setup-link',
+  path: '/setup-link',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedSearchRoute = AuthenticatedSearchRouteImport.update({
-  id: '/search',
-  path: '/search',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedResearchRoute = AuthenticatedResearchRouteImport.update({
-  id: '/research',
-  path: '/research',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedRelatedRoute = AuthenticatedRelatedRouteImport.update({
-  id: '/related',
-  path: '/related',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedQuestionsRoute = AuthenticatedQuestionsRouteImport.update({
-  id: '/questions',
-  path: '/questions',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedMediaRoute = AuthenticatedMediaRouteImport.update({
-  id: '/media',
-  path: '/media',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedMapRoute = AuthenticatedMapRouteImport.update({
-  id: '/map',
-  path: '/map',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
-  id: '/home',
-  path: '/home',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedChartRoute = AuthenticatedChartRouteImport.update({
-  id: '/chart',
-  path: '/chart',
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedCalendarRoute = AuthenticatedCalendarRouteImport.update({
@@ -143,14 +93,82 @@ const AuthenticatedCalendarRoute = AuthenticatedCalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
+const AuthenticatedChartRoute = AuthenticatedChartRouteImport.update({
+  id: '/chart',
+  path: '/chart',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedTreeIndexRoute = AuthenticatedTreeIndexRouteImport.update({
-  id: '/tree/',
-  path: '/tree/',
+const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMapRoute = AuthenticatedMapRouteImport.update({
+  id: '/map',
+  path: '/map',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMediaRoute = AuthenticatedMediaRouteImport.update({
+  id: '/media',
+  path: '/media',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedQuestionsRoute = AuthenticatedQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedRelatedRoute = AuthenticatedRelatedRouteImport.update({
+  id: '/related',
+  path: '/related',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedResearchRoute = AuthenticatedResearchRouteImport.update({
+  id: '/research',
+  path: '/research',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSearchRoute = AuthenticatedSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedStatsRoute = AuthenticatedStatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedTraditionsRoute = AuthenticatedTraditionsRouteImport.update({
+  id: '/traditions',
+  path: '/traditions',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminSignupRequestsRoute =
+  AuthenticatedAdminSignupRequestsRouteImport.update({
+    id: '/signup-requests',
+    path: '/signup-requests',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedEventsIndexRoute =
+  AuthenticatedEventsIndexRouteImport.update({
+    id: '/events/',
+    path: '/events/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedEventsEventIdRoute =
+  AuthenticatedEventsEventIdRouteImport.update({
+    id: '/events/$eventId',
+    path: '/events/$eventId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedEventsNewRoute = AuthenticatedEventsNewRouteImport.update({
+  id: '/events/new',
+  path: '/events/new',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedFamilyStoriesIndexRoute =
@@ -159,28 +177,10 @@ const AuthenticatedFamilyStoriesIndexRoute =
     path: '/family-stories/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedEventsIndexRoute =
-  AuthenticatedEventsIndexRouteImport.update({
-    id: '/events/',
-    path: '/events/',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedTreeEveryoneRoute =
-  AuthenticatedTreeEveryoneRouteImport.update({
-    id: '/tree/everyone',
-    path: '/tree/everyone',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedTreePersonIdRoute =
-  AuthenticatedTreePersonIdRouteImport.update({
-    id: '/tree/$personId',
-    path: '/tree/$personId',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedPersonPersonIdRoute =
-  AuthenticatedPersonPersonIdRouteImport.update({
-    id: '/person/$personId',
-    path: '/person/$personId',
+const AuthenticatedFamilyStoriesStoryIdRoute =
+  AuthenticatedFamilyStoriesStoryIdRouteImport.update({
+    id: '/family-stories/$storyId',
+    path: '/family-stories/$storyId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedFamilyStoriesNewRoute =
@@ -189,39 +189,39 @@ const AuthenticatedFamilyStoriesNewRoute =
     path: '/family-stories/new',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedFamilyStoriesStoryIdRoute =
-  AuthenticatedFamilyStoriesStoryIdRouteImport.update({
-    id: '/family-stories/$storyId',
-    path: '/family-stories/$storyId',
+const AuthenticatedPersonPersonIdRoute =
+  AuthenticatedPersonPersonIdRouteImport.update({
+    id: '/person/$personId',
+    path: '/person/$personId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedEventsNewRoute = AuthenticatedEventsNewRouteImport.update({
-  id: '/events/new',
-  path: '/events/new',
+const AuthenticatedTreeIndexRoute = AuthenticatedTreeIndexRouteImport.update({
+  id: '/tree/',
+  path: '/tree/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedEventsEventIdRoute =
-  AuthenticatedEventsEventIdRouteImport.update({
-    id: '/events/$eventId',
-    path: '/events/$eventId',
+const AuthenticatedTreePersonIdRoute =
+  AuthenticatedTreePersonIdRouteImport.update({
+    id: '/tree/$personId',
+    path: '/tree/$personId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedAdminSignupRequestsRoute =
-  AuthenticatedAdminSignupRequestsRouteImport.update({
-    id: '/signup-requests',
-    path: '/signup-requests',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedPersonPersonIdStoryEditRoute =
-  AuthenticatedPersonPersonIdStoryEditRouteImport.update({
-    id: '/person/$personId_/story-edit',
-    path: '/person/$personId/story-edit',
+const AuthenticatedTreeEveryoneRoute =
+  AuthenticatedTreeEveryoneRouteImport.update({
+    id: '/tree/everyone',
+    path: '/tree/everyone',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedPersonPersonIdStoryRoute =
   AuthenticatedPersonPersonIdStoryRouteImport.update({
     id: '/person/$personId_/story',
     path: '/person/$personId/story',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedPersonPersonIdStoryEditRoute =
+  AuthenticatedPersonPersonIdStoryEditRouteImport.update({
+    id: '/person/$personId_/story-edit',
+    path: '/person/$personId/story-edit',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 
@@ -454,46 +454,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/setup-link': {
-      id: '/setup-link'
-      path: '/setup-link'
-      fullPath: '/setup-link'
-      preLoaderRoute: typeof SetupLinkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/request-access': {
-      id: '/request-access'
-      path: '/request-access'
-      fullPath: '/request-access'
-      preLoaderRoute: typeof RequestAccessRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboard': {
-      id: '/onboard'
-      path: '/onboard'
-      fullPath: '/onboard'
-      preLoaderRoute: typeof OnboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/magic-link': {
-      id: '/magic-link'
-      path: '/magic-link'
-      fullPath: '/magic-link'
-      preLoaderRoute: typeof MagicLinkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/change-password': {
-      id: '/change-password'
-      path: '/change-password'
-      fullPath: '/change-password'
-      preLoaderRoute: typeof ChangePasswordRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -503,88 +468,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/change-password': {
+      id: '/change-password'
+      path: '/change-password'
+      fullPath: '/change-password'
+      preLoaderRoute: typeof ChangePasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/traditions': {
-      id: '/_authenticated/traditions'
-      path: '/traditions'
-      fullPath: '/traditions'
-      preLoaderRoute: typeof AuthenticatedTraditionsRouteImport
-      parentRoute: typeof AuthenticatedRoute
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/stats': {
-      id: '/_authenticated/stats'
-      path: '/stats'
-      fullPath: '/stats'
-      preLoaderRoute: typeof AuthenticatedStatsRouteImport
-      parentRoute: typeof AuthenticatedRoute
+    '/magic-link': {
+      id: '/magic-link'
+      path: '/magic-link'
+      fullPath: '/magic-link'
+      preLoaderRoute: typeof MagicLinkRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
-      parentRoute: typeof AuthenticatedRoute
+    '/onboard': {
+      id: '/onboard'
+      path: '/onboard'
+      fullPath: '/onboard'
+      preLoaderRoute: typeof OnboardRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/search': {
-      id: '/_authenticated/search'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof AuthenticatedSearchRouteImport
-      parentRoute: typeof AuthenticatedRoute
+    '/request-access': {
+      id: '/request-access'
+      path: '/request-access'
+      fullPath: '/request-access'
+      preLoaderRoute: typeof RequestAccessRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/research': {
-      id: '/_authenticated/research'
-      path: '/research'
-      fullPath: '/research'
-      preLoaderRoute: typeof AuthenticatedResearchRouteImport
-      parentRoute: typeof AuthenticatedRoute
+    '/setup-link': {
+      id: '/setup-link'
+      path: '/setup-link'
+      fullPath: '/setup-link'
+      preLoaderRoute: typeof SetupLinkRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/related': {
-      id: '/_authenticated/related'
-      path: '/related'
-      fullPath: '/related'
-      preLoaderRoute: typeof AuthenticatedRelatedRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/questions': {
-      id: '/_authenticated/questions'
-      path: '/questions'
-      fullPath: '/questions'
-      preLoaderRoute: typeof AuthenticatedQuestionsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/media': {
-      id: '/_authenticated/media'
-      path: '/media'
-      fullPath: '/media'
-      preLoaderRoute: typeof AuthenticatedMediaRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/map': {
-      id: '/_authenticated/map'
-      path: '/map'
-      fullPath: '/map'
-      preLoaderRoute: typeof AuthenticatedMapRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/home': {
-      id: '/_authenticated/home'
-      path: '/home'
-      fullPath: '/home'
-      preLoaderRoute: typeof AuthenticatedHomeRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/chart': {
-      id: '/_authenticated/chart'
-      path: '/chart'
-      fullPath: '/chart'
-      preLoaderRoute: typeof AuthenticatedChartRouteImport
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/calendar': {
@@ -594,81 +524,81 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCalendarRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/admin': {
-      id: '/_authenticated/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+    '/_authenticated/chart': {
+      id: '/_authenticated/chart'
+      path: '/chart'
+      fullPath: '/chart'
+      preLoaderRoute: typeof AuthenticatedChartRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/tree/': {
-      id: '/_authenticated/tree/'
-      path: '/tree'
-      fullPath: '/tree/'
-      preLoaderRoute: typeof AuthenticatedTreeIndexRouteImport
+    '/_authenticated/home': {
+      id: '/_authenticated/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AuthenticatedHomeRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/family-stories/': {
-      id: '/_authenticated/family-stories/'
-      path: '/family-stories'
-      fullPath: '/family-stories/'
-      preLoaderRoute: typeof AuthenticatedFamilyStoriesIndexRouteImport
+    '/_authenticated/map': {
+      id: '/_authenticated/map'
+      path: '/map'
+      fullPath: '/map'
+      preLoaderRoute: typeof AuthenticatedMapRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/events/': {
-      id: '/_authenticated/events/'
-      path: '/events'
-      fullPath: '/events/'
-      preLoaderRoute: typeof AuthenticatedEventsIndexRouteImport
+    '/_authenticated/media': {
+      id: '/_authenticated/media'
+      path: '/media'
+      fullPath: '/media'
+      preLoaderRoute: typeof AuthenticatedMediaRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/tree/everyone': {
-      id: '/_authenticated/tree/everyone'
-      path: '/tree/everyone'
-      fullPath: '/tree/everyone'
-      preLoaderRoute: typeof AuthenticatedTreeEveryoneRouteImport
+    '/_authenticated/questions': {
+      id: '/_authenticated/questions'
+      path: '/questions'
+      fullPath: '/questions'
+      preLoaderRoute: typeof AuthenticatedQuestionsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/tree/$personId': {
-      id: '/_authenticated/tree/$personId'
-      path: '/tree/$personId'
-      fullPath: '/tree/$personId'
-      preLoaderRoute: typeof AuthenticatedTreePersonIdRouteImport
+    '/_authenticated/related': {
+      id: '/_authenticated/related'
+      path: '/related'
+      fullPath: '/related'
+      preLoaderRoute: typeof AuthenticatedRelatedRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/person/$personId': {
-      id: '/_authenticated/person/$personId'
-      path: '/person/$personId'
-      fullPath: '/person/$personId'
-      preLoaderRoute: typeof AuthenticatedPersonPersonIdRouteImport
+    '/_authenticated/research': {
+      id: '/_authenticated/research'
+      path: '/research'
+      fullPath: '/research'
+      preLoaderRoute: typeof AuthenticatedResearchRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/family-stories/new': {
-      id: '/_authenticated/family-stories/new'
-      path: '/family-stories/new'
-      fullPath: '/family-stories/new'
-      preLoaderRoute: typeof AuthenticatedFamilyStoriesNewRouteImport
+    '/_authenticated/search': {
+      id: '/_authenticated/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AuthenticatedSearchRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/family-stories/$storyId': {
-      id: '/_authenticated/family-stories/$storyId'
-      path: '/family-stories/$storyId'
-      fullPath: '/family-stories/$storyId'
-      preLoaderRoute: typeof AuthenticatedFamilyStoriesStoryIdRouteImport
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/events/new': {
-      id: '/_authenticated/events/new'
-      path: '/events/new'
-      fullPath: '/events/new'
-      preLoaderRoute: typeof AuthenticatedEventsNewRouteImport
+    '/_authenticated/stats': {
+      id: '/_authenticated/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof AuthenticatedStatsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/events/$eventId': {
-      id: '/_authenticated/events/$eventId'
-      path: '/events/$eventId'
-      fullPath: '/events/$eventId'
-      preLoaderRoute: typeof AuthenticatedEventsEventIdRouteImport
+    '/_authenticated/traditions': {
+      id: '/_authenticated/traditions'
+      path: '/traditions'
+      fullPath: '/traditions'
+      preLoaderRoute: typeof AuthenticatedTraditionsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/admin/signup-requests': {
@@ -678,11 +608,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSignupRequestsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/person/$personId_/story-edit': {
-      id: '/_authenticated/person/$personId_/story-edit'
-      path: '/person/$personId/story-edit'
-      fullPath: '/person/$personId/story-edit'
-      preLoaderRoute: typeof AuthenticatedPersonPersonIdStoryEditRouteImport
+    '/_authenticated/events/': {
+      id: '/_authenticated/events/'
+      path: '/events'
+      fullPath: '/events/'
+      preLoaderRoute: typeof AuthenticatedEventsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/events/$eventId': {
+      id: '/_authenticated/events/$eventId'
+      path: '/events/$eventId'
+      fullPath: '/events/$eventId'
+      preLoaderRoute: typeof AuthenticatedEventsEventIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/events/new': {
+      id: '/_authenticated/events/new'
+      path: '/events/new'
+      fullPath: '/events/new'
+      preLoaderRoute: typeof AuthenticatedEventsNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/family-stories/': {
+      id: '/_authenticated/family-stories/'
+      path: '/family-stories'
+      fullPath: '/family-stories/'
+      preLoaderRoute: typeof AuthenticatedFamilyStoriesIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/family-stories/$storyId': {
+      id: '/_authenticated/family-stories/$storyId'
+      path: '/family-stories/$storyId'
+      fullPath: '/family-stories/$storyId'
+      preLoaderRoute: typeof AuthenticatedFamilyStoriesStoryIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/family-stories/new': {
+      id: '/_authenticated/family-stories/new'
+      path: '/family-stories/new'
+      fullPath: '/family-stories/new'
+      preLoaderRoute: typeof AuthenticatedFamilyStoriesNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/person/$personId': {
+      id: '/_authenticated/person/$personId'
+      path: '/person/$personId'
+      fullPath: '/person/$personId'
+      preLoaderRoute: typeof AuthenticatedPersonPersonIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tree/': {
+      id: '/_authenticated/tree/'
+      path: '/tree'
+      fullPath: '/tree/'
+      preLoaderRoute: typeof AuthenticatedTreeIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tree/$personId': {
+      id: '/_authenticated/tree/$personId'
+      path: '/tree/$personId'
+      fullPath: '/tree/$personId'
+      preLoaderRoute: typeof AuthenticatedTreePersonIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tree/everyone': {
+      id: '/_authenticated/tree/everyone'
+      path: '/tree/everyone'
+      fullPath: '/tree/everyone'
+      preLoaderRoute: typeof AuthenticatedTreeEveryoneRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/person/$personId_/story': {
@@ -690,6 +683,13 @@ declare module '@tanstack/react-router' {
       path: '/person/$personId/story'
       fullPath: '/person/$personId/story'
       preLoaderRoute: typeof AuthenticatedPersonPersonIdStoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/person/$personId_/story-edit': {
+      id: '/_authenticated/person/$personId_/story-edit'
+      path: '/person/$personId/story-edit'
+      fullPath: '/person/$personId/story-edit'
+      preLoaderRoute: typeof AuthenticatedPersonPersonIdStoryEditRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
   }
