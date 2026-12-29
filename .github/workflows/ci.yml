@@ -1,0 +1,159 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "24"
+  PYTHON_VERSION: "3.12" # what the production server runs
+  POETRY_VERSION: "2.4.3"
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services: &postgres
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: thirlwall
+          POSTGRES_PASSWORD: thirlwall_dev
+          POSTGRES_DB: thirlwall
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U thirlwall"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pipx install "poetry==$POETRY_VERSION"
+        working-directory: .
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: poetry
+          cache-dependency-path: backend/poetry.lock
+      - run: poetry install --no-interaction
+      - run: poetry run ruff check .
+      - name: Prepare database
+        run: PGPASSWORD=thirlwall_dev psql -h localhost -U thirlwall thirlwall -f ../docker/init.sql
+      - name: Build the database from migrations
+        run: poetry run alembic upgrade head
+      - run: poetry run pytest
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: corepack enable
+        working-directory: .
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - run: yarn install --immutable
+      - run: yarn lint
+      - run: yarn tsc --noEmit
+      - run: yarn test
+      - run: yarn build
+      - name: Generated routes are committed
+        run: git diff --exit-code src/routeTree.gen.ts
+
+  browser:
+    name: Browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services: *postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: corepack enable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - run: pipx install "poetry==$POETRY_VERSION"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: poetry
+          cache-dependency-path: backend/poetry.lock
+      - run: poetry install --no-interaction
+        working-directory: backend
+      - run: yarn install --immutable
+        working-directory: frontend
+      - run: yarn playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Prepare database
+        env:
+          PGPASSWORD: thirlwall_dev
+        run: |
+          createdb -h localhost -U thirlwall thirlwall_e2e
+          psql -h localhost -U thirlwall thirlwall_e2e -f docker/init.sql
+      - run: yarn build:e2e
+        working-directory: frontend
+      - run: yarn test:e2e
+        working-directory: frontend
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7
+
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3" # keep in step with whoever applies
+      - run: terraform fmt -check -recursive -diff
+      # No AWS access: this checks the configuration, not the live infrastructure
+      - run: terraform -chdir=environments/production init -backend=false -input=false
+      - run: terraform -chdir=environments/production validate
+
+  # The one check to require in branch protection
+  passed:
+    name: CI passed
+    if: always()
+    needs: [backend, frontend, browser, terraform]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: test "$FAILED" = false

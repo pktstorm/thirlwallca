@@ -172,9 +172,10 @@ function MapPage() {
     }).length
   }, [migrations, activeYearRange, selectedPersonIds])
 
-  const activePlacesForCount = mapMode !== "all" && ancestorTrail?.places
-    ? ancestorTrail.places
-    : personPlaces ?? []
+  const activePlacesForCount = useMemo(
+    () => (mapMode !== "all" && ancestorTrail?.places) || personPlaces || [],
+    [mapMode, ancestorTrail, personPlaces],
+  )
 
   const synthesizedTracelineCount = useMemo(() => {
     const byPerson = new Map<string, MapPlace[]>()

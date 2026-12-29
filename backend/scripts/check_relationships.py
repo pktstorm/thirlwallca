@@ -42,13 +42,12 @@ async def check():
             LIMIT 50
         """))
         rows = result.fetchall()
-        print(f"\nPARENT_CHILD relationships (convention: person_id=child, related_person_id=parent):")
+        print("\nPARENT_CHILD relationships (convention: person_id=child, related_person_id=parent):")
         print(f"{'Child (person_id)':<30} {'Born':<8} {'Parent (related_person_id)':<30} {'Born':<8} {'Status'}")
         print("-" * 100)
         wrong = 0
         total = 0
         for row in rows:
-            rel_type = row[0]
             child_name = row[1]
             child_year = row[2]
             parent_name = row[3]
@@ -110,7 +109,7 @@ async def check():
             LIMIT 15
         """))
         spouse_rows = spouse_result.fetchall()
-        print(f"\nSPOUSE relationships (first 15):")
+        print("\nSPOUSE relationships (first 15):")
         print(f"{'Person 1':<30} {'Born':<8} {'Person 2':<30} {'Born':<8} {'Married'}")
         print("-" * 100)
         for row in spouse_rows:

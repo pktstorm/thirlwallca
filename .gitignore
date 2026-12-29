@@ -14,6 +14,7 @@ __pycache__/
 
 # Build
 dist/
+dist-e2e/
 build/
 *.egg-info/
 
@@ -42,6 +43,8 @@ Thumbs.db
 
 # Testing
 coverage/
+playwright-report/
+test-results/
 .coverage
 htmlcov/
 .pytest_cache/

@@ -44,7 +44,7 @@ export function DocumentViewer({ item, onClose, onPrev, onNext, hasPrev, hasNext
       const { data: { text } } = await worker.recognize(`/media/${item.s3_key}`)
       setTranscription(text)
       await worker.terminate()
-    } catch (err) {
+    } catch {
       setTranscription("[OCR failed. Please type the transcription manually.]")
     } finally {
       setOcrRunning(false)

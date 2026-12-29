@@ -1,6 +1,5 @@
 """Create family stories about Thirlwall Castle from Wikipedia content."""
 import asyncio
-from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 

@@ -209,6 +209,20 @@ test-be: ## Run backend tests (pytest)
 test-fe: ## Run frontend tests
 	cd frontend && yarn test
 
+test-e2e: ## Run browser tests (needs `make db-up`; uses its own thirlwall_e2e database)
+	-@docker compose -f docker/docker-compose.yml exec -T postgres createdb -U thirlwall thirlwall_e2e 2>/dev/null
+	docker compose -f docker/docker-compose.yml exec -T postgres psql -q -U thirlwall thirlwall_e2e < docker/init.sql
+	cd frontend && yarn playwright install chromium
+	cd frontend && yarn build:e2e && yarn test:e2e
+
+audit: ## Check dependencies for known vulnerabilities
+	cd frontend && yarn npm audit --all --recursive
+	cd backend && pipx run pip-audit --path "$$(poetry run python -c 'import site; print(site.getsitepackages()[0])')" $(AUDIT_IGNORES)
+
+# No fixed release exists, and none is reachable here: tokens are only accepted
+# as RS256, nothing is signed with ecdsa, and Pillow's ImageMath isn't used.
+AUDIT_IGNORES := --ignore-vuln PYSEC-2026-4298 --ignore-vuln PYSEC-2026-1325 --ignore-vuln CVE-2026-137940
+
 # ============================================================
 # User Management (AWS Cognito)
 # ============================================================
