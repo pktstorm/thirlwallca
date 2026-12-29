@@ -90,7 +90,7 @@
 .PHONY: logs ssh ses-status ses-test
 
 # AWS profile for this project (empty = default profile)
-AWS_PROFILE :=
+AWS_PROFILE ?=
 AWS_PROFILE_FLAG := $(if $(AWS_PROFILE),--profile $(AWS_PROFILE),)
 AWS_REGION := us-east-1
 AWS_FLAGS := --region $(AWS_REGION) $(AWS_FLAGS)
