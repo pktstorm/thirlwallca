@@ -42,6 +42,8 @@ docker/            Docker Compose for local PostgreSQL
 - `make db-migrate` - Run Alembic migrations
 - `make db-revision MSG="..."` - Create new migration
 - `make lint` / `make typecheck` / `make test` - Quality checks
+- `make test-e2e` - Browser tests against the built site and real API (`thirlwall_e2e` database)
+- `make audit` - Known vulnerabilities in dependencies
 - `make deploy` - Deploy both frontend and backend
 - `make deploy-fe` / `make deploy-be` - Deploy individually
 - `make logs` - Tail production API logs
@@ -53,6 +55,8 @@ docker/            Docker Compose for local PostgreSQL
 - Never name a database column "metadata" — reserved in PostgreSQL
 - All database changes via Alembic migrations (use raw SQL with IF NOT EXISTS for idempotency)
 - Use Makefiles for consistent commands
+- CI (`.github/workflows/`): `ci.yml` runs lint, types, tests, migrations, browser tests and Terraform checks; `security.yml` runs the dependency audit and CodeQL. Actions are pinned to commit SHAs. Deploys are manual
+- ESLint allows a fixed number of `any` warnings (`--max-warnings` in `package.json`); lower it as they are fixed, never raise it
 - Frontend uses file-based routing with TanStack Router
 - Backend follows: domain/models → http/handlers/ → services/
 - API endpoints prefixed with `/api/v1/`

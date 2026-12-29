@@ -7,8 +7,6 @@ Create Date: 2026-03-24
 """
 from typing import Sequence, Union
 
-import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import UUID, TIMESTAMP
 from alembic import op
 
 revision: str = "d4e5f6a7b8c9"

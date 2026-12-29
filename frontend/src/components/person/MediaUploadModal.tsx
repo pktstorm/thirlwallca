@@ -65,6 +65,23 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
     setPreview(URL.createObjectURL(f))
   }, [])
 
+  const resetForm = useCallback(() => {
+    setFile(null)
+    if (preview) URL.revokeObjectURL(preview)
+    setPreview(null)
+    setTitle("")
+    setDescription("")
+    setDateTaken("")
+    setDateApprox(false)
+    setLocationCity("")
+    setLocationRegion("")
+    setLocationCountry("")
+    setPersonIds(defaultPersonId ? [defaultPersonId] : [])
+    setPersonSearch("")
+    setUploadProgress(0)
+    setError(null)
+  }, [preview, defaultPersonId])
+
   const handleUpload = useCallback(async () => {
     if (!file || !user) return
     setUploading(true)
@@ -133,24 +150,7 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
     } finally {
       setUploading(false)
     }
-  }, [file, user, title, description, dateTaken, dateApprox, locationCity, locationRegion, locationCountry, personIds, queryClient, onClose])
-
-  const resetForm = useCallback(() => {
-    setFile(null)
-    if (preview) URL.revokeObjectURL(preview)
-    setPreview(null)
-    setTitle("")
-    setDescription("")
-    setDateTaken("")
-    setDateApprox(false)
-    setLocationCity("")
-    setLocationRegion("")
-    setLocationCountry("")
-    setPersonIds(defaultPersonId ? [defaultPersonId] : [])
-    setPersonSearch("")
-    setUploadProgress(0)
-    setError(null)
-  }, [preview, defaultPersonId])
+  }, [file, user, title, description, dateTaken, dateApprox, locationCity, locationRegion, locationCountry, personIds, queryClient, onClose, resetForm])
 
   if (!open) return null
 

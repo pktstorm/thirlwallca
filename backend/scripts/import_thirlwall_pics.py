@@ -1,6 +1,5 @@
 """Create media records for the 79 extracted Thirlwall family photos."""
 import asyncio
-import os
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 

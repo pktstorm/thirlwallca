@@ -1,0 +1,38 @@
+version: 2
+
+# One grouped pull request a week per area. Major versions come separately,
+# because they usually need code changes.
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      frontend: { update-types: [minor, patch] }
+    ignore:
+      # typescript-eslint supports versions below 6.1 only
+      - dependency-name: typescript
+        versions: [">=6.1"]
+
+  - package-ecosystem: pip
+    directory: /backend
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      backend: { update-types: [minor, patch] }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      actions: { patterns: ["*"] }
+
+  - package-ecosystem: terraform
+    directory: /terraform/environments/production
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    ignore:
+      # Changes live infrastructure: upgrade by hand with a reviewed plan
+      - dependency-name: hashicorp/aws
+        update-types: ["version-update:semver-major"]

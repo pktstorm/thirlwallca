@@ -6,10 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 36",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:e2e": "VITE_API_URL=/api/v1 VITE_COGNITO_USER_POOL_ID=us-east-1_E2E VITE_COGNITO_CLIENT_ID=e2e vite build --outDir dist-e2e",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.109.0",
@@ -31,6 +33,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/router-plugin": "^1.170.3",
     "@testing-library/dom": "^10.4.2",
@@ -42,6 +45,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "@vitest/ui": "^5.1.2",
     "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^31.3.0",
     "prettier": "^3.10.3",
     "shadcn": "^4.24.1",
