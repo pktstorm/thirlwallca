@@ -150,8 +150,18 @@ db-seed: ## Seed database with initial data
 # ============================================================
 # Build & Deploy (AWS: S3/CloudFront + EC2)
 # ============================================================
+TF_OUTPUT = terraform -chdir=$(TF_DIR) output -raw
+
+# Settings are baked into the bundle, so take them from Terraform rather than
+# from whatever .env files happen to be on this machine.
 build-fe: ## Build frontend for production
-	cd frontend && yarn build
+	@set -e; \
+	pool=$$($(TF_OUTPUT) cognito_user_pool_id); \
+	client=$$($(TF_OUTPUT) cognito_client_id); \
+	test -n "$$pool" -a -n "$$client" || { echo "Terraform returned no Cognito IDs, so sign-in would not work. Nothing was built."; exit 1; }; \
+	cd frontend; \
+	VITE_API_URL=/api/v1 VITE_COGNITO_USER_POOL_ID="$$pool" VITE_COGNITO_CLIENT_ID="$$client" yarn build; \
+	grep -rqF "$$pool" dist/assets || { echo "The build is missing its sign-in settings, so it was not deployed."; exit 1; }
 
 deploy-fe: build-fe ## Build and deploy frontend to S3 + invalidate CloudFront
 	$(eval CF_DIST := $(shell cd $(TF_DIR) && terraform output -raw cloudfront_distribution_id))
