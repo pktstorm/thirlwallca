@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { Map as MapGL, NavigationControl, Marker, Popup, Source, Layer } from "react-map-gl/maplibre"
 import "maplibre-gl/dist/maplibre-gl.css"
+import "../../lib/maplibreWorker"
 import { useQuery } from "@tanstack/react-query"
 import { Play, Pause, RotateCcw, X, MapPin } from "lucide-react"
 import { api } from "../../lib/api"

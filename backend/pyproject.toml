@@ -19,12 +19,16 @@ httpx = "*"
 boto3 = "*"
 python-multipart = "*"
 email-validator = "^2.3.0"
-pillow = "^12.2.0"
+pillow = "^13.0.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "*"
 pytest-asyncio = "*"
 ruff = "*"
+
+[tool.ruff.lint]
+# Named explicitly so a Ruff upgrade can't silently change what is checked.
+select = ["E4", "E7", "E9", "F"]
 
 [build-system]
 requires = ["poetry-core"]

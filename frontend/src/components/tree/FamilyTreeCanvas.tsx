@@ -601,6 +601,8 @@ function FamilyTreeCanvasInner({
       minZoom={0.15}
       maxZoom={1.8}
       proOptions={{ hideAttribution: true }}
+      // Our own classes handle dark mode; don't follow the device setting
+      forceColorMode="light"
       className="family-tree-canvas"
     >
       <Background

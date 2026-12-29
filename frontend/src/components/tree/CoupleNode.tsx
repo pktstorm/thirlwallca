@@ -1,5 +1,5 @@
 import { memo } from "react"
-import { Handle, Position, useStore, type NodeProps } from "@xyflow/react"
+import { Handle, Position, useViewportStore, type NodeProps } from "@xyflow/react"
 import { ChevronUp, ChevronDown } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { useTreeStore } from "../../stores/treeStore"
@@ -371,7 +371,7 @@ function DetailView({ data }: { data: CoupleNodeData }) {
 // --- Main CoupleNode component with semantic zoom ---
 function CoupleNodeComponent({ data }: NodeProps) {
   const nodeData = data as unknown as CoupleNodeData
-  const zoom = useStore((s) => s.transform[2])
+  const zoom = useViewportStore((s) => s.transform[2])
 
   if (zoom < 0.4) {
     return <BirdEyeView data={nodeData} />
