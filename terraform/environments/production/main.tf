@@ -34,6 +34,20 @@ provider "aws" {
   }
 }
 
+# Backups live in a different region from everything else
+provider "aws" {
+  alias  = "backup"
+  region = "us-west-2"
+
+  default_tags {
+    tags = {
+      Project     = var.project_name
+      Environment = var.environment
+      ManagedBy   = "terraform"
+    }
+  }
+}
+
 module "dns" {
   source      = "../../modules/dns"
   domain_name = var.domain_name
@@ -104,4 +118,17 @@ module "cdn" {
   media_bucket_regional_domain = module.storage.media_bucket_regional_domain
   media_bucket_arn             = module.storage.media_bucket_arn
   media_bucket_name            = module.storage.media_bucket_name
+}
+
+module "backup" {
+  source                      = "../../modules/backup"
+  project_name                = var.project_name
+  media_bucket_arn            = module.storage.media_bucket_arn
+  versioned_media_bucket_name = module.storage.versioned_media_bucket_name
+  server_role_name            = module.compute.role_name
+
+  providers = {
+    aws        = aws
+    aws.backup = aws.backup
+  }
 }

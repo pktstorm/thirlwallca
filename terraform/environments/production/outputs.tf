@@ -30,3 +30,15 @@ output "nameservers" {
   value       = module.dns.nameservers
   description = "Update these NS records in Namecheap"
 }
+
+output "database_backup_bucket" {
+  value = module.backup.database_bucket
+}
+
+output "media_backup_bucket" {
+  value = module.backup.media_bucket
+}
+
+output "backup_alerts_topic_arn" {
+  value = module.backup.alerts_topic_arn
+}

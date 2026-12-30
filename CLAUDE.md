@@ -31,6 +31,7 @@ backend/           FastAPI app (Poetry)
 terraform/         Infrastructure as Code (modular)
   modules/         auth, cdn, compute, email, network, ssl, storage
   environments/    production
+ops/backup/        Nightly database backup and restore scripts for the server
 docker/            Docker Compose for local PostgreSQL
 ```
 
@@ -44,6 +45,7 @@ docker/            Docker Compose for local PostgreSQL
 - `make lint` / `make typecheck` / `make test` - Quality checks
 - `make test-e2e` - Browser tests against the built site and real API (`thirlwall_e2e` database)
 - `make audit` - Known vulnerabilities in dependencies
+- `make backup-status` - Are the database and photos really backed up? Setup and restore steps are in `docs/backups.md`
 - `make deploy` - Deploy both frontend and backend
 - `make deploy-fe` / `make deploy-be` - Deploy individually
 - `make logs` - Tail production API logs

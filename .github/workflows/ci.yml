@@ -145,11 +145,24 @@ jobs:
       - run: terraform -chdir=environments/production init -backend=false -input=false
       - run: terraform -chdir=environments/production validate
 
+  backups:
+    name: Backups
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck ops/backup/*.sh
+      - run: sudo systemctl start postgresql
+      - name: Back up and restore a real database
+        run: sudo ops/backup/test.sh
+
   # The one check to require in branch protection
   passed:
     name: CI passed
     if: always()
-    needs: [backend, frontend, browser, terraform]
+    needs: [backend, frontend, browser, terraform, backups]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}

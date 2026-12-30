@@ -88,6 +88,7 @@
 .PHONY: invite-user list-users set-role
 .PHONY: import-gedcom import-gedcom-dry
 .PHONY: logs ssh ses-status ses-test
+.PHONY: backup-install backup-now backup-media backup-alerts backup-status backup-download restore-test restore-production
 
 # AWS profile for this project (empty = default profile)
 AWS_PROFILE ?=
@@ -287,3 +288,64 @@ ses-status: ## Diagnose why emails are not being delivered (SES sandbox, DNS, DK
 ses-test: ## Send a real test email (TO required)
 	@if [ -z "$(TO)" ]; then echo "Usage: make ses-test TO=you@example.com"; exit 1; fi
 	cd backend && $(if $(AWS_PROFILE),AWS_PROFILE=$(AWS_PROFILE)) poetry run python -m scripts.check_ses --region $(AWS_REGION) --to $(TO)
+
+# ============================================================
+# Backups (see docs/backups.md)
+# ============================================================
+BACKUP_REGION := us-west-2
+SERVER_KEY := ~/.ssh/thirlwall-key.pem
+
+backup-install: ## Install the nightly database backup on the server and run it once
+	@set -e; \
+	ip=$$($(TF_OUTPUT) ec2_public_ip); bucket=$$($(TF_OUTPUT) database_backup_bucket); \
+	test -n "$$ip" -a -n "$$bucket"; \
+	scp -q -i $(SERVER_KEY) ops/backup/backup.sh ops/backup/restore.sh ops/backup/thirlwall-backup.service ops/backup/thirlwall-backup.timer ec2-user@$$ip:/tmp/; \
+	ssh -i $(SERVER_KEY) ec2-user@$$ip "set -e; cd /tmp; \
+		sudo install -m 755 backup.sh /usr/local/sbin/thirlwall-backup; \
+		sudo install -m 755 restore.sh /usr/local/sbin/thirlwall-restore; \
+		sudo install -m 644 thirlwall-backup.service thirlwall-backup.timer /etc/systemd/system/; \
+		printf 'BACKUP_BUCKET=%s\nBACKUP_REGION=%s\nMETRIC_REGION=%s\n' $$bucket $(BACKUP_REGION) $(AWS_REGION) | sudo tee /etc/thirlwall-backup.env >/dev/null; \
+		rm backup.sh restore.sh thirlwall-backup.service thirlwall-backup.timer; \
+		sudo systemctl daemon-reload; sudo systemctl enable --now thirlwall-backup.timer"
+	@$(MAKE) --no-print-directory backup-now
+
+backup-now: ## Back up the production database now
+	@set -e; ip=$$($(TF_OUTPUT) ec2_public_ip); \
+	ssh -i $(SERVER_KEY) ec2-user@$$ip 'sudo systemctl start thirlwall-backup.service; result=$$?; sudo journalctl -u thirlwall-backup -n 5 --no-pager -o cat; exit $$result'
+
+backup-media: ## Copy existing photos to the backup (new ones are copied automatically)
+	@set -e; bucket=$$($(TF_OUTPUT) media_backup_bucket); test -n "$$bucket"; \
+	aws s3 sync s3://thirlwall-media "s3://$$bucket" --source-region $(AWS_REGION) --region $(BACKUP_REGION)
+
+backup-alerts: ## Email someone when a nightly backup is missed (EMAIL required)
+	@test -n "$(EMAIL)" || { echo "Usage: make backup-alerts EMAIL=you@example.com"; exit 1; }
+	@set -e; topic=$$($(TF_OUTPUT) backup_alerts_topic_arn); \
+	aws sns subscribe --topic-arn "$$topic" --protocol email --notification-endpoint "$(EMAIL)" --region $(AWS_REGION) >/dev/null; \
+	echo "AWS has emailed $(EMAIL). Click the link in it to start getting alerts."
+
+backup-status: ## Check that the database and photos are really backed up
+	@set -e; media=$$($(TF_OUTPUT) media_backup_bucket); db=$$($(TF_OUTPUT) database_backup_bucket); topic=$$($(TF_OUTPUT) backup_alerts_topic_arn); \
+	cd backend; poetry run python -m scripts.check_backups --region $(AWS_REGION) --backup-region $(BACKUP_REGION) \
+		--media-bucket thirlwall-media --media-backup "$$media" --database-backup "$$db" --topic "$$topic"
+
+backup-download: ## Download the latest database backup into backups/
+	@set -e; umask 077; bucket=$$($(TF_OUTPUT) database_backup_bucket); mkdir -p backups; \
+	key=$$(aws s3api list-objects-v2 --bucket "$$bucket" --prefix daily/ --region $(BACKUP_REGION) --query 'sort_by(Contents,&LastModified)[-1].Key' --output text); \
+	aws s3 cp "s3://$$bucket/$$key" "backups/$${key##*/}" --region $(BACKUP_REGION); \
+	ln -sf "$${key##*/}" backups/latest.dump
+
+restore-test: backup-download ## Prove the latest backup works, in local Docker Postgres (needs `make db-up`)
+	@set -e; pg="docker compose -f docker/docker-compose.yml exec -T postgres"; \
+	$$pg dropdb -U thirlwall --if-exists thirlwall_restore_test; \
+	$$pg createdb -U thirlwall thirlwall_restore_test; \
+	$$pg pg_restore -U thirlwall --no-owner --exit-on-error -d thirlwall_restore_test < backups/latest.dump; \
+	$$pg psql -U thirlwall -d thirlwall_restore_test -c "select (select count(*) from persons) as people, (select count(*) from users) as users, (select count(*) from media) as photos"; \
+	$$pg dropdb -U thirlwall thirlwall_restore_test; \
+	echo "The backup restores. Check those numbers look right."
+
+restore-production: ## Replace the live database with a backup (FILE required)
+	@test -f "$(FILE)" || { echo "Usage: make restore-production FILE=backups/latest.dump"; exit 1; }
+	@printf 'This replaces the LIVE family database with %s.\nType restore to continue: ' "$(FILE)"; read -r answer; test "$$answer" = restore
+	@set -e; ip=$$($(TF_OUTPUT) ec2_public_ip); \
+	scp -i $(SERVER_KEY) "$(FILE)" ec2-user@$$ip:restore.dump; \
+	ssh -i $(SERVER_KEY) ec2-user@$$ip 'sudo /usr/local/sbin/thirlwall-restore ~/restore.dump; result=$$?; rm -f ~/restore.dump; exit $$result'

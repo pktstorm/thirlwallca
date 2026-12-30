@@ -49,6 +49,10 @@ test-results/
 htmlcov/
 .pytest_cache/
 
+# Database backups hold private family data
+/backups/
+*.dump
+
 # Logs
 *.log
 .tanstack/
