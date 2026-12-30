@@ -11,10 +11,10 @@ import {
   AlertCircle,
 } from "lucide-react"
 import { api } from "../../lib/api"
+import { mapApiStory, personQuery, type StoryApiResponse } from "../../lib/personQueries"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { Breadcrumbs } from "../../components/layout/Breadcrumbs"
 import { useAuthStore } from "../../stores/authStore"
-import type { Story } from "../../types/story"
 
 export const Route = createFileRoute(
   "/_authenticated/person/$personId_/story-edit",
@@ -24,59 +24,7 @@ export const Route = createFileRoute(
 
 // ── API response types (snake_case) ──
 
-interface PersonApiResponse {
-  id: string
-  first_name: string
-  middle_name: string | null
-  last_name: string
-  maiden_name: string | null
-  suffix: string | null
-  gender: string
-  birth_date: string | null
-  birth_date_approx: boolean
-  death_date: string | null
-  death_date_approx: boolean
-  is_living: boolean
-  bio: string | null
-  occupation: string | null
-  profile_photo_url: string | null
-  created_at: string
-  updated_at: string
-}
-
-interface StoryApiResponse {
-  id: string
-  title: string
-  subtitle: string | null
-  content: unknown
-  cover_image_url: string | null
-  author_id: string
-  published: boolean
-  created_at: string
-  updated_at: string
-}
-
 // ── Mappers ──
-
-function mapApiStory(data: StoryApiResponse): Story {
-  return {
-    id: data.id,
-    title: data.title,
-    subtitle: data.subtitle,
-    content: data.content,
-    coverImageUrl: data.cover_image_url,
-    authorId: data.author_id,
-    published: data.published,
-    createdAt: data.created_at,
-    updatedAt: data.updated_at,
-  }
-}
-
-function buildPersonName(data: PersonApiResponse): string {
-  return [data.first_name, data.middle_name, data.last_name, data.suffix]
-    .filter(Boolean)
-    .join(" ")
-}
 
 // ── Content helpers ──
 
@@ -195,15 +143,9 @@ function StoryEditorPage() {
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // ── Fetch person for breadcrumbs ──
-  const { data: person } = useQuery({
-    queryKey: ["person", personId],
-    queryFn: async () => {
-      const res = await api.get<PersonApiResponse>(`/persons/${personId}`)
-      return res.data
-    },
-  })
+  const { data: person } = useQuery(personQuery(personId))
 
-  const personName = person ? buildPersonName(person) : "..."
+  const personName = person ? `${person.preferredName || person.firstName} ${person.lastName}` : "..."
 
   // ── Fetch existing story for this person ──
   const {
@@ -266,6 +208,7 @@ function StoryEditorPage() {
       // Re-fetch so further saves become updates
       queryClient.setQueryData(["stories", "person", personId], story)
     },
+    meta: { showsError: true },
     onError: () => {
       setSaveStatus("error")
       setToast({ message: "Failed to create story.", type: "error" })
@@ -292,6 +235,7 @@ function StoryEditorPage() {
       setToast({ message: "Story saved successfully!", type: "success" })
       queryClient.setQueryData(["stories", "person", personId], story)
     },
+    meta: { showsError: true },
     onError: () => {
       setSaveStatus("error")
       setToast({ message: "Failed to save story.", type: "error" })

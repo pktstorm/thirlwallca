@@ -21,6 +21,7 @@ import { useAuthStore } from "../../stores/authStore"
 import { OrbitalCanvas } from "../../components/orbital/OrbitalCanvas"
 import { OrbitalControlsPanel } from "../../components/orbital/OrbitalControlsPanel"
 import { TreeDisplayControls } from "../../components/tree/TreeDisplayControls"
+import { yearOf } from "../../lib/dates"
 
 export const Route = createFileRoute("/_authenticated/chart")({
   component: ChartPage,
@@ -134,8 +135,7 @@ function ChartPage() {
     const years: number[] = []
     for (const node of mergedData?.nodes ?? []) {
       if (node.data.birth_date) {
-        const year = new Date(node.data.birth_date).getFullYear()
-        if (!isNaN(year)) years.push(year)
+        years.push(yearOf(node.data.birth_date)!)
       }
     }
     if (years.length === 0) return { minYear: 1800, maxYear: new Date().getFullYear() }

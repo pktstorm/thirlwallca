@@ -1,11 +1,13 @@
 import { useState } from "react"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
-import { CalendarDays, Plus, MapPin, Users, Loader2, Clock } from "lucide-react"
+import { CalendarDays, Plus, MapPin, Users, Clock } from "lucide-react"
 import { api } from "../../lib/api"
+import { LoadState } from "../../components/layout/ProblemPage"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { cn } from "../../lib/utils"
+import { daysFromNow, formatDay } from "../../lib/dates"
 
 export const Route = createFileRoute("/_authenticated/events/")({
   component: EventsPage,
@@ -30,26 +32,13 @@ const CATEGORIES = [
   { value: "other", label: "Other" },
 ]
 
-function formatDate(d: string | null): string {
-  if (!d) return "Date TBD"
-  return new Date(d + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
-}
-
-function daysUntil(d: string): string {
-  const diff = Math.ceil((new Date(d).getTime() - Date.now()) / 86400000)
-  if (diff === 0) return "Today!"
-  if (diff === 1) return "Tomorrow"
-  if (diff < 0) return `${Math.abs(diff)} days ago`
-  return `In ${diff} days`
-}
-
 function EventsPage() {
   const user = useAuthStore((s) => s.user)
   const canEdit = user?.role === "admin" || user?.role === "editor"
   const [category, setCategory] = useState("")
   const [showPast, setShowPast] = useState(false)
 
-  const { data: events, isLoading } = useQuery<EventItem[]>({
+  const { data: events, error, refetch } = useQuery<EventItem[]>({
     queryKey: ["events", category, showPast],
     queryFn: async () => {
       const params: Record<string, string> = {}
@@ -97,7 +86,7 @@ function EventsPage() {
           </label>
         </div>
 
-        {isLoading && <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>}
+        {!events && <LoadState error={error} onRetry={refetch} what="the events" />}
 
         {/* Upcoming */}
         {upcoming.length > 0 && (
@@ -121,10 +110,10 @@ function EventsPage() {
                   <div className="p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <span className="text-[9px] font-bold uppercase tracking-wider text-primary-dark bg-primary/10 px-1.5 py-0.5 rounded">{e.category}</span>
-                      {e.event_date && <span className="text-[9px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">{daysUntil(e.event_date)}</span>}
+                      {e.event_date && <span className="text-[9px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">{daysFromNow(e.event_date)}</span>}
                     </div>
                     <h3 className="font-bold text-earth-900 dark:text-dark-text group-hover:text-primary-dark transition-colors">{e.title}</h3>
-                    {e.event_date && <p className="text-xs text-sage-400 mt-1 flex items-center gap-1"><Clock className="h-3 w-3" /> {formatDate(e.event_date)}</p>}
+                    {e.event_date && <p className="text-xs text-sage-400 mt-1 flex items-center gap-1"><Clock className="h-3 w-3" /> {formatDay(e.event_date)}</p>}
                     {e.location_text && <p className="text-xs text-sage-400 mt-0.5 flex items-center gap-1"><MapPin className="h-3 w-3" /> {e.location_text}</p>}
                     <div className="flex items-center gap-3 mt-3 text-[10px] text-sage-300">
                       {(e.rsvp_counts.attending || 0) > 0 && <span className="flex items-center gap-0.5"><Users className="h-3 w-3" /> {e.rsvp_counts.attending} attending</span>}
@@ -151,7 +140,7 @@ function EventsPage() {
                     <span className="text-[9px] font-bold uppercase tracking-wider text-sage-400 bg-sage-50 px-1.5 py-0.5 rounded">{e.category}</span>
                   </div>
                   <h3 className="font-semibold text-earth-900 dark:text-dark-text text-sm group-hover:text-primary-dark transition-colors">{e.title}</h3>
-                  {e.event_date && <p className="text-xs text-sage-400 mt-1">{formatDate(e.event_date)}</p>}
+                  {e.event_date && <p className="text-xs text-sage-400 mt-1">{formatDay(e.event_date)}</p>}
                   {e.location_text && <p className="text-xs text-sage-300 mt-0.5">{e.location_text}</p>}
                   {e.photo_count > 0 && <p className="text-[10px] text-primary-dark mt-2">{e.photo_count} photos</p>}
                 </Link>
@@ -160,7 +149,7 @@ function EventsPage() {
           </section>
         )}
 
-        {!isLoading && (upcoming.length === 0 && past.length === 0) && (
+        {events && upcoming.length === 0 && past.length === 0 && (
           <div className="text-center py-16 bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border">
             <CalendarDays className="h-12 w-12 text-sage-300 mx-auto mb-3" />
             <p className="text-sage-400 text-sm font-medium">No events yet</p>

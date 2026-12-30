@@ -1,11 +1,13 @@
 import { useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { MessageCircle, Plus, Check, Loader2, ChevronDown, Send } from "lucide-react"
+import { MessageCircle, Plus, Check, ChevronDown, Send } from "lucide-react"
 import { api } from "../../lib/api"
+import { LoadState } from "../../components/layout/ProblemPage"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { cn } from "../../lib/utils"
+import { timeAgo } from "../../lib/dates"
 
 export const Route = createFileRoute("/_authenticated/questions")({
   component: QuestionsPage,
@@ -21,15 +23,6 @@ interface Answer {
   id: string; body: string; author_name: string; created_at: string
 }
 
-function timeAgo(d: string): string {
-  const diff = Date.now() - new Date(d).getTime()
-  const days = Math.floor(diff / 86400000)
-  if (days === 0) return "Today"
-  if (days === 1) return "Yesterday"
-  if (days < 30) return `${days}d ago`
-  return new Date(d).toLocaleDateString()
-}
-
 function QuestionsPage() {
   const user = useAuthStore((s) => s.user)
   const canEdit = user?.role === "admin" || user?.role === "editor"
@@ -41,7 +34,7 @@ function QuestionsPage() {
   const [answerText, setAnswerText] = useState("")
   const [filterResolved, setFilterResolved] = useState(false)
 
-  const { data: questions, isLoading } = useQuery<Question[]>({
+  const { data: questions, error, refetch } = useQuery<Question[]>({
     queryKey: ["questions", filterResolved],
     queryFn: async () => {
       const params: Record<string, string> = {}
@@ -126,7 +119,7 @@ function QuestionsPage() {
           </div>
         )}
 
-        {isLoading && <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>}
+        {!questions && <LoadState error={error} onRetry={refetch} what="the questions" />}
 
         <div className="space-y-3">
           {questions?.map((q) => (
@@ -183,7 +176,7 @@ function QuestionsPage() {
             </div>
           ))}
 
-          {!isLoading && questions?.length === 0 && (
+          {questions?.length === 0 && (
             <div className="text-center py-12 bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border">
               <MessageCircle className="h-10 w-10 text-sage-300 mx-auto mb-3" />
               <p className="text-sage-400 text-sm">No questions yet. Be the first to ask!</p>

@@ -1,23 +1,16 @@
 import { createFileRoute, Outlet, redirect, useLocation } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { UserPlus, X } from "lucide-react"
-import { fetchAuthSession } from "aws-amplify/auth"
 import { api } from "../lib/api"
+import { isSignedIn } from "../lib/session"
+import { LoadState } from "../components/layout/ProblemPage"
 import { useAuthStore } from "../stores/authStore"
 import { NavSidebar } from "../components/layout/NavSidebar"
 import { MobileBottomNav } from "../components/layout/MobileBottomNav"
 
 export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async () => {
-    try {
-      const session = await fetchAuthSession()
-      if (!session.tokens) {
-        throw redirect({ to: "/login" })
-      }
-    } catch (e: any) {
-      if (e.to === "/login") throw e
-      throw redirect({ to: "/login" })
-    }
+    if (!(await isSignedIn())) throw redirect({ to: "/login" })
   },
   component: AuthenticatedLayout,
 })
@@ -31,9 +24,11 @@ function AuthenticatedLayout() {
     () => localStorage.getItem("dismissed_link_banner") === "1",
   )
 
+  const [profileError, setProfileError] = useState<unknown>(null)
+
   // Bootstrap user profile on mount if not already loaded
   useEffect(() => {
-    if (user) return
+    if (user || profileError) return
 
     let cancelled = false
     api
@@ -49,18 +44,28 @@ function AuthenticatedLayout() {
           avatarUrl: data.avatar_url,
         })
       })
-      .catch(() => {
-        // Token is invalid — the 401 interceptor will redirect to login
+      .catch((error: unknown) => {
+        // A 401 has already been sent to the sign-in page
+        if (!cancelled) setProfileError(error)
       })
 
     return () => {
       cancelled = true
     }
-  }, [user, setUser])
+  }, [user, setUser, profileError])
 
   const handleDismissBanner = () => {
     setDismissedLinkBanner(true)
     localStorage.setItem("dismissed_link_banner", "1")
+  }
+
+  // Without this, everyone would look like a viewer who isn't in the tree
+  if (!user && profileError) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-sage-50 p-6 dark:bg-bg-dark">
+        <LoadState error={profileError} onRetry={() => setProfileError(null)} what="your account" />
+      </main>
+    )
   }
 
   return (

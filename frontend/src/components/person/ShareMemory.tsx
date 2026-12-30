@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { MessageSquare, Plus, Loader2, User, Trash2 } from "lucide-react"
 import { api } from "../../lib/api"
 import { useAuthStore } from "../../stores/authStore"
+import { timeAgo } from "../../lib/dates"
 
 interface Memory {
   id: string
@@ -18,18 +19,6 @@ interface Memory {
 interface ShareMemoryProps {
   personId: string
   personName: string
-}
-
-function timeAgo(dateStr: string): string {
-  const now = Date.now()
-  const then = new Date(dateStr).getTime()
-  const diffMs = now - then
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-  if (diffDays === 0) return "Today"
-  if (diffDays === 1) return "Yesterday"
-  if (diffDays < 30) return `${diffDays} days ago`
-  if (diffDays < 365) return `${Math.floor(diffDays / 30)} months ago`
-  return `${Math.floor(diffDays / 365)} years ago`
 }
 
 export function ShareMemory({ personId, personName }: ShareMemoryProps) {

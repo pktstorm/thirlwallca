@@ -10,9 +10,9 @@ import {
   SheetFooter,
 } from "../ui/sheet"
 import { Separator } from "../ui/separator"
-import { api } from "../../lib/api"
+import { api, getErrorMessage } from "../../lib/api"
 import { samePlace, toPlace } from "../../lib/place"
-import { toast } from "../../stores/toastStore"
+import { toast } from "sonner"
 import type { Person } from "../../types/person"
 
 interface EditPersonModalProps {
@@ -261,8 +261,8 @@ export function EditPersonModal({
       setResidenceForm(null)
       setEditingResidenceId(null)
       toast.success(editingResidenceId ? "Residence updated" : "Residence added")
-    } catch {
-      toast.error("Failed to save residence")
+    } catch (err) {
+      toast.error(getErrorMessage(err))
     } finally {
       setResidenceSaving(false)
     }
@@ -273,8 +273,8 @@ export function EditPersonModal({
       await api.delete(`/persons/${personId}/residences/${id}`)
       await refetchResidences()
       toast.success("Residence removed")
-    } catch {
-      toast.error("Failed to delete residence")
+    } catch (err) {
+      toast.error(getErrorMessage(err))
     }
   }, [personId, refetchResidences])
 
@@ -352,12 +352,7 @@ export function EditPersonModal({
       toast.success("Profile updated")
       onClose()
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : (err as { response?: { data?: { detail?: string } } })?.response
-                ?.data?.detail ?? "Failed to update profile"
-      setApiError(message)
+      setApiError(getErrorMessage(err, "The profile wasn't saved. Please try again."))
     } finally {
       setSubmitting(false)
     }

@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Cake, Heart, Clock } from "lucide-react"
 import { api } from "../../lib/api"
+import { LoadState } from "../../components/layout/ProblemPage"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { cn } from "../../lib/utils"
 
@@ -26,7 +27,7 @@ function CalendarPage() {
   const [month, setMonth] = useState(now.getMonth() + 1) // 1-12
   const [year, setYear] = useState(now.getFullYear())
 
-  const { data: events } = useQuery<CalendarEvent[]>({
+  const { data: events, error, refetch } = useQuery<CalendarEvent[]>({
     queryKey: ["calendar-events", month, year],
     queryFn: async () => {
       const res = await api.get("/calendar", { params: { month, year } })
@@ -85,6 +86,8 @@ function CalendarPage() {
             <ChevronRight className="h-5 w-5" />
           </button>
         </div>
+
+        {!events && <LoadState error={error} onRetry={refetch} what="this month" />}
 
         {/* Calendar grid */}
         <div className="bg-white dark:bg-dark-card rounded-2xl border border-sage-200 dark:border-dark-border overflow-hidden">

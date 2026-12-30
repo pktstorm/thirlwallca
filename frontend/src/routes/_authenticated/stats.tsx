@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { BarChart3, Globe, Users, Clock, TrendingUp } from "lucide-react"
 import { api } from "../../lib/api"
+import { LoadState } from "../../components/layout/ProblemPage"
 import { AppHeader } from "../../components/layout/AppHeader"
 
 export const Route = createFileRoute("/_authenticated/stats")({
@@ -41,7 +42,7 @@ function BarRow({ label, value, max, color = "bg-primary" }: { label: string; va
 }
 
 function StatsPage() {
-  const { data: stats, isLoading } = useQuery<StatsData>({
+  const { data: stats, error, refetch } = useQuery<StatsData>({
     queryKey: ["family-stats"],
     queryFn: async () => {
       const res = await api.get("/stats")
@@ -61,11 +62,7 @@ function StatsPage() {
           <p className="text-sage-400 dark:text-dark-text-muted mt-2">Patterns and numbers from your family history.</p>
         </div>
 
-        {isLoading && (
-          <div className="flex justify-center py-12">
-            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          </div>
-        )}
+        {!stats && <LoadState error={error} onRetry={refetch} what="the statistics" />}
 
         {stats && (
           <div className="space-y-8">

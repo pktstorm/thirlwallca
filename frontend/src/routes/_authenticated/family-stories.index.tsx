@@ -1,8 +1,9 @@
 import { useState } from "react"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
-import { BookOpen, Plus, Loader2, Users, Image } from "lucide-react"
+import { BookOpen, Plus, Users, Image } from "lucide-react"
 import { api } from "../../lib/api"
+import { LoadState } from "../../components/layout/ProblemPage"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { cn } from "../../lib/utils"
@@ -31,7 +32,7 @@ function FamilyStoriesPage() {
   const canEdit = user?.role === "admin" || user?.role === "editor"
   const [category, setCategory] = useState("")
 
-  const { data: stories, isLoading } = useQuery<StoryListItem[]>({
+  const { data: stories, error, refetch } = useQuery<StoryListItem[]>({
     queryKey: ["family-stories", category],
     queryFn: async () => {
       const params: Record<string, string> = {}
@@ -71,7 +72,7 @@ function FamilyStoriesPage() {
           ))}
         </div>
 
-        {isLoading && <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>}
+        {!stories && <LoadState error={error} onRetry={refetch} what="the stories" />}
 
         {/* Story grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -104,7 +105,7 @@ function FamilyStoriesPage() {
           ))}
         </div>
 
-        {!isLoading && stories?.length === 0 && (
+        {stories?.length === 0 && (
           <div className="text-center py-16 bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border">
             <BookOpen className="h-12 w-12 text-sage-300 mx-auto mb-3" />
             <p className="text-sage-400 text-sm font-medium">No stories yet</p>

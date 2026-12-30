@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { UtensilsCrossed, Bookmark, Plus, X, Check, Loader2, ChevronDown } from "lucide-react"
 import { api } from "../../lib/api"
+import { LoadState } from "../../components/layout/ProblemPage"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { cn } from "../../lib/utils"
@@ -104,7 +105,7 @@ function TraditionsPage() {
   const user = useAuthStore((s) => s.user)
   const canEdit = user?.role === "admin" || user?.role === "editor"
 
-  const { data: traditions, isLoading } = useQuery<Tradition[]>({
+  const { data: traditions, error, refetch } = useQuery<Tradition[]>({
     queryKey: ["traditions", categoryFilter],
     queryFn: async () => {
       const params: Record<string, string> = {}
@@ -156,11 +157,7 @@ function TraditionsPage() {
 
         {showForm && <div className="mb-6"><AddTraditionForm onClose={() => setShowForm(false)} /></div>}
 
-        {isLoading && (
-          <div className="flex justify-center py-12">
-            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          </div>
-        )}
+        {!traditions && <LoadState error={error} onRetry={refetch} what="the traditions" />}
 
         <div className="space-y-3">
           {traditions?.map((t) => {
@@ -203,7 +200,7 @@ function TraditionsPage() {
             )
           })}
 
-          {!isLoading && traditions?.length === 0 && (
+          {traditions?.length === 0 && (
             <div className="text-center py-12 bg-white/80 dark:bg-dark-card/80 rounded-2xl border border-sage-200 dark:border-dark-border">
               <UtensilsCrossed className="h-10 w-10 text-sage-300 mx-auto mb-3" />
               <p className="text-sage-400 text-sm">No {categoryFilter !== "all" ? categoryFilter + "s" : "traditions"} yet.</p>

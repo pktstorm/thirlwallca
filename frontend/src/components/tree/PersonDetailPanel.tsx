@@ -17,7 +17,8 @@ import {
   MoreVertical,
 } from "lucide-react"
 import { api } from "../../lib/api"
-import type { Person } from "../../types/person"
+import { formatDay, yearOf } from "../../lib/dates"
+import { personMediaQuery, personQuery } from "../../lib/personQueries"
 import { useAuthStore } from "../../stores/authStore"
 
 interface PersonDetailPanelProps {
@@ -26,105 +27,8 @@ interface PersonDetailPanelProps {
   onCenterOnTree?: (personId: string) => void
 }
 
-interface LocationSummaryApi {
-  id: string
-  city: string
-  region: string | null
-  country: string | null
-  latitude: number | null
-  longitude: number | null
-}
-
-interface PersonApiResponse {
-  id: string
-  first_name: string
-  preferred_name: string | null
-  middle_name: string | null
-  last_name: string
-  maiden_name: string | null
-  suffix: string | null
-  gender: "male" | "female" | "other" | "unknown"
-  birth_date: string | null
-  birth_date_approx: boolean
-  death_date: string | null
-  death_date_approx: boolean
-  is_living: boolean
-  bio: string | null
-  occupation: string | null
-  profile_photo_url: string | null
-  nicknames: string | null
-  birth_place_text: string | null
-  death_place_text: string | null
-  birth_location: LocationSummaryApi | null
-  death_location: LocationSummaryApi | null
-  cause_of_death: string | null
-  ethnicity: string | null
-  religion: string | null
-  education: string | null
-  military_service: string | null
-  burial_location: string | null
-  notes: string | null
-  birth_notes: string | null
-  created_at: string
-  updated_at: string
-}
-
-function mapApiPerson(data: PersonApiResponse): Person {
-  return {
-    id: data.id,
-    firstName: data.first_name,
-    preferredName: data.preferred_name ?? null,
-    middleName: data.middle_name,
-    lastName: data.last_name,
-    maidenName: data.maiden_name,
-    suffix: data.suffix,
-    gender: data.gender,
-    birthDate: data.birth_date,
-    birthDateApprox: data.birth_date_approx,
-    deathDate: data.death_date,
-    deathDateApprox: data.death_date_approx,
-    isLiving: data.is_living,
-    bio: data.bio,
-    occupation: data.occupation,
-    profilePhotoUrl: data.profile_photo_url,
-    birthLocationId: null,
-    deathLocationId: null,
-    nicknames: data.nicknames ?? null,
-    birthPlaceText: data.birth_place_text ?? null,
-    deathPlaceText: data.death_place_text ?? null,
-    birthLocation: data.birth_location ?? null,
-    deathLocation: data.death_location ?? null,
-    causeOfDeath: data.cause_of_death ?? null,
-    ethnicity: data.ethnicity ?? null,
-    religion: data.religion ?? null,
-    education: data.education ?? null,
-    militaryService: data.military_service ?? null,
-    burialLocation: data.burial_location ?? null,
-    notes: data.notes ?? null,
-    birthNotes: data.birth_notes ?? null,
-    createdAt: data.created_at,
-    updatedAt: data.updated_at,
-  }
-}
-
 function getInitials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()
-}
-
-function extractYear(dateStr: string | null): string | null {
-  if (!dateStr) return null
-  return dateStr.split("-")[0] ?? null
-}
-
-function formatDate(dateStr: string | null, approx: boolean): string {
-  if (!dateStr) return "Unknown"
-  const date = new Date(dateStr + "T00:00:00")
-  const formatted = date.toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  })
-  return approx ? `c. ${formatted}` : formatted
 }
 
 export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonDetailPanelProps) {
@@ -174,27 +78,9 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
     },
   })
 
-  const { data: person, isLoading } = useQuery({
-    queryKey: ["person", personId],
-    queryFn: async () => {
-      const res = await api.get<PersonApiResponse>(`/persons/${personId}`)
-      return mapApiPerson(res.data)
-    },
-    enabled: !!personId,
-  })
+  const { data: person, isLoading } = useQuery({ ...personQuery(personId ?? ""), enabled: !!personId })
 
-  const { data: mediaItems } = useQuery<
-    { id: string; s3_key: string; title: string | null; media_type: string }[]
-  >({
-    queryKey: ["person-media", personId],
-    queryFn: async () => {
-      const res = await api.get("/media", {
-        params: { person_id: personId, limit: 10 },
-      })
-      return res.data
-    },
-    enabled: !!personId,
-  })
+  const { data: mediaItems } = useQuery({ ...personMediaQuery(personId ?? ""), enabled: !!personId })
 
   const { data: relationshipPath } = useQuery<{
     path: { person_id: string; person_name: string; relationship: string; direction: string }[]
@@ -236,8 +122,8 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
     return () => document.removeEventListener("mousedown", handleClick)
   }, [showKebab])
 
-  const birthYear = person ? extractYear(person.birthDate) : null
-  const deathYear = person ? extractYear(person.deathDate) : null
+  const birthYear = person ? yearOf(person.birthDate) : null
+  const deathYear = person ? yearOf(person.deathDate) : null
   const fullName = person
     ? [person.firstName, person.middleName, person.lastName, person.suffix]
         .filter(Boolean)
@@ -500,7 +386,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
                   </p>
                   <p className="text-xs text-sage-400 dark:text-dark-text-muted mt-0.5 flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
-                    {formatDate(person.birthDate, person.birthDateApprox)}
+                    {formatDay(person.birthDate, person.birthDateApprox) || "Unknown"}
                   </p>
                 </div>
               </div>
@@ -520,7 +406,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
                     </p>
                     <p className="text-xs text-sage-400 dark:text-dark-text-muted mt-0.5 flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
-                      {formatDate(person.deathDate, person.deathDateApprox)}
+                      {formatDay(person.deathDate, person.deathDateApprox) || "Unknown"}
                     </p>
                     {person.causeOfDeath && (
                       <p className="text-[10px] text-sage-400 dark:text-dark-text-muted mt-0.5">
@@ -567,7 +453,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
               <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin] [scrollbar-color:var(--color-sage-300)_transparent] dark:[scrollbar-color:var(--color-dark-border)_transparent]">
                 {mediaItems && mediaItems.length > 0 ? (
                   <>
-                    {mediaItems.map((item) => (
+                    {mediaItems.slice(0, 10).map((item) => (
                       <img
                         key={item.id}
                         src={`/media/${item.s3_key}`}

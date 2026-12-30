@@ -4,6 +4,7 @@ import { X, RotateCw, RotateCcw, Save, Trash2, Calendar, FileText, Users, Plus, 
 import { api } from "../../lib/api"
 import { useAuthStore } from "../../stores/authStore"
 import type { Media } from "../../types/media"
+import { formatDay, timeAgo } from "../../lib/dates"
 
 interface MediaDetailModalProps {
   media: Media
@@ -272,7 +273,7 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
                 </div>
               ) : (
                 <p className="text-sm text-sage-400 dark:text-dark-text-muted">
-                  {media.dateTaken ? `${media.dateTakenApprox ? "~" : ""}${new Date(media.dateTaken).toLocaleDateString()}` : "Unknown"}
+                  {formatDay(media.dateTaken, media.dateTakenApprox) || "Unknown"}
                 </p>
               )}
             </div>
@@ -355,7 +356,7 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
                 {media.mimeType} {media.fileSizeBytes ? `\u2022 ${Math.round(media.fileSizeBytes / 1024)}KB` : ""}
               </p>
               <p className="text-[10px] text-sage-300">
-                Uploaded {new Date(media.createdAt).toLocaleDateString()}
+                Uploaded {timeAgo(media.createdAt)}
               </p>
             </div>
 

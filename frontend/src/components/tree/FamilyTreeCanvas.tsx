@@ -36,6 +36,7 @@ import {
 import { layoutByLanes } from "./layoutSugiyama"
 import { routeEdges, type EdgeRouteInput, type ObstacleBox } from "./edgeRouter"
 import { classifyBranchSides } from "./branchSide"
+import { yearOf } from "../../lib/dates"
 
 // --- Types ---
 
@@ -263,7 +264,7 @@ function FamilyTreeCanvasInner({
         ids.add(n.id)
         continue
       }
-      const year = new Date(n.data.birth_date).getFullYear()
+      const year = yearOf(n.data.birth_date)!
       if (year >= timeFilter.from && year <= timeFilter.to) {
         ids.add(n.id)
       }

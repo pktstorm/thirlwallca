@@ -3,19 +3,9 @@ import { Calendar, Edit, User } from "lucide-react"
 import { AppHeader } from "../layout/AppHeader"
 import { Breadcrumbs } from "../layout/Breadcrumbs"
 import type { Person } from "../../types/person"
+import { formatDay } from "../../lib/dates"
 
 // ── Helpers ──
-
-function formatDate(dateStr: string | null, approx: boolean): string {
-  if (!dateStr) return "Unknown"
-  const date = new Date(dateStr + "T00:00:00")
-  const formatted = date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  })
-  return approx ? `c. ${formatted}` : formatted
-}
 
 function buildFullName(person: Person): string {
   return [person.firstName, person.middleName, person.lastName, person.suffix]
@@ -131,7 +121,7 @@ export function StoryHero({
                 <span className="block text-xs uppercase tracking-widest text-primary font-bold">
                   Born
                 </span>
-                {formatDate(person.birthDate, person.birthDateApprox)}
+                {formatDay(person.birthDate, person.birthDateApprox) || "Unknown"}
               </div>
               <div className="h-8 w-px bg-white/10" />
               <div>
@@ -140,7 +130,7 @@ export function StoryHero({
                 </span>
                 {person.isLiving
                   ? "Living"
-                  : formatDate(person.deathDate, person.deathDateApprox)}
+                  : formatDay(person.deathDate, person.deathDateApprox) || "Unknown"}
               </div>
               {person.occupation && (
                 <>

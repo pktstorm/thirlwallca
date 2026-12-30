@@ -1,4 +1,5 @@
 import { Clock, Calendar } from "lucide-react"
+import { formatDay, yearOf } from "../../lib/dates"
 
 // ── API response type (snake_case) ──
 
@@ -8,7 +9,7 @@ export interface TimelineEventApiResponse {
   title: string
   description: string | null
   event_date: string | null
-  event_date_approx: string | null
+  event_date_approx: boolean
   event_type: string
   icon: string | null
   media_id: string | null
@@ -24,7 +25,7 @@ export interface TimelineEvent {
   title: string
   description: string | null
   eventDate: string | null
-  eventDateApprox: string | null
+  eventDateApprox: boolean
   eventType: string
   icon: string | null
   mediaId: string | null
@@ -53,22 +54,6 @@ export function mapApiTimelineEvent(data: TimelineEventApiResponse): TimelineEve
 }
 
 // ── Helpers ──
-
-function formatEventDate(date: string | null, approx: string | null): string {
-  if (approx) return approx
-  if (!date) return ""
-  const d = new Date(date + "T00:00:00")
-  return d.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  })
-}
-
-function extractYear(date: string | null): string | null {
-  if (!date) return null
-  return date.split("-")[0] ?? null
-}
 
 // ── Props ──
 
@@ -127,8 +112,8 @@ export function TimelineSection({ events, isLoading }: TimelineSectionProps) {
         <div className="space-y-8">
           {events.map((event, index) => {
             const isLeft = index % 2 === 0
-            const dateDisplay = formatEventDate(event.eventDate, event.eventDateApprox)
-            const year = extractYear(event.eventDate)
+            const dateDisplay = formatDay(event.eventDate, event.eventDateApprox, "MMM d, yyyy")
+            const year = yearOf(event.eventDate)
 
             return (
               <div key={event.id} className="relative flex items-start">

@@ -29,7 +29,6 @@ import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStatsRouteImport } from './routes/_authenticated/stats'
 import { Route as AuthenticatedTraditionsRouteImport } from './routes/_authenticated/traditions'
-import { Route as AuthenticatedAdminSignupRequestsRouteImport } from './routes/_authenticated/admin.signup-requests'
 import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events.index'
 import { Route as AuthenticatedEventsEventIdRouteImport } from './routes/_authenticated/events.$eventId'
 import { Route as AuthenticatedEventsNewRouteImport } from './routes/_authenticated/events.new'
@@ -142,12 +141,6 @@ const AuthenticatedTraditionsRoute = AuthenticatedTraditionsRouteImport.update({
   path: '/traditions',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedAdminSignupRequestsRoute =
-  AuthenticatedAdminSignupRequestsRouteImport.update({
-    id: '/signup-requests',
-    path: '/signup-requests',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
 const AuthenticatedEventsIndexRoute =
   AuthenticatedEventsIndexRouteImport.update({
     id: '/events/',
@@ -226,7 +219,7 @@ export interface FileRoutesByFullPath {
   '/onboard': typeof OnboardRoute
   '/request-access': typeof RequestAccessRoute
   '/setup-link': typeof SetupLinkRoute
-  '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/admin': typeof AuthenticatedAdminRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/chart': typeof AuthenticatedChartRoute
   '/home': typeof AuthenticatedHomeRoute
@@ -239,7 +232,6 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/stats': typeof AuthenticatedStatsRoute
   '/traditions': typeof AuthenticatedTraditionsRoute
-  '/admin/signup-requests': typeof AuthenticatedAdminSignupRequestsRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/events/new': typeof AuthenticatedEventsNewRoute
   '/family-stories/$storyId': typeof AuthenticatedFamilyStoriesStoryIdRoute
@@ -260,7 +252,7 @@ export interface FileRoutesByTo {
   '/onboard': typeof OnboardRoute
   '/request-access': typeof RequestAccessRoute
   '/setup-link': typeof SetupLinkRoute
-  '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/admin': typeof AuthenticatedAdminRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/chart': typeof AuthenticatedChartRoute
   '/home': typeof AuthenticatedHomeRoute
@@ -273,7 +265,6 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/stats': typeof AuthenticatedStatsRoute
   '/traditions': typeof AuthenticatedTraditionsRoute
-  '/admin/signup-requests': typeof AuthenticatedAdminSignupRequestsRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/events/new': typeof AuthenticatedEventsNewRoute
   '/family-stories/$storyId': typeof AuthenticatedFamilyStoriesStoryIdRoute
@@ -296,7 +287,7 @@ export interface FileRoutesById {
   '/onboard': typeof OnboardRoute
   '/request-access': typeof RequestAccessRoute
   '/setup-link': typeof SetupLinkRoute
-  '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
   '/_authenticated/chart': typeof AuthenticatedChartRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
@@ -309,7 +300,6 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/stats': typeof AuthenticatedStatsRoute
   '/_authenticated/traditions': typeof AuthenticatedTraditionsRoute
-  '/_authenticated/admin/signup-requests': typeof AuthenticatedAdminSignupRequestsRoute
   '/_authenticated/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/_authenticated/events/new': typeof AuthenticatedEventsNewRoute
   '/_authenticated/family-stories/$storyId': typeof AuthenticatedFamilyStoriesStoryIdRoute
@@ -345,7 +335,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/traditions'
-    | '/admin/signup-requests'
     | '/events/$eventId'
     | '/events/new'
     | '/family-stories/$storyId'
@@ -379,7 +368,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/traditions'
-    | '/admin/signup-requests'
     | '/events/$eventId'
     | '/events/new'
     | '/family-stories/$storyId'
@@ -414,7 +402,6 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/stats'
     | '/_authenticated/traditions'
-    | '/_authenticated/admin/signup-requests'
     | '/_authenticated/events/$eventId'
     | '/_authenticated/events/new'
     | '/_authenticated/family-stories/$storyId'
@@ -581,13 +568,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTraditionsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/admin/signup-requests': {
-      id: '/_authenticated/admin/signup-requests'
-      path: '/signup-requests'
-      fullPath: '/admin/signup-requests'
-      preLoaderRoute: typeof AuthenticatedAdminSignupRequestsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/_authenticated/events/': {
       id: '/_authenticated/events/'
       path: '/events'
@@ -675,19 +655,8 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedAdminRouteChildren {
-  AuthenticatedAdminSignupRequestsRoute: typeof AuthenticatedAdminSignupRequestsRoute
-}
-
-const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
-  AuthenticatedAdminSignupRequestsRoute: AuthenticatedAdminSignupRequestsRoute,
-}
-
-const AuthenticatedAdminRouteWithChildren =
-  AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
-
 interface AuthenticatedRouteChildren {
-  AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedCalendarRoute: typeof AuthenticatedCalendarRoute
   AuthenticatedChartRoute: typeof AuthenticatedChartRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
@@ -715,7 +684,7 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedCalendarRoute: AuthenticatedCalendarRoute,
   AuthenticatedChartRoute: AuthenticatedChartRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
