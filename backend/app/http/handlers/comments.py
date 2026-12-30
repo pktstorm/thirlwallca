@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Sequence
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +13,29 @@ from app.http.schemas.comment import CommentCreate, CommentUpdate, CommentRespon
 router = APIRouter()
 
 
+async def with_names(db: AsyncSession, comments: Sequence[Comment], current_user: User) -> list[CommentResponse]:
+    """Add who wrote each comment, and whether the reader liked it."""
+    authors = {
+        user.id: user for user in await db.scalars(select(User).where(User.id.in_({c.author_id for c in comments})))
+    }
+    liked = set(
+        await db.scalars(
+            select(CommentLike.comment_id).where(
+                CommentLike.user_id == current_user.id, CommentLike.comment_id.in_({c.id for c in comments})
+            )
+        )
+    )
+    responses = []
+    for comment in comments:
+        response = CommentResponse.model_validate(comment)
+        if author := authors.get(comment.author_id):
+            response.author_name = author.display_name
+            response.author_avatar_url = author.avatar_url
+        response.liked_by_me = comment.id in liked
+        responses.append(response)
+    return responses
+
+
 @router.get("", response_model=list[CommentResponse])
 async def list_comments(
     person_id: uuid.UUID | None = Query(None),
@@ -19,6 +43,7 @@ async def list_comments(
     media_id: uuid.UUID | None = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=1000),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = select(Comment)
@@ -29,36 +54,7 @@ async def list_comments(
     if media_id:
         stmt = stmt.where(Comment.media_id == media_id)
     stmt = stmt.order_by(Comment.created_at.desc()).offset(skip).limit(limit)
-    result = await db.execute(stmt)
-    comments = result.scalars().all()
-
-    # Enrich with author names
-    author_ids = {c.author_id for c in comments if c.author_id}
-    author_map: dict[uuid.UUID, User] = {}
-    if author_ids:
-        users_result = await db.execute(select(User).where(User.id.in_(list(author_ids))))
-        for u in users_result.scalars().all():
-            author_map[u.id] = u
-
-    enriched = []
-    for c in comments:
-        data = {
-            "id": c.id,
-            "body": c.body,
-            "author_id": c.author_id,
-            "author_name": author_map[c.author_id].display_name if c.author_id and c.author_id in author_map else None,
-            "author_avatar_url": author_map[c.author_id].avatar_url if c.author_id and c.author_id in author_map else None,
-            "person_id": c.person_id,
-            "story_id": c.story_id,
-            "media_id": c.media_id,
-            "parent_comment_id": c.parent_comment_id,
-            "likes_count": c.likes_count,
-            "created_at": c.created_at,
-            "updated_at": c.updated_at,
-        }
-        enriched.append(data)
-
-    return enriched
+    return await with_names(db, (await db.scalars(stmt)).all(), current_user)
 
 
 @router.post("", response_model=CommentResponse, status_code=status.HTTP_201_CREATED)
@@ -79,7 +75,7 @@ async def create_comment(
     db.add(comment)
     await db.flush()
     await db.refresh(comment)
-    return comment
+    return (await with_names(db, [comment], current_user))[0]
 
 
 @router.put("/{comment_id}", response_model=CommentResponse)
@@ -97,7 +93,7 @@ async def update_comment(
     comment.body = data.body
     await db.flush()
     await db.refresh(comment)
-    return comment
+    return (await with_names(db, [comment], current_user))[0]
 
 
 @router.delete("/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)

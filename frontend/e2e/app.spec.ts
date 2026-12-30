@@ -167,3 +167,74 @@ test("viewers are told when something is for editors", async ({ page }) => {
   await page.goto("/family-stories/new")
   await expect(page.getByRole("heading", { name: "Only editors can add this" })).toBeVisible()
 })
+
+test("writing a life story, and talking about it", async ({ page, request, problems }) => {
+  const headers = { Authorization: "Bearer dev" }
+  const created = await request.post(`${API}/persons`, { headers, data: { first_name: "Edith", last_name: "Storyteller" } })
+  const { id } = await created.json()
+  await signIn(page)
+  await page.goto(`/person/${id}/story-edit`)
+
+  // Leaving asks first
+  await page.getByLabel("Story title").fill("From the farm to the city")
+  await page.getByRole("link", { name: /Back to Edith/ }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click()
+  await expect(page.getByLabel("Story title")).toHaveValue("From the farm to the city")
+
+  const story = page.getByRole("textbox", { name: "Story", exact: true })
+  await story.click()
+  await page.keyboard.type("She was born on a farm.")
+  await page.keyboard.press("Enter")
+  await page.getByRole("button", { name: "Heading" }).click()
+  await page.keyboard.type("The city")
+  await page.keyboard.press("Enter")
+  await page.getByRole("button", { name: "Bold" }).click()
+  await page.keyboard.type("Then she moved.")
+  await expect(page.getByText("Draft saved")).toBeVisible({ timeout: 10_000 })
+
+  await page.getByLabel(/Show this story to the family/).check()
+  await page.getByRole("button", { name: "Save", exact: true }).click()
+  await expect(page.getByText("Saved, and shown to the family")).toBeVisible()
+  const saved = await (await request.get(`${API}/stories?person_id=${id}`, { headers })).json()
+  expect(saved).toHaveLength(1)
+
+  // Opening it again saves nothing by itself
+  const writes: string[] = []
+  page.on("request", (r) => {
+    if (r.method() === "PUT") writes.push(r.url())
+  })
+  await page.reload()
+  await expect(story).toContainText("She was born on a farm.")
+  await page.waitForTimeout(3500)
+  expect(writes).toEqual([])
+
+  await page.getByRole("link", { name: "See the page" }).click()
+  await expect(page.locator(".story-text p").first()).toHaveText("She was born on a farm.")
+  await expect(page.getByRole("heading", { name: "The city", exact: true })).toBeVisible()
+  await expect(page.locator(".story-text strong")).toHaveText("Then she moved.")
+
+  // A comment that couldn't be sent is still there to send again
+  let fail = true
+  await page.route("**/api/v1/comments", (route) =>
+    fail && route.request().method() === "POST" ? route.fulfill({ status: 500, json: { detail: "Down" } }) : route.fallback(),
+  )
+  const comment = page.getByLabel(/Share your thoughts/)
+  await comment.fill("I remember that farm.")
+  await page.getByRole("button", { name: "Post" }).click()
+  await expect.poll(() => problems).toHaveLength(2) // the request, and the browser's note about it
+  await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled()
+  await expect(comment).toHaveValue("I remember that farm.")
+  fail = false
+  problems.length = 0
+  await page.getByRole("button", { name: "Post", exact: true }).click()
+  await expect(comment).toHaveValue("")
+  await expect(page.getByText("I remember that farm.")).toBeVisible()
+  await expect(page.getByText("(you)")).toBeVisible()
+  await expect(page.getByText("Family member")).toBeHidden()
+
+  const liked = page.waitForResponse((r) => r.url().endsWith("/like")) // it shows before it's saved
+  await page.getByRole("button", { name: "Like, 0 so far" }).click()
+  await liked
+  await page.reload()
+  await expect(page.getByRole("button", { name: "Unlike, 1 so far" })).toBeVisible()
+})

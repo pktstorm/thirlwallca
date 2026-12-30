@@ -5,6 +5,7 @@ import { personQuery, publishedStoryQuery, timelineEventsQuery } from "../../lib
 import { usePageTitle } from "../../lib/pageTitle"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
+import { StoryContent } from "../../components/story/StoryContent"
 import { StoryHero } from "../../components/story/StoryHero"
 import {
   TimelineSection,
@@ -20,97 +21,6 @@ export const Route = createFileRoute(
 })
 
 const mapTimeline = (events: TimelineEventApiResponse[]) => events.map(mapApiTimelineEvent)
-
-// ── Content renderer ──
-
-function renderStoryContent(content: unknown): React.ReactNode {
-  // Handle null/undefined
-  if (!content) return null
-
-  // Handle plain string
-  if (typeof content === "string") {
-    return content.split("\n").map((para, i) => (
-      <p key={i} className="text-base text-earth-800 dark:text-dark-text leading-relaxed">
-        {para}
-      </p>
-    ))
-  }
-
-  // Handle Plate.js-style JSON (array of blocks)
-  if (Array.isArray(content)) {
-    return content.map((block: Record<string, unknown>, i: number) => {
-      const blockType = (block.type as string) ?? "paragraph"
-      const children = block.children as Array<Record<string, unknown>> | undefined
-
-      // Extract text from children
-      const text = children
-        ?.map((child) => child.text as string)
-        .filter(Boolean)
-        .join("")
-
-      if (!text) return null
-
-      switch (blockType) {
-        case "h1":
-          return (
-            <h2
-              key={i}
-              className="font-serif text-2xl font-bold text-earth-900 dark:text-dark-text mt-6 mb-2"
-            >
-              {text}
-            </h2>
-          )
-        case "h2":
-          return (
-            <h3
-              key={i}
-              className="font-serif text-xl font-semibold text-earth-900 dark:text-dark-text mt-5 mb-2"
-            >
-              {text}
-            </h3>
-          )
-        case "h3":
-          return (
-            <h4
-              key={i}
-              className="font-serif text-lg font-semibold text-earth-900 dark:text-dark-text mt-4 mb-1"
-            >
-              {text}
-            </h4>
-          )
-        case "blockquote":
-          return (
-            <blockquote
-              key={i}
-              className="border-l-4 border-primary/40 pl-4 italic text-earth-800/80 dark:text-dark-text-muted my-4"
-            >
-              {text}
-            </blockquote>
-          )
-        default:
-          return (
-            <p key={i} className="text-base text-earth-800 dark:text-dark-text leading-relaxed">
-              {text}
-            </p>
-          )
-      }
-    })
-  }
-
-  // Handle object with text property
-  if (typeof content === "object" && content !== null) {
-    const contentObj = content as Record<string, unknown>
-    if (typeof contentObj.text === "string") {
-      return (
-        <p className="text-base text-earth-800 dark:text-dark-text leading-relaxed">
-          {contentObj.text}
-        </p>
-      )
-    }
-  }
-
-  return null
-}
 
 // ── Main Page ──
 
@@ -228,19 +138,18 @@ function StoryPage() {
 
               {!isContentLoading && story && (
                 <div className="parchment-card rounded-xl p-6 sm:p-8 shadow-sm">
-                  {/* Story title (if not shown in hero for some reason) */}
-                  {story.title && (
-                    <h2 className="font-serif text-3xl font-bold text-earth-900 dark:text-dark-text mb-2">
-                      {story.title}
-                    </h2>
-                  )}
-                  {story.subtitle && (
-                    <p className="text-sage-400 dark:text-dark-text-muted text-sm italic mb-6">
-                      {story.subtitle}
-                    </p>
-                  )}
-                  <div className="space-y-4 font-serif">
-                    {renderStoryContent(story.content)}
+                  <div>
+                    {story.coverImageUrl && (
+                      <img
+                        src={story.coverImageUrl}
+                        alt=""
+                        className="mb-6 max-h-96 w-full rounded-lg object-cover"
+                        onError={(e) => {
+                          e.currentTarget.hidden = true
+                        }}
+                      />
+                    )}
+                    <StoryContent content={story.content} />
                   </div>
                 </div>
               )}
@@ -255,7 +164,7 @@ function StoryPage() {
             <div className="lg:sticky lg:top-6">
               <div className="bg-white/80 dark:bg-dark-card/80 backdrop-blur-sm border border-sage-200 dark:border-dark-border rounded-xl shadow-sm overflow-hidden max-h-[calc(100vh-3rem)]">
                 {story ? (
-                  <DiscussionPanel storyId={story.id} personId={personId} />
+                  <DiscussionPanel storyId={story.id} />
                 ) : (
                   <div className="px-5 py-10 text-center">
                     <p className="text-sage-400 dark:text-dark-text-muted text-sm">

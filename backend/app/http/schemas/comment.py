@@ -26,6 +26,7 @@ class CommentResponse(BaseModel):
     media_id: uuid.UUID | None
     parent_comment_id: uuid.UUID | None
     likes_count: int
+    liked_by_me: bool = False
     created_at: datetime
     updated_at: datetime
 
