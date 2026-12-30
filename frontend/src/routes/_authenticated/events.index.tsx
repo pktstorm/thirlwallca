@@ -153,7 +153,7 @@ function EventsPage() {
           <div className="text-center py-16 bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border">
             <CalendarDays className="h-12 w-12 text-sage-400 mx-auto mb-3" />
             <p className="text-sage-400 text-sm font-medium">No events yet</p>
-            <p className="text-sage-400 text-xs mt-1">Create your first family event to start planning.</p>
+            {canEdit && <p className="text-sage-400 text-xs mt-1">Create your first family event to start planning.</p>}
           </div>
         )}
       </div>

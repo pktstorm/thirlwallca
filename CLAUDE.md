@@ -65,6 +65,7 @@ docker/            Docker Compose for local PostgreSQL
 - Use `LoadState` for "loading" and "couldn't load", never an endless spinner. Dates go through `lib/dates.ts`; `new Date("1946-01-01")` is the day before in Canada
 - Text is never smaller than `text-xs` (12px; ESLint checks). Grey text is `text-sage-400` or darker, never `sage-300`; `e2e/a11y.spec.ts` checks contrast, names for screen readers and fit on a phone for every page, so add new pages there
 - Icon-only buttons need an `aria-label`. Hide things until hover only with `pointer-fine:`, so touch screens still show them
+- Windows over the page use `components/ui/modal.tsx` (pass `dirty` when something typed would be lost). Ask before deleting with `await confirm({...})` from `components/ui/confirm.tsx`. Wrap pages only editors can use in `EditorsOnly`
 - Backend follows: domain/models → http/handlers/ → services/
 - API endpoints prefixed with `/api/v1/`
 - Auth via Cognito JWT in Authorization header; DB role is source of truth (not Cognito claim)

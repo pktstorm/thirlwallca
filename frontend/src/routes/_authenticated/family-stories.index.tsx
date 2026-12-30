@@ -109,7 +109,7 @@ function FamilyStoriesPage() {
           <div className="text-center py-16 bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border">
             <BookOpen className="h-12 w-12 text-sage-400 mx-auto mb-3" />
             <p className="text-sage-400 text-sm font-medium">No stories yet</p>
-            <p className="text-sage-400 text-xs mt-1">Create the first story about your family's history and heritage.</p>
+            {canEdit && <p className="text-sage-400 text-xs mt-1">Create the first story about your family's history and heritage.</p>}
           </div>
         )}
       </div>

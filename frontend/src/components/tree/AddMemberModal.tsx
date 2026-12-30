@@ -3,6 +3,7 @@ import { X, TreePine, Loader2, CheckCircle, Plus, Trash2 } from "lucide-react"
 import { api, getErrorMessage } from "../../lib/api"
 import { toPlace } from "../../lib/place"
 import { PersonSuggestions } from "./PersonSuggestions"
+import { Modal, ModalClose, ModalTitle } from "../ui/modal"
 
 interface ExistingPerson {
   id: string
@@ -252,11 +253,15 @@ export function AddMemberModal({
   const [apiError, setApiError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
+  // What an earlier attempt managed to save
+  const saved = useRef<{ id: string; connected: Set<RelationshipEntry> } | null>(null)
+  const dirty = !success && JSON.stringify(form) !== JSON.stringify(initialFormState)
 
   // Reset form when modal opens
   useEffect(() => {
     if (open) {
       setForm(initialFormState)
+      saved.current = null
       setRelationships(
         defaultConnectTo
           ? [makeRelationshipEntry(defaultConnectTo, defaultRelationship)]
@@ -285,16 +290,6 @@ export function AddMemberModal({
   const removeRelationship = useCallback((index: number) => {
     setRelationships((prev) => prev.filter((_, i) => i !== index))
   }, [])
-
-  // Close on Escape key
-  useEffect(() => {
-    if (!open) return
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    document.addEventListener("keydown", handleKey)
-    return () => document.removeEventListener("keydown", handleKey)
-  }, [open, onClose])
 
   const updateField = useCallback(
     <K extends keyof FormState>(field: K, value: FormState[K]) => {
@@ -344,12 +339,18 @@ export function AddMemberModal({
 
       personPayload.birth_place = toPlace(form.birthCity, form.birthRegion, form.birthCountry)
 
-      const personRes = await api.post("/persons", personPayload)
-      const newPersonId: string = personRes.data.id
+      // Saving again after a connection failed must not add them twice
+      if (saved.current) {
+        await api.put(`/persons/${saved.current.id}`, personPayload)
+      } else {
+        const { data } = await api.post<{ id: string }>("/persons", personPayload)
+        saved.current = { id: data.id, connected: new Set() }
+      }
+      const { id: newPersonId, connected } = saved.current
 
       // 2. Create all relationships
       for (const rel of relationships) {
-        if (!rel.connectTo) continue
+        if (!rel.connectTo || connected.has(rel)) continue
 
         let relationshipPayload: Record<string, unknown>
 
@@ -379,6 +380,7 @@ export function AddMemberModal({
         }
 
         await api.post("/relationships", relationshipPayload)
+        connected.add(rel)
       }
 
       // 3. Show success briefly, then close
@@ -388,7 +390,12 @@ export function AddMemberModal({
         onClose()
       }, 800)
     } catch (err: unknown) {
-      setApiError(getErrorMessage(err, "They weren't added. Please try again."))
+      const reason = getErrorMessage(err, "Please try again.")
+      setApiError(
+        saved.current
+          ? `${form.firstName} was added, but not connected to the family yet. ${reason}`
+          : `They weren't added. ${reason}`,
+      )
     } finally {
       setSubmitting(false)
     }
@@ -397,31 +404,21 @@ export function AddMemberModal({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 transition-opacity"
-        onClick={onClose}
-      />
-
-      {/* Modal card */}
-      <div className="relative w-full max-w-lg bg-white dark:bg-dark-card rounded-2xl shadow-2xl dark:shadow-black/30 p-8 max-h-[90vh] overflow-y-auto">
+    <Modal onClose={onClose} dirty={dirty} className="max-w-lg p-8">
         {/* Close button */}
-        <button aria-label="Close"
-          onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-sage-100 dark:hover:bg-dark-surface text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        <ModalClose aria-label="Close"
+          className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-sage-100 dark:hover:bg-dark-surface text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors">
+            <X className="h-5 w-5" />
+          </ModalClose>
 
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <div className="bg-primary/10 rounded-lg p-2">
             <TreePine className="h-5 w-5 text-primary-dark dark:text-primary" />
           </div>
-          <h2 className="text-xl font-bold text-earth-900 dark:text-dark-text">
+          <ModalTitle className="text-xl font-bold text-earth-900 dark:text-dark-text">
             Add Family Member
-          </h2>
+          </ModalTitle>
         </div>
 
         {/* Success state */}
@@ -744,14 +741,13 @@ export function AddMemberModal({
 
             {/* Actions */}
             <div className="flex items-center gap-3 pt-2">
-              <button
+              <ModalClose
                 type="button"
-                onClick={onClose}
                 disabled={submitting}
                 className="flex-1 border border-gray-200 dark:border-dark-border rounded-lg py-2.5 font-medium text-gray-600 dark:text-dark-text-muted hover:bg-gray-50 dark:hover:bg-dark-surface transition-colors disabled:opacity-50"
               >
                 Cancel
-              </button>
+              </ModalClose>
               <button
                 type="submit"
                 disabled={submitting}
@@ -769,7 +765,6 @@ export function AddMemberModal({
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </Modal>
   )
 }

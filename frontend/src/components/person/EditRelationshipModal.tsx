@@ -4,6 +4,8 @@ import { X, Save, Loader2, Trash2 } from "lucide-react"
 import { api } from "../../lib/api"
 import type { Relationship } from "../../types/relationship"
 import type { Person } from "../../types/person"
+import { Modal, ModalClose, ModalTitle } from "../ui/modal"
+import { confirm } from "../ui/confirm"
 
 interface EditRelationshipModalProps {
   open: boolean
@@ -21,7 +23,11 @@ export function EditRelationshipModal({ open, onClose, relationship, otherPerson
   const [divorceDate, setDivorceDate] = useState(relationship.divorceDate ?? "")
   const [marriagePlace, setMarriagePlace] = useState(relationship.marriagePlaceText ?? "")
   const [notes, setNotes] = useState(relationship.notes ?? "")
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const dirty =
+    marriageDate !== (relationship.marriageDate ?? "") ||
+    divorceDate !== (relationship.divorceDate ?? "") ||
+    marriagePlace !== (relationship.marriagePlaceText ?? "") ||
+    notes !== (relationship.notes ?? "")
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -57,17 +63,15 @@ export function EditRelationshipModal({ open, onClose, relationship, otherPerson
   const otherName = `${otherPerson.firstName} ${otherPerson.lastName}`
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-white dark:bg-dark-card rounded-2xl shadow-xl border border-sage-200 dark:border-dark-border w-full max-w-md">
+    <Modal onClose={onClose} dirty={dirty}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-sage-200 dark:border-dark-border">
-          <h2 className="text-lg font-bold text-earth-900 dark:text-dark-text">
+          <ModalTitle className="text-lg font-bold text-earth-900 dark:text-dark-text">
             {isSpouse ? "Edit Marriage" : "Edit Relationship"}
-          </h2>
-          <button aria-label="Close" onClick={onClose} className="p-1 text-sage-400 hover:text-earth-900 transition-colors">
+          </ModalTitle>
+          <ModalClose aria-label="Close" className="p-1 text-sage-400 hover:text-earth-900 transition-colors">
             <X className="h-5 w-5" />
-          </button>
+          </ModalClose>
         </div>
 
         <div className="px-6 py-5 space-y-4">
@@ -114,21 +118,16 @@ export function EditRelationshipModal({ open, onClose, relationship, otherPerson
 
         {/* Footer */}
         <div className="px-6 py-4 border-t border-sage-200 dark:border-dark-border flex items-center justify-between">
-          {/* Delete */}
-          {confirmDelete ? (
-            <div className="flex items-center gap-2">
-              <button onClick={() => deleteMutation.mutate()}
-                className="px-3 py-1.5 bg-red-500 text-white text-xs font-medium rounded-lg hover:bg-red-600">
-                {deleteMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : "Confirm Remove"}
-              </button>
-              <button onClick={() => setConfirmDelete(false)} className="text-xs text-sage-400">Cancel</button>
-            </div>
-          ) : (
-            <button onClick={() => setConfirmDelete(true)}
-              className="flex items-center gap-1 text-xs text-red-700 dark:text-red-400 hover:text-red-600 transition-colors">
-              <Trash2 className="h-3 w-3" /> Remove Relationship
-            </button>
-          )}
+          <button
+            onClick={async () => {
+              if (await confirm({ title: `Remove the connection to ${otherName}?`, body: "Both people stay in the tree.", action: "Remove", danger: true }))
+                deleteMutation.mutate()
+            }}
+            disabled={deleteMutation.isPending}
+            className="flex items-center gap-1 text-xs text-red-700 dark:text-red-400 hover:underline"
+          >
+            <Trash2 className="h-3 w-3" /> Remove Relationship
+          </button>
 
           {/* Save */}
           <button onClick={() => saveMutation.mutate()}
@@ -138,7 +137,6 @@ export function EditRelationshipModal({ open, onClose, relationship, otherPerson
             Save
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

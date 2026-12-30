@@ -1,10 +1,12 @@
-import { useState, useCallback } from "react"
+import { useState } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { X, RotateCw, RotateCcw, Save, Trash2, Calendar, FileText, Users, Plus, Search, Loader2, Check, MapPin } from "lucide-react"
 import { api } from "../../lib/api"
 import { useAuthStore } from "../../stores/authStore"
 import type { Media } from "../../types/media"
 import { formatDay, timeAgo } from "../../lib/dates"
+import { Modal, ModalClose, ModalTitle } from "../ui/modal"
+import { confirm } from "../ui/confirm"
 
 interface MediaDetailModalProps {
   media: Media
@@ -158,28 +160,28 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
     },
   })
 
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const original = { title: media.title ?? "", description: media.description ?? "", dateTaken: media.dateTaken ?? "" }
+  const dirty =
+    editing && (title !== original.title || description !== original.description || dateTaken !== original.dateTaken)
 
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.key === "Escape") onClose()
-  }, [onClose])
-
-  // Register keyboard handler
-  useState(() => {
-    document.addEventListener("keydown", handleKeyDown)
-    return () => document.removeEventListener("keydown", handleKeyDown)
-  })
+  const cancelEditing = () => {
+    setTitle(original.title)
+    setDescription(original.description)
+    setDateTaken(original.dateTaken)
+    setDateApprox(media.dateTakenApprox)
+    setEditing(false)
+  }
 
   const taggedIds = new Set((tags ?? []).map((t) => t.person_id))
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/90 flex" onClick={onClose}>
-      <div className="flex flex-col lg:flex-row w-full h-full" onClick={(e) => e.stopPropagation()}>
+    <Modal onClose={onClose} dirty={dirty} className="fixed inset-0 flex max-w-none rounded-none border-0 bg-black/90 dark:bg-black/90">
+      <div className="flex h-full w-full flex-col overflow-y-auto lg:flex-row">
         {/* Image area */}
         <div className="flex-1 flex items-center justify-center p-4 relative min-h-[300px] lg:min-h-0">
-          <button aria-label="Close" onClick={onClose} className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10">
+          <ModalClose aria-label="Close" className="absolute top-4 right-4 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors z-10">
             <X className="h-5 w-5" />
-          </button>
+          </ModalClose>
 
           {/* Rotation controls — top-left, always visible */}
           {canEdit && (
@@ -212,22 +214,23 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
         </div>
 
         {/* Details panel */}
-        <div className="w-full lg:w-96 bg-white dark:bg-dark-card border-t lg:border-t-0 lg:border-l border-sage-200 dark:border-dark-border overflow-y-auto flex-shrink-0">
+        <div className="w-full lg:w-96 bg-white dark:bg-dark-card border-t lg:border-t-0 lg:max-h-none lg:border-l border-sage-200 dark:border-dark-border overflow-y-auto flex-shrink-0">
           <div className="p-5 space-y-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-earth-900 dark:text-dark-text">Details</h2>
+              <ModalTitle className="text-lg font-bold text-earth-900 dark:text-dark-text">Details</ModalTitle>
               {canEdit && !editing && (
                 <button onClick={() => setEditing(true)}
                   className="text-xs font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">Edit</button>
               )}
               {editing && (
                 <div className="flex items-center gap-2">
-                  <button onClick={() => { saveMutation.mutate(); setEditing(false) }}
+                  <button onClick={() => saveMutation.mutate(undefined, { onSuccess: () => setEditing(false) })}
+                    disabled={saveMutation.isPending}
                     className="flex items-center gap-1 text-xs font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">
                     {saved ? <Check className="h-3 w-3" /> : <Save className="h-3 w-3" />}
                     {saved ? "Saved" : "Save"}
                   </button>
-                  <button onClick={() => setEditing(false)} className="text-xs text-sage-400">Cancel</button>
+                  <button onClick={cancelEditing} className="text-xs text-sage-400">Cancel</button>
                 </div>
               )}
             </div>
@@ -363,25 +366,20 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
             {/* Delete */}
             {canEdit && (
               <div className="pt-3 border-t border-sage-100 dark:border-dark-border">
-                {confirmDelete ? (
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => deleteMutation.mutate()}
-                      className="px-3 py-1.5 bg-red-500 text-white text-xs font-medium rounded-lg hover:bg-red-600">
-                      {deleteMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : "Confirm Delete"}
-                    </button>
-                    <button onClick={() => setConfirmDelete(false)} className="text-xs text-sage-400">Cancel</button>
-                  </div>
-                ) : (
-                  <button onClick={() => setConfirmDelete(true)}
-                    className="flex items-center gap-1 text-xs text-red-700 dark:text-red-400 hover:text-red-600 transition-colors">
-                    <Trash2 className="h-3 w-3" /> Delete Photo
-                  </button>
-                )}
+                <button
+                  onClick={async () => {
+                    if (await confirm({ title: "Delete this photo?", body: "It will be gone for everyone.", action: "Delete", danger: true })) deleteMutation.mutate()
+                  }}
+                  disabled={deleteMutation.isPending}
+                  className="flex items-center gap-1 text-xs text-red-700 dark:text-red-400 hover:underline"
+                >
+                  <Trash2 className="h-3 w-3" /> Delete Photo
+                </button>
               </div>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

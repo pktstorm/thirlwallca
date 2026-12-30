@@ -3,6 +3,7 @@ import { createRootRoute, Outlet, useMatches } from "@tanstack/react-router"
 import { Toaster } from "sonner"
 import { useUiStore } from "../stores/uiStore"
 import { PAGE_TITLES } from "../lib/pageTitle"
+import { ConfirmDialog } from "../components/ui/confirm"
 
 export const Route = createRootRoute({
   component: RootLayout,
@@ -19,6 +20,7 @@ function RootLayout() {
   return (
     <>
       <Outlet />
+      <ConfirmDialog />
       <Toaster
         theme={theme}
         position="top-center"

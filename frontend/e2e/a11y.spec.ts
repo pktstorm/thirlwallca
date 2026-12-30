@@ -52,3 +52,21 @@ for (const path of PAGES) {
     expect.soft(await cutOff(page), "cut off on a phone").toEqual([])
   })
 }
+
+for (const [name, open] of [
+  ["Edit profile", (page: Page) => page.getByRole("button", { name: "Edit Profile" }).click()],
+  ["Delete", (page: Page) => page.getByRole("button", { name: "Delete", exact: true }).click()],
+  ["Life path", (page: Page) => page.getByRole("button", { name: "Life Path" }).click()],
+] as const) {
+  test(`the ${name} window is readable, and closes with Escape`, async ({ page, request }) => {
+    await signIn(page)
+    await page.goto(`/person/${await familyId(request)}`)
+    await open(page)
+    const dialog = page.getByRole(name === "Delete" ? "alertdialog" : "dialog")
+    await expect(dialog).toBeVisible()
+    await page.waitForTimeout(600) // it slides in
+    expect(await unreadable(page)).toEqual([])
+    await page.keyboard.press("Escape")
+    await expect(dialog).toBeHidden()
+  })
+}

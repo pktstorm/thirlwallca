@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react"
+import { useState, useCallback } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { X, Edit, Loader2, Plus, Pencil, Trash2 } from "lucide-react"
 import {
@@ -8,17 +8,18 @@ import {
   SheetTitle,
   SheetDescription,
   SheetFooter,
+  SheetClose,
 } from "../ui/sheet"
 import { Separator } from "../ui/separator"
 import { api, getErrorMessage } from "../../lib/api"
 import { samePlace, toPlace } from "../../lib/place"
 import { toast } from "sonner"
 import type { Person } from "../../types/person"
+import { confirm, confirmDiscard } from "../ui/confirm"
 
 interface EditPersonModalProps {
   person: Person
   personId: string
-  open: boolean
   onClose: () => void
 }
 
@@ -147,7 +148,6 @@ const sectionHeadingClass =
 export function EditPersonModal({
   person,
   personId,
-  open,
   onClose,
 }: EditPersonModalProps) {
   const queryClient = useQueryClient()
@@ -163,6 +163,8 @@ export function EditPersonModal({
   const [editingResidenceId, setEditingResidenceId] = useState<string | null>(null)
   const [residenceSaving, setResidenceSaving] = useState(false)
 
+  const dirty = !!residenceForm || JSON.stringify(form) !== JSON.stringify(personToFormState(person))
+
   // Fetch residences
   const { data: residences, refetch: refetchResidences } = useQuery<ResidenceApi[]>({
     queryKey: ["residences", personId],
@@ -170,19 +172,7 @@ export function EditPersonModal({
       const res = await api.get(`/persons/${personId}/residences`)
       return Array.isArray(res.data) ? res.data : []
     },
-    enabled: open,
   })
-
-  useEffect(() => {
-    if (open) {
-      setForm(personToFormState(person))
-      setErrors({})
-      setApiError(null)
-      setSubmitting(false)
-      setResidenceForm(null)
-      setEditingResidenceId(null)
-    }
-  }, [open, person])
 
   const updateField = useCallback(
     <K extends keyof EditFormState>(field: K, value: EditFormState[K]) => {
@@ -269,6 +259,7 @@ export function EditPersonModal({
   }, [residenceForm, editingResidenceId, personId, refetchResidences])
 
   const deleteResidence = useCallback(async (id: string) => {
+    if (!(await confirm({ title: "Delete this home?", action: "Delete", danger: true }))) return
     try {
       await api.delete(`/persons/${personId}/residences/${id}`)
       await refetchResidences()
@@ -360,9 +351,9 @@ export function EditPersonModal({
 
   return (
     <Sheet
-      open={open}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) onClose()
+      open
+      onOpenChange={async (isOpen) => {
+        if (!isOpen && (!dirty || (await confirmDiscard()))) onClose()
       }}
     >
       <SheetContent
@@ -385,12 +376,11 @@ export function EditPersonModal({
                 </SheetDescription>
               </div>
             </div>
-            <button aria-label="Close"
-              onClick={onClose}
+            <SheetClose aria-label="Close"
               className="p-1.5 rounded-lg hover:bg-sage-100 dark:hover:bg-dark-surface text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors"
             >
               <X className="h-5 w-5" />
-            </button>
+            </SheetClose>
           </div>
         </SheetHeader>
 
@@ -960,14 +950,12 @@ export function EditPersonModal({
               </div>
             )}
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={onClose}
+              <SheetClose
                 disabled={submitting}
                 className="flex-1 border border-gray-200 dark:border-dark-border rounded-lg py-2.5 font-medium text-gray-600 dark:text-dark-text-muted hover:bg-gray-50 dark:hover:bg-dark-surface transition-colors disabled:opacity-50"
               >
                 Cancel
-              </button>
+              </SheetClose>
               <button
                 type="submit"
                 disabled={submitting}

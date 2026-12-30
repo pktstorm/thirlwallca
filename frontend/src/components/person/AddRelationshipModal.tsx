@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { X, GitBranch, Loader2, CheckCircle } from "lucide-react"
 import { api } from "../../lib/api"
+import { Modal, ModalClose, ModalTitle } from "../ui/modal"
 
 type RelationshipType = "parent" | "child" | "spouse"
 
@@ -219,16 +220,6 @@ export function AddRelationshipModal({
     }
   }, [open])
 
-  // Close on Escape
-  useEffect(() => {
-    if (!open) return
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    document.addEventListener("keydown", handleKey)
-    return () => document.removeEventListener("keydown", handleKey)
-  }, [open, onClose])
-
   const mutation = useMutation({
     mutationFn: async () => {
       let payload: Record<string, unknown>
@@ -287,27 +278,19 @@ export function AddRelationshipModal({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-black/50 transition-opacity"
-        onClick={onClose}
-      />
-
-      <div className="relative w-full max-w-md bg-white dark:bg-dark-card rounded-2xl shadow-2xl dark:shadow-black/30 p-8">
-        <button aria-label="Close"
-          onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-sage-100 dark:hover:bg-dark-surface text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors"
-        >
-          <X className="h-5 w-5" />
-        </button>
+    <Modal onClose={onClose} dirty={!!connectTo && !success} className="p-8">
+        <ModalClose aria-label="Close"
+          className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-sage-100 dark:hover:bg-dark-surface text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors">
+            <X className="h-5 w-5" />
+          </ModalClose>
 
         <div className="flex items-center gap-3 mb-6">
           <div className="bg-primary/10 rounded-lg p-2">
             <GitBranch className="h-5 w-5 text-primary-dark dark:text-primary" />
           </div>
-          <h2 className="text-xl font-bold text-earth-900 dark:text-dark-text">
+          <ModalTitle className="text-xl font-bold text-earth-900 dark:text-dark-text">
             Add Relationship
-          </h2>
+          </ModalTitle>
         </div>
 
         {success ? (
@@ -400,14 +383,13 @@ export function AddRelationshipModal({
 
             {/* Actions */}
             <div className="flex items-center gap-3 pt-2">
-              <button
+              <ModalClose
                 type="button"
-                onClick={onClose}
                 disabled={mutation.isPending}
                 className="flex-1 border border-gray-200 dark:border-dark-border rounded-lg py-2.5 font-medium text-gray-600 dark:text-dark-text-muted hover:bg-gray-50 dark:hover:bg-dark-surface transition-colors disabled:opacity-50"
               >
                 Cancel
-              </button>
+              </ModalClose>
               <button
                 type="submit"
                 disabled={!connectTo || mutation.isPending}
@@ -425,7 +407,6 @@ export function AddRelationshipModal({
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </Modal>
   )
 }

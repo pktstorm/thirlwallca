@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, useRef } from "react"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   MapPin,
   Calendar,
@@ -47,6 +47,7 @@ import { TimelineEventEditor } from "../../components/person/TimelineEventEditor
 import { ShareMemory } from "../../components/person/ShareMemory"
 import { generateBirthContext } from "../../lib/historicalContext"
 import { MediaUploadModal } from "../../components/person/MediaUploadModal"
+import { usePersonActions } from "../../lib/usePersonActions"
 
 // The map library is large, and few visits need it
 const LifePathMap = lazy(() => import("../../components/map/LifePathMap").then((m) => ({ default: m.LifePathMap })))
@@ -260,7 +261,6 @@ function PersonProfilePage() {
   const canEdit = user?.role === "admin" || user?.role === "editor"
   const [editOpen, setEditOpen] = useState(false)
   const [addRelOpen, setAddRelOpen] = useState(false)
-  const [showUnlinkConfirm, setShowUnlinkConfirm] = useState(false)
   const [photoUploading, setPhotoUploading] = useState(false)
   const [photoProgress, setPhotoProgress] = useState(0)
   const [activeTab, setActiveTab] = useState<ProfileTab>("overview")
@@ -269,7 +269,6 @@ function PersonProfilePage() {
   const [showMediaUpload, setShowMediaUpload] = useState(false)
   const photoInputRef = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
-  const setLinkedPersonId = useAuthStore((s) => s.setLinkedPersonId)
 
   // Fetch person
   const {
@@ -327,17 +326,6 @@ function PersonProfilePage() {
   // Fetch timeline events
   const { data: timelineEvents } = useQuery(timelineEventsQuery(personId))
 
-  const linkMutation = useMutation({
-    mutationFn: async () => {
-      const res = await api.put("/auth/me/linked-person", { person_id: personId })
-      return res.data
-    },
-    onSuccess: (data: { linked_person_id: string | null }) => {
-      setLinkedPersonId(data.linked_person_id)
-      queryClient.invalidateQueries({ queryKey: ["tree"] })
-    },
-  })
-
   const { data: relationshipPath } = useQuery<{
     path: { person_id: string; person_name: string; relationship: string; direction: string }[]
     label: string
@@ -352,29 +340,7 @@ function PersonProfilePage() {
     enabled: !!user?.linkedPersonId && user.linkedPersonId !== personId,
   })
 
-  const unlinkMutation = useMutation({
-    mutationFn: async () => {
-      const res = await api.delete("/auth/me/linked-person")
-      return res.data
-    },
-    onSuccess: () => {
-      setLinkedPersonId(null)
-      setShowUnlinkConfirm(false)
-      queryClient.invalidateQueries({ queryKey: ["tree"] })
-    },
-  })
-
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-
-  const deleteMutation = useMutation({
-    mutationFn: async () => {
-      await api.delete(`/persons/${personId}`)
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tree"] })
-      navigate({ to: "/tree" })
-    },
-  })
+  const actions = usePersonActions(personId, person ? `${person.firstName} ${person.lastName}` : "", () => navigate({ to: "/tree" }))
 
   const handlePhotoSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -695,52 +661,29 @@ function PersonProfilePage() {
               )}
               {/* This Is Me / This Is You button */}
               {user?.linkedPersonId === personId ? (
-                <div className="relative">
                   <button
-                    onClick={() => setShowUnlinkConfirm(!showUnlinkConfirm)}
-                  disabled={user.role === "viewer"}
-                  title={user.role === "viewer" ? "If this is wrong, ask an admin to undo it" : undefined}
+                    onClick={actions.notMe}
+                    disabled={user.role === "viewer" || actions.busy}
+                    title={user.role === "viewer" ? "If this is wrong, ask an admin to undo it" : undefined}
                     className="flex items-center gap-2 bg-sage-800 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg hover:bg-sage-700 transition-colors"
                   >
                     <UserCheck className="h-4 w-4" />
                     This Is You
                   </button>
-                  {showUnlinkConfirm && (
-                    <div className="absolute top-full mt-2 left-0 bg-white dark:bg-dark-card rounded-xl shadow-xl border border-sage-200 dark:border-dark-border p-3 min-w-[200px] z-50">
-                      <p className="text-sm text-earth-900 dark:text-dark-text mb-2">
-                        Unlink your account from this person?
-                      </p>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => unlinkMutation.mutate()}
-                          disabled={unlinkMutation.isPending}
-                          className="px-3 py-1.5 bg-red-500 text-white text-xs font-medium rounded-lg hover:bg-red-600 transition-colors"
-                        >
-                          {unlinkMutation.isPending ? "Unlinking..." : "Unlink"}
-                        </button>
-                        <button
-                          onClick={() => setShowUnlinkConfirm(false)}
-                          className="px-3 py-1.5 bg-sage-100 dark:bg-dark-surface text-sage-600 dark:text-dark-text-muted text-xs font-medium rounded-lg hover:bg-sage-200 dark:hover:bg-dark-border transition-colors"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
               ) : !user?.linkedPersonId ? (
                 <button
-                  onClick={() => linkMutation.mutate()}
-                  disabled={linkMutation.isPending}
+                  onClick={actions.thisIsMe}
+                  disabled={actions.busy}
                   className="flex items-center gap-2 bg-white/10 backdrop-blur-sm text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg border border-white/20 hover:bg-white/20 transition-colors"
                 >
                   <UserPlus className="h-4 w-4" />
-                  {linkMutation.isPending ? "Linking..." : "This Is Me"}
+                  This Is Me
                 </button>
               ) : null}
               {canEdit && user?.linkedPersonId !== personId && (
                 <button
-                  onClick={() => setShowDeleteConfirm(true)}
+                  onClick={actions.remove}
+                  disabled={actions.busy}
                   className="inline-flex items-center justify-center gap-2 bg-red-500/20 backdrop-blur-sm text-red-300 font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg border border-red-500/30 hover:bg-red-500/30 transition-colors"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -1078,49 +1021,9 @@ function PersonProfilePage() {
         />
       )}
 
-      {/* Delete confirmation modal */}
-      {showDeleteConfirm && person && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setShowDeleteConfirm(false)} />
-          <div className="relative bg-white dark:bg-dark-card rounded-xl shadow-xl border border-sage-200 dark:border-dark-border p-6 max-w-sm w-full">
-            <p className="text-base font-semibold text-earth-900 dark:text-dark-text mb-1">
-              Delete {person.firstName} {person.lastName}?
-            </p>
-            <p className="text-sm text-sage-400 dark:text-dark-text-muted mb-4 leading-relaxed">
-              This will permanently delete this person and all their relationships, timeline events, and comments.
-            </p>
-            {deleteMutation.isError && (
-              <p className="text-xs text-red-600 mb-3">
-                {(deleteMutation.error as Error)?.message || "Delete failed"}
-              </p>
-            )}
-            <div className="flex gap-3">
-              <button
-                onClick={() => deleteMutation.mutate()}
-                disabled={deleteMutation.isPending}
-                className="flex-1 px-4 py-2 bg-red-500 text-white text-sm font-medium rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50"
-              >
-                {deleteMutation.isPending ? "Deleting..." : "Delete"}
-              </button>
-              <button
-                onClick={() => setShowDeleteConfirm(false)}
-                className="flex-1 px-4 py-2 bg-sage-100 dark:bg-dark-surface text-sage-600 dark:text-dark-text-muted text-sm font-medium rounded-lg hover:bg-sage-200 dark:hover:bg-dark-border transition-colors"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {canEdit && person && (
         <>
-          <EditPersonModal
-            person={person}
-            personId={personId}
-            open={editOpen}
-            onClose={() => setEditOpen(false)}
-          />
+          {editOpen && <EditPersonModal person={person} personId={personId} onClose={() => setEditOpen(false)} />}
           <AddRelationshipModal
             open={addRelOpen}
             onClose={() => setAddRelOpen(false)}
