@@ -8,7 +8,8 @@ and returns a dev admin user, auto-creating it in the database if needed.
 """
 
 import logging
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -16,28 +17,35 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.deps import get_db
 from app.domain.enums import UserRole
 from app.domain.models import User
+from app.services.change_log import act_as
 
 logger = logging.getLogger(__name__)
 
 security = HTTPBearer(auto_error=False)
+
+LAST_LOGIN_PRECISION = timedelta(minutes=15)
 
 # ---------------------------------------------------------------------------
 # JWKS cache
 # ---------------------------------------------------------------------------
 
 _jwks_cache: dict[str, Any] | None = None
+_jwks_fetched_at = 0.0
+# How often an unknown key may make us ask Cognito again
+JWKS_REFRESH_SECONDS = 300
 
 
-async def _get_jwks() -> dict[str, Any]:
+async def _get_jwks(newer_than: float = 0.0) -> dict[str, Any]:
     """Fetch and cache the JWKS from the Cognito user pool."""
-    global _jwks_cache
-    if _jwks_cache is not None:
+    global _jwks_cache, _jwks_fetched_at
+    if _jwks_cache is not None and _jwks_fetched_at >= newer_than:
         return _jwks_cache
 
     jwks_url = (
@@ -48,6 +56,7 @@ async def _get_jwks() -> dict[str, Any]:
         resp = await client.get(jwks_url, timeout=10.0)
         resp.raise_for_status()
         _jwks_cache = resp.json()
+        _jwks_fetched_at = time.monotonic()
     return _jwks_cache
 
 
@@ -63,6 +72,14 @@ def _get_signing_key(token: str, jwks: dict[str, Any]) -> dict[str, Any]:
             return key
 
     raise JWTError(f"Unable to find matching key for kid: {kid}")
+
+
+async def _find_signing_key(token: str) -> dict[str, Any]:
+    """The key this token was signed with, asking Cognito again if its keys changed."""
+    try:
+        return _get_signing_key(token, await _get_jwks())
+    except JWTError:
+        return _get_signing_key(token, await _get_jwks(newer_than=time.monotonic() - JWKS_REFRESH_SECONDS))
 
 
 # ---------------------------------------------------------------------------
@@ -141,8 +158,11 @@ async def _get_or_create_user(
         role = UserRole.VIEWER
 
     if user is not None:
-        # Update last login
-        user.last_login_at = datetime.now(timezone.utc)
+        # Not on every request: it locks the row, so a page's parallel requests
+        # would wait for each other
+        now = datetime.now(timezone.utc)
+        if user.last_login_at is None or now - user.last_login_at > LAST_LOGIN_PRECISION:
+            user.last_login_at = now
         # Sync email from token claims
         if email and user.email != email:
             user.email = email
@@ -160,8 +180,12 @@ async def _get_or_create_user(
         is_active=True,
         last_login_at=datetime.now(timezone.utc),
     )
-    db.add(user)
-    await db.flush()
+    try:
+        async with db.begin_nested():
+            db.add(user)
+    except IntegrityError:
+        # Another request from the same first sign-in got there first
+        user = (await db.execute(select(User).where(User.cognito_sub == cognito_sub))).scalars().one()
     return user
 
 
@@ -177,7 +201,7 @@ def _is_dev_mode() -> bool:
 
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ) -> User:
     """FastAPI dependency that validates the JWT and returns the current User.
 
@@ -196,12 +220,13 @@ async def get_current_user(
     # ---- Dev mode: skip real JWT validation ----
     if _is_dev_mode():
         logger.debug("Dev mode: bypassing JWT validation")
-        return await _get_or_create_dev_user(db)
+        user = await _get_or_create_dev_user(db)
+        act_as(db, user)
+        return user
 
     # ---- Production: validate against Cognito JWKS ----
     try:
-        jwks = await _get_jwks()
-        signing_key = _get_signing_key(token, jwks)
+        signing_key = await _find_signing_key(token)
         claims = _decode_cognito_token(token, signing_key)
     except (JWTError, httpx.HTTPError, KeyError) as exc:
         logger.warning("JWT validation failed: %s", exc)
@@ -230,4 +255,5 @@ async def get_current_user(
             detail="User account is deactivated",
         )
 
+    act_as(db, user)
     return user

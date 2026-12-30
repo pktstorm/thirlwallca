@@ -2,6 +2,9 @@
 
 import logging
 import traceback as tb_module
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import delete
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -10,6 +13,8 @@ from app.deps import async_session_factory
 from app.domain.models import ErrorLog
 
 logger = logging.getLogger(__name__)
+
+KEEP_ERRORS = timedelta(days=90)
 
 
 class ErrorCaptureMiddleware(BaseHTTPMiddleware):
@@ -23,27 +28,18 @@ class ErrorCaptureMiddleware(BaseHTTPMiddleware):
             error_message = str(exc)
             traceback_str = tb_module.format_exc()
 
-            # Extract request info
+            # Query strings and bodies are left out: they can hold setup links and passwords
             method = request.method
             path = str(request.url.path)
-            query = str(request.url.query)
-            if query:
-                path = f"{path}?{query}"
             user_agent = request.headers.get("user-agent", "")[:512]
             ip_address = request.client.host if request.client else None
-
-            # Try to read request body (may already be consumed)
-            request_body = None
-            try:
-                body = await request.body()
-                if body:
-                    request_body = body.decode("utf-8", errors="replace")[:2000]
-            except Exception:
-                pass
 
             # Log to database
             try:
                 async with async_session_factory() as db:
+                    await db.execute(
+                        delete(ErrorLog).where(ErrorLog.created_at < datetime.now(timezone.utc) - KEEP_ERRORS)
+                    )
                     error_log = ErrorLog(
                         method=method[:8],
                         path=path[:512],
@@ -53,7 +49,6 @@ class ErrorCaptureMiddleware(BaseHTTPMiddleware):
                         traceback=traceback_str[:10000] if traceback_str else None,
                         user_agent=user_agent,
                         ip_address=ip_address,
-                        request_body=request_body,
                     )
                     db.add(error_log)
                     await db.commit()

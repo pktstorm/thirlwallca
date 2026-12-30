@@ -6,7 +6,9 @@ from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import get_db
-from app.domain.models import Person, Location, PersonResidence, Relationship
+from app.domain.models import Person, Location, PersonResidence
+
+from app.services.family_graph import generations, parents_by_child
 
 router = APIRouter()
 
@@ -67,53 +69,13 @@ def _years_between(birth: date, death: date) -> float:
     return round(delta.days / 365.25, 1)
 
 
-async def _build_generation_map(db: AsyncSession) -> dict[str, int]:
-    """Assign a generation level to each person using parent-child relationships.
-
-    Roots (no parents) are generation 0.
-    """
-    rel_result = await db.execute(
-        select(Relationship.person_id, Relationship.related_person_id).where(
-            Relationship.relationship == "parent_child"
-        )
-    )
-    rows = rel_result.all()
-
-    children_of: dict[str, set[str]] = {}
-    has_parent: set[str] = set()
-    all_people: set[str] = set()
-
-    for parent_id, child_id in rows:
-        pid = str(parent_id)
-        cid = str(child_id)
-        children_of.setdefault(pid, set()).add(cid)
-        has_parent.add(cid)
-        all_people.add(pid)
-        all_people.add(cid)
-
-    roots = all_people - has_parent
-    generation_map: dict[str, int] = {}
-
-    # BFS from roots
-    queue: list[tuple[str, int]] = [(r, 0) for r in roots]
-    while queue:
-        person, gen = queue.pop(0)
-        if person in generation_map:
-            continue
-        generation_map[person] = gen
-        for child in children_of.get(person, []):
-            queue.append((child, gen + 1))
-
-    return generation_map
-
-
 # ---------------------------------------------------------------------------
 # Endpoint
 # ---------------------------------------------------------------------------
 
 @router.get("", response_model=FamilyStatsResponse)
 async def get_family_stats(
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     # --- Name Frequencies ---
     first_names_result = await db.execute(
@@ -152,7 +114,7 @@ async def get_family_stats(
     for row in deceased_rows:
         years = _years_between(row.birth_date, row.death_date)
         if years >= 0:
-            lifespans.append((str(row.id), years))
+            lifespans.append((row.id, years))
 
     avg_years: float | None = None
     min_years: float | None = None
@@ -164,10 +126,10 @@ async def get_family_stats(
         max_years = max(years_list)
 
     # Lifespan by generation
-    generation_map = await _build_generation_map(db)
+    generation_map = generations(await parents_by_child(db))
     gen_lifespans: dict[int, list[float]] = {}
-    for pid_str, years in lifespans:
-        gen = generation_map.get(pid_str)
+    for pid, years in lifespans:
+        gen = generation_map.get(pid)
         if gen is not None:
             gen_lifespans.setdefault(gen, []).append(years)
 

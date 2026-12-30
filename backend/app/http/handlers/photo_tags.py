@@ -60,7 +60,7 @@ class PersonPhotoResponse(BaseModel):
 @router.get("", response_model=list[PhotoTagResponse])
 async def list_photo_tags(
     media_id: uuid.UUID = Query(..., description="Media item to list tags for"),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = select(PersonPhotoTag).where(PersonPhotoTag.media_id == media_id)
     result = await db.execute(stmt)
@@ -96,9 +96,9 @@ async def list_photo_tags(
 @router.get("/person/{person_id}", response_model=list[PersonPhotoResponse])
 async def list_photos_for_person(
     person_id: uuid.UUID,
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = (
         select(PersonPhotoTag)
@@ -127,7 +127,7 @@ async def list_photos_for_person(
 @router.post("", response_model=PhotoTagResponse, status_code=status.HTTP_201_CREATED)
 async def create_photo_tag(
     data: PhotoTagCreate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     # Verify media exists
     media_result = await db.execute(select(Media).where(Media.id == data.media_id))
@@ -162,7 +162,7 @@ async def create_photo_tag(
 @router.delete("/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_photo_tag(
     tag_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(PersonPhotoTag).where(PersonPhotoTag.id == tag_id))
     tag = result.scalar_one_or_none()

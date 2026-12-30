@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import and_, select, or_, func
+from sqlalchemy import and_, exists, select, or_, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.deps import get_db
 from app.domain.models import Person
@@ -13,9 +13,9 @@ async def search_persons(
     q: str = Query("", description="Search query string"),
     place: str | None = Query(None, description="Filter by place of birth/death"),
     occupation: str | None = Query(None, description="Filter by occupation"),
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Search persons using ILIKE for simple text matching.
 
@@ -25,6 +25,7 @@ async def search_persons(
     "Sam Thirlwall" finds someone whose first name starts with "Sam".
     """
     stmt = select(Person)
+    q = q.strip()
 
     if q:
         search_term = f"%{q}%"
@@ -78,17 +79,15 @@ async def search_persons(
         # For now, use simple approach - will be enhanced when pg_trgm is added
         from app.domain.models import Location
 
-        stmt = stmt.outerjoin(
-            Location,
-            or_(
-                Person.birth_location_id == Location.id,
-                Person.death_location_id == Location.id,
-            ),
-        ).where(
-            or_(
-                Location.name.ilike(f"%{place}%"),
-                Location.country.ilike(f"%{place}%"),
-                Location.region.ilike(f"%{place}%"),
+        # "exists", not a join: born and died there must not list them twice
+        stmt = stmt.where(
+            exists().where(
+                or_(Person.birth_location_id == Location.id, Person.death_location_id == Location.id),
+                or_(
+                    Location.name.icontains(place, autoescape=True),
+                    Location.country.icontains(place, autoescape=True),
+                    Location.region.icontains(place, autoescape=True),
+                ),
             )
         )
 

@@ -50,7 +50,7 @@ async def _build_residence_response(res: PersonResidence, db: AsyncSession) -> d
 @router.get("/{person_id}/residences", response_model=list[PersonResidenceResponse])
 async def list_residences(
     person_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Person).where(Person.id == person_id))
     if not result.scalar_one_or_none():
@@ -69,7 +69,7 @@ async def list_residences(
 async def create_residence(
     person_id: uuid.UUID,
     data: PersonResidenceCreate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Person).where(Person.id == person_id))
     if not result.scalar_one_or_none():
@@ -95,7 +95,7 @@ async def update_residence(
     person_id: uuid.UUID,
     residence_id: uuid.UUID,
     data: PersonResidenceUpdate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(
         select(PersonResidence).where(
@@ -129,7 +129,7 @@ async def update_residence(
 async def delete_residence(
     person_id: uuid.UUID,
     residence_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(
         select(PersonResidence).where(

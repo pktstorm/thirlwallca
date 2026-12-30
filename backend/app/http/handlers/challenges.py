@@ -55,8 +55,8 @@ class LeaderboardEntry(BaseModel):
 
 @router.get("/leaderboard", response_model=list[LeaderboardEntry])
 async def get_leaderboard(
-    limit: int = Query(10, le=50),
-    db: AsyncSession = Depends(get_db),
+    limit: int = Query(10, ge=1, le=50),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = (
         select(
@@ -92,7 +92,7 @@ async def get_leaderboard(
 @router.get("", response_model=list[ChallengeResponse])
 async def list_challenges(
     user_id: uuid.UUID = Query(..., description="User to show progress for"),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = (
         select(FamilyChallenge)
@@ -139,7 +139,7 @@ async def list_challenges(
 async def create_challenge(
     data: ChallengeCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     if current_user.role.value != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can create challenges")
@@ -167,7 +167,7 @@ async def create_challenge(
 async def increment_progress(
     challenge_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     # Verify challenge exists
     challenge_result = await db.execute(

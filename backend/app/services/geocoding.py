@@ -5,7 +5,7 @@ logger = logging.getLogger(__name__)
 
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 USER_AGENT = "ThirlwallCaAncestry/1.0"
-TIMEOUT = 10.0
+TIMEOUT = 4.0  # someone is waiting for their save
 
 
 async def geocode(city: str, region: str | None = None, country: str | None = None) -> tuple[float, float] | None:

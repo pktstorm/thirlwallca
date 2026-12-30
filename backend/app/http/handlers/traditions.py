@@ -119,9 +119,9 @@ async def _sync_person_links(
 @router.get("", response_model=list[TraditionResponse])
 async def list_traditions(
     category: Optional[str] = Query(None),
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = select(FamilyTradition)
     if category:
@@ -136,7 +136,7 @@ async def list_traditions(
 @router.get("/{tradition_id}", response_model=TraditionResponse)
 async def get_tradition(
     tradition_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(FamilyTradition).where(FamilyTradition.id == tradition_id))
     tradition = result.scalar_one_or_none()
@@ -149,7 +149,7 @@ async def get_tradition(
 async def create_tradition(
     data: TraditionCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     tradition = FamilyTradition(
         title=data.title,
@@ -174,7 +174,7 @@ async def update_tradition(
     tradition_id: uuid.UUID,
     data: TraditionUpdate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(FamilyTradition).where(FamilyTradition.id == tradition_id))
     tradition = result.scalar_one_or_none()
@@ -199,7 +199,7 @@ async def update_tradition(
 async def delete_tradition(
     tradition_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(FamilyTradition).where(FamilyTradition.id == tradition_id))
     tradition = result.scalar_one_or_none()

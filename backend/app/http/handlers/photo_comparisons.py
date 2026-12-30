@@ -51,9 +51,9 @@ class PhotoComparisonResponse(BaseModel):
 @router.get("", response_model=list[PhotoComparisonResponse])
 async def list_photo_comparisons(
     location_id: Optional[uuid.UUID] = Query(None),
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = select(PhotoComparison)
     if location_id is not None:
@@ -67,7 +67,7 @@ async def list_photo_comparisons(
 @router.post("", response_model=PhotoComparisonResponse, status_code=status.HTTP_201_CREATED)
 async def create_photo_comparison(
     data: PhotoComparisonCreate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     comparison = PhotoComparison(**data.model_dump())
     db.add(comparison)
@@ -79,7 +79,7 @@ async def create_photo_comparison(
 @router.delete("/{comparison_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_photo_comparison(
     comparison_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(PhotoComparison).where(PhotoComparison.id == comparison_id))
     comparison = result.scalar_one_or_none()

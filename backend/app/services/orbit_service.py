@@ -79,26 +79,25 @@ async def _walk_ancestors(
     Each ancestor node records `parent_id` = the id of its child within the orbit (which is
     the focus for generation 0, or another already-visited ancestor for deeper generations).
 
-    Loop detection: visited-set across generations. If a person reappears, raise ValueError.
+    The same ancestor can appear twice, when cousins married. Only someone who is their
+    own ancestor is a loop, and raises ValueError.
     """
     if max_depth <= 0:
         return []
 
-    visited: set[UUID] = {focus_id}
     generations: list[list[OrbitAncestorNode]] = []
 
     # current_layer maps child_id -> list of (Person, parent_slot)
-    current_children: list[UUID] = [focus_id]
+    current_children: list[tuple[UUID, frozenset[UUID]]] = [(focus_id, frozenset({focus_id}))]
 
     for gen in range(max_depth):
         next_layer: list[OrbitAncestorNode] = []
-        next_children: list[UUID] = []
-        for child_id in current_children:
+        next_children: list[tuple[UUID, frozenset[UUID]]] = []
+        for child_id, path in current_children:
             parents = await _select_two_parents(db, child_id)
             for parent_person, _rel in parents:
-                if parent_person.id in visited:
+                if parent_person.id in path:
                     raise ValueError(f"Loop detected: person {parent_person.id} is its own ancestor")
-                visited.add(parent_person.id)
                 ref = _person_ref(parent_person)
                 node = OrbitAncestorNode(
                     **ref.model_dump(),
@@ -106,7 +105,7 @@ async def _walk_ancestors(
                     parent_id=child_id,
                 )
                 next_layer.append(node)
-                next_children.append(parent_person.id)
+                next_children.append((parent_person.id, path | {parent_person.id}))
         if not next_layer:
             break
         generations.append(next_layer)
@@ -131,8 +130,7 @@ async def build_orbit(
         raise LookupError(f"Person {person_id} not found")
 
     ancestors = await _walk_ancestors(db, person_id, ancestor_depth)
-    descendants_visited: set[UUID] = {person_id}
-    descendants = await _walk_descendants(db, person_id, descendants_visited, descendant_depth)
+    descendants = await _walk_descendants(db, person_id, frozenset({person_id}), descendant_depth)
     siblings: list[OrbitPersonRef] = []
     if include_siblings:
         siblings = [_person_ref(p) for p in await _siblings_of(db, person_id)]
@@ -168,7 +166,7 @@ async def _children_of(db: AsyncSession, parent_id: UUID) -> list[Person]:
 async def _walk_descendants(
     db: AsyncSession,
     parent_id: UUID,
-    visited: set[UUID],
+    path: frozenset[UUID],
     remaining_depth: int,
 ) -> list[OrbitDescendantNode]:
     if remaining_depth <= 0:
@@ -176,11 +174,10 @@ async def _walk_descendants(
     children = await _children_of(db, parent_id)
     out: list[OrbitDescendantNode] = []
     for c in children:
-        if c.id in visited:
+        if c.id in path:
             raise ValueError(f"Loop detected: person {c.id} is its own descendant")
-        visited.add(c.id)
         ref = _person_ref(c)
-        sub = await _walk_descendants(db, c.id, visited, remaining_depth - 1)
+        sub = await _walk_descendants(db, c.id, path | {c.id}, remaining_depth - 1)
         out.append(OrbitDescendantNode(
             **ref.model_dump(),
             parent_id=parent_id,

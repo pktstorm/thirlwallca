@@ -115,3 +115,35 @@ async def async_client(db):
 def auth_headers():
     """Empty headers — auth is bypassed via dependency_overrides in async_client."""
     return {}
+
+
+@pytest.fixture
+def client_for(db):
+    """Build a client signed in as the given user, or signed out."""
+
+    def build(user=None) -> AsyncClient:
+        from app.main import create_app
+        from app.auth.cognito import get_current_user
+        from app.deps import get_db
+
+        app = create_app()
+
+        async def session():
+            yield db
+
+        app.dependency_overrides[get_db] = session
+        if user:
+            app.dependency_overrides[get_current_user] = lambda: user
+        return AsyncClient(transport=ASGITransport(app=app), base_url="http://test/api/v1")
+
+    return build
+
+
+@pytest.fixture
+def add(db):
+    async def _add(row):
+        db.add(row)
+        await db.flush()
+        return row
+
+    return _add

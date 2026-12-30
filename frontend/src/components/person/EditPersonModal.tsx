@@ -11,6 +11,7 @@ import {
 } from "../ui/sheet"
 import { Separator } from "../ui/separator"
 import { api } from "../../lib/api"
+import { samePlace, toPlace } from "../../lib/place"
 import { toast } from "../../stores/toastStore"
 import type { Person } from "../../types/person"
 
@@ -107,10 +108,10 @@ function personToFormState(person: Person): EditFormState {
     deathDate: person.deathDate ?? "",
     deathDateApprox: person.deathDateApprox,
     isLiving: person.isLiving,
-    birthCity: person.birthLocation?.city ?? "",
+    birthCity: person.birthLocation?.city ?? person.birthPlaceText ?? "",
     birthRegion: person.birthLocation?.region ?? "",
     birthCountry: person.birthLocation?.country ?? "",
-    deathCity: person.deathLocation?.city ?? "",
+    deathCity: person.deathLocation?.city ?? person.deathPlaceText ?? "",
     deathRegion: person.deathLocation?.region ?? "",
     deathCountry: person.deathLocation?.country ?? "",
     burialLocation: person.burialLocation ?? "",
@@ -318,22 +319,18 @@ export function EditPersonModal({
         notes: form.notes.trim() || null,
       }
 
-      // Structured birth place
-      if (form.birthCity.trim()) {
-        payload.birth_place = {
-          city: form.birthCity.trim(),
-          region: form.birthRegion.trim() || null,
-          country: form.birthCountry.trim() || null,
-        }
-      } else {
-        payload.birth_place_text = null
+      // Only when changed: places typed before there were city and country
+      // boxes would otherwise be rewritten by every edit
+      const before = personToFormState(person)
+      const birthPlace = toPlace(form.birthCity, form.birthRegion, form.birthCountry)
+      if (!samePlace(birthPlace, toPlace(before.birthCity, before.birthRegion, before.birthCountry))) {
+        payload.birth_place = birthPlace
       }
 
       if (form.isLiving) {
         payload.death_date = null
         payload.death_date_approx = false
         payload.death_place = null
-        payload.death_place_text = null
         payload.cause_of_death = null
         payload.burial_location = null
       } else {
@@ -342,15 +339,9 @@ export function EditPersonModal({
         payload.cause_of_death = form.causeOfDeath.trim() || null
         payload.burial_location = form.burialLocation.trim() || null
 
-        // Structured death place
-        if (form.deathCity.trim()) {
-          payload.death_place = {
-            city: form.deathCity.trim(),
-            region: form.deathRegion.trim() || null,
-            country: form.deathCountry.trim() || null,
-          }
-        } else {
-          payload.death_place_text = null
+        const deathPlace = toPlace(form.deathCity, form.deathRegion, form.deathCountry)
+        if (!samePlace(deathPlace, toPlace(before.deathCity, before.deathRegion, before.deathCountry))) {
+          payload.death_place = deathPlace
         }
       }
 

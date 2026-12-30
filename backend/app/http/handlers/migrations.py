@@ -12,9 +12,9 @@ router = APIRouter()
 @router.get("", response_model=list[MigrationResponse])
 async def list_migrations(
     person_id: uuid.UUID | None = Query(None),
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = select(Migration)
     if person_id:
@@ -27,7 +27,7 @@ async def list_migrations(
 @router.post("", response_model=MigrationResponse, status_code=status.HTTP_201_CREATED)
 async def create_migration(
     data: MigrationCreate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     migration = Migration(**data.model_dump())
     db.add(migration)
@@ -39,7 +39,7 @@ async def create_migration(
 @router.get("/{migration_id}", response_model=MigrationResponse)
 async def get_migration(
     migration_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Migration).where(Migration.id == migration_id))
     migration = result.scalar_one_or_none()
@@ -52,7 +52,7 @@ async def get_migration(
 async def update_migration(
     migration_id: uuid.UUID,
     data: MigrationUpdate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Migration).where(Migration.id == migration_id))
     migration = result.scalar_one_or_none()
@@ -69,7 +69,7 @@ async def update_migration(
 @router.delete("/{migration_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_migration(
     migration_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Migration).where(Migration.id == migration_id))
     migration = result.scalar_one_or_none()

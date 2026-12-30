@@ -45,7 +45,7 @@ def _format_date(d: date) -> str:
 async def list_calendar_events(
     month: int = Query(..., ge=1, le=12),
     year: Optional[int] = Query(None, description="Year for context; filtering uses month only"),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     events: list[dict] = []
 
@@ -54,6 +54,7 @@ async def list_calendar_events(
         select(Person)
         .where(
             Person.birth_date.isnot(None),
+            Person.birth_date_approx.is_(False),
             extract("month", Person.birth_date) == month,
         )
     )
@@ -72,6 +73,7 @@ async def list_calendar_events(
         select(Person)
         .where(
             Person.death_date.isnot(None),
+            Person.death_date_approx.is_(False),
             extract("month", Person.death_date) == month,
         )
     )
@@ -125,7 +127,7 @@ async def list_calendar_events(
 
 @router.get("/ical", response_class=PlainTextResponse)
 async def get_ical(
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     lines = [
         "BEGIN:VCALENDAR",

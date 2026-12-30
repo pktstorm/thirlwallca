@@ -17,9 +17,9 @@ async def list_comments(
     person_id: uuid.UUID | None = Query(None),
     story_id: uuid.UUID | None = Query(None),
     media_id: uuid.UUID | None = Query(None),
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = select(Comment)
     if person_id:
@@ -65,7 +65,7 @@ async def list_comments(
 async def create_comment(
     data: CommentCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     # Validate that exactly one target is provided
     targets = [data.person_id, data.story_id, data.media_id]
@@ -87,7 +87,7 @@ async def update_comment(
     comment_id: uuid.UUID,
     data: CommentUpdate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Comment).where(Comment.id == comment_id))
     comment = result.scalar_one_or_none()
@@ -104,7 +104,7 @@ async def update_comment(
 async def delete_comment(
     comment_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Comment).where(Comment.id == comment_id))
     comment = result.scalar_one_or_none()
@@ -118,7 +118,7 @@ async def delete_comment(
 async def toggle_like(
     comment_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Toggle a like on a comment. If the like exists, remove it; otherwise, create it."""
     # Verify comment exists

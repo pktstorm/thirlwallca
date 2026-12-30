@@ -44,7 +44,7 @@ router = APIRouter()
 @router.post("/check-signup-code")
 async def check_signup_code(
     body: CheckSignupCodeBody,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Check if a string is a valid, active signup code. Does not consume it."""
     result = await db.execute(
@@ -67,7 +67,7 @@ async def check_signup_code(
 @router.post("/request-access", status_code=201)
 async def request_access(
     body: RequestAccessBody,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Submit a signup request. If a valid signup_code is provided, bypass approval."""
     # Phones capitalise the first letter; Cognito usernames may be case-sensitive.
@@ -199,7 +199,7 @@ async def request_access(
 @router.post("/setup-link")
 async def request_setup_link(
     body: RequestSetupLinkBody,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Email a link to create or reset a password.
 
@@ -239,7 +239,7 @@ async def _open_onboard_token(token: str, db: AsyncSession) -> OnboardToken:
 @router.get("/onboard/validate", response_model=OnboardValidateResponse)
 async def validate_onboard_token(
     token: str = Query(...),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Validate an onboard token and return the signup request details."""
     onboard = await _open_onboard_token(token, db)
@@ -264,7 +264,7 @@ async def validate_onboard_token(
 async def search_onboard_people(
     token: str = Query(...),
     q: str = Query(..., min_length=2, max_length=100),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Find yourself in the tree while creating a password.
 
@@ -278,7 +278,7 @@ async def search_onboard_people(
 @router.post("/onboard/complete", response_model=TokenResponse)
 async def complete_onboard(
     body: OnboardCompleteBody,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Complete onboarding: set password in Cognito and optionally link to a person."""
     onboard = await _open_onboard_token(body.token, db)

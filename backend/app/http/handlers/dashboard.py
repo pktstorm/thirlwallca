@@ -1,13 +1,18 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any
+import uuid
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import select, func, extract
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.cognito import get_current_user
 from app.deps import get_db
+from app.domain.enums import UserRole
 from app.domain.models import (
+    User,
     Person,
     Relationship,
     Story,
@@ -15,7 +20,18 @@ from app.domain.models import (
     Location,
 )
 
+from app.services.family_graph import generations, parents_by_child
+
 router = APIRouter()
+
+# "On this day" should change at midnight for the family, not in London
+FAMILY_TIME = ZoneInfo("America/Toronto")
+
+# Changes worth showing to everyone. Accounts, signups and housekeeping are not.
+ACTIVITY = {
+    "person", "story", "family_story", "media", "memory", "comment", "family_event",
+    "family_question", "family_answer", "family_tradition", "historical_record", "timeline_event",
+}
 
 
 # ---------------------------------------------------------------------------
@@ -77,55 +93,6 @@ class DashboardResponse(BaseModel):
 # Helpers
 # ---------------------------------------------------------------------------
 
-async def _compute_generations(db: AsyncSession) -> int:
-    """Compute the number of distinct generation levels using parent-child relationships."""
-    # Build generation map: walk from roots (people with no parents) downward
-    rel_result = await db.execute(
-        select(Relationship.person_id, Relationship.related_person_id).where(
-            Relationship.relationship == "parent_child"
-        )
-    )
-    rows = rel_result.all()
-
-    # person_id is parent, related_person_id is child
-    children_of: dict[str, set[str]] = {}
-    has_parent: set[str] = set()
-    all_people: set[str] = set()
-
-    for parent_id, child_id in rows:
-        pid = str(parent_id)
-        cid = str(child_id)
-        children_of.setdefault(pid, set()).add(cid)
-        has_parent.add(cid)
-        all_people.add(pid)
-        all_people.add(cid)
-
-    if not all_people:
-        return 0
-
-    roots = all_people - has_parent
-    if not roots:
-        # Cycle or data issue – count 1
-        return 1
-
-    # BFS to find max depth
-    max_gen = 0
-    queue: list[tuple[str, int]] = [(r, 0) for r in roots]
-    visited: set[str] = set()
-
-    while queue:
-        person, gen = queue.pop(0)
-        if person in visited:
-            continue
-        visited.add(person)
-        if gen > max_gen:
-            max_gen = gen
-        for child in children_of.get(person, []):
-            queue.append((child, gen + 1))
-
-    return max_gen + 1  # number of levels, not zero-indexed
-
-
 async def _generate_fun_facts(db: AsyncSession) -> list[str]:
     """Generate a handful of interesting auto-generated facts."""
     facts: list[str] = []
@@ -177,11 +144,11 @@ async def _generate_fun_facts(db: AsyncSession) -> list[str]:
 
 @router.get("", response_model=DashboardResponse)
 async def get_dashboard(
-    person_id: str | None = None,
-    user_role: str | None = None,
-    db: AsyncSession = Depends(get_db),
+    person_id: uuid.UUID | None = None,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
-    today = datetime.now(timezone.utc)
+    today = datetime.now(FAMILY_TIME)
     month = today.month
     day = today.day
     thirty_days_ago = today - timedelta(days=30)
@@ -194,6 +161,7 @@ async def get_dashboard(
         select(Person).where(
             extract("month", Person.birth_date) == month,
             extract("day", Person.birth_date) == day,
+            Person.birth_date_approx.is_(False),
         )
     )
     for p in births.scalars().all():
@@ -210,6 +178,7 @@ async def get_dashboard(
         select(Person).where(
             extract("month", Person.death_date) == month,
             extract("day", Person.death_date) == day,
+            Person.death_date_approx.is_(False),
         )
     )
     for p in deaths.scalars().all():
@@ -253,7 +222,8 @@ async def get_dashboard(
         select(AuditLog)
         .where(
             AuditLog.created_at >= thirty_days_ago,
-            AuditLog.entity_type != "user",
+            AuditLog.entity_type.in_(ACTIVITY),
+            AuditLog.action.in_(("create", "update")),
         )
         .order_by(AuditLog.created_at.desc())
         .limit(20)
@@ -320,7 +290,8 @@ async def get_dashboard(
     )
     countries_lived_in = countries_result.scalar() or 0
 
-    total_generations = await _compute_generations(db)
+    levels = generations(await parents_by_child(db))
+    total_generations = max(levels.values()) + 1 if levels else 0
 
     family_stats = {
         "total_persons": total_persons,
@@ -337,53 +308,49 @@ async def get_dashboard(
     # --- My Branch (if person_id provided) ---
     my_branch = None
     if person_id:
-        import uuid as _uuid
-        try:
-            pid = _uuid.UUID(person_id)
-            person_result = await db.execute(select(Person).where(Person.id == pid))
-            person = person_result.scalar_one_or_none()
-            if person:
-                members: list[dict] = []
-                # Get relationships
-                rels = await db.execute(
-                    select(Relationship).where(
-                        (Relationship.person_id == pid) | (Relationship.related_person_id == pid)
-                    )
+        pid = person_id
+        person_result = await db.execute(select(Person).where(Person.id == pid))
+        person = person_result.scalar_one_or_none()
+        if person:
+            members: list[dict] = []
+            # Get relationships
+            rels = await db.execute(
+                select(Relationship).where(
+                    (Relationship.person_id == pid) | (Relationship.related_person_id == pid)
                 )
-                for rel in rels.scalars().all():
-                    other_id = rel.related_person_id if rel.person_id == pid else rel.person_id
-                    other_result = await db.execute(select(Person).where(Person.id == other_id))
-                    other = other_result.scalar_one_or_none()
-                    if not other:
-                        continue
+            )
+            for rel in rels.scalars().all():
+                other_id = rel.related_person_id if rel.person_id == pid else rel.person_id
+                other_result = await db.execute(select(Person).where(Person.id == other_id))
+                other = other_result.scalar_one_or_none()
+                if not other:
+                    continue
 
-                    if rel.relationship.value == "spouse":
-                        role = "spouse"
-                    elif rel.relationship.value == "parent_child":
-                        if rel.person_id == pid:
-                            role = "parent"  # current person is child, other is parent
-                        else:
-                            role = "child"   # current person is parent, other is child
+                if rel.relationship.value == "spouse":
+                    role = "spouse"
+                elif rel.relationship.value == "parent_child":
+                    if rel.person_id == pid:
+                        role = "parent"  # current person is child, other is parent
                     else:
-                        continue
+                        role = "child"   # current person is parent, other is child
+                else:
+                    continue
 
-                    members.append({
-                        "id": str(other.id),
-                        "name": f"{other.preferred_name or other.first_name} {other.last_name}",
-                        "profile_photo_url": other.profile_photo_url,
-                        "relationship": role,
-                    })
+                members.append({
+                    "id": str(other.id),
+                    "name": f"{other.preferred_name or other.first_name} {other.last_name}",
+                    "profile_photo_url": other.profile_photo_url,
+                    "relationship": role,
+                })
 
-                my_branch = {
-                    "person_name": f"{person.preferred_name or person.first_name} {person.last_name}",
-                    "members": members,
-                }
-        except (ValueError, AttributeError):
-            pass
+            my_branch = {
+                "person_name": f"{person.preferred_name or person.first_name} {person.last_name}",
+                "members": members,
+            }
 
     # --- Admin Stats (if admin role) ---
     admin_stats = None
-    if user_role == "admin":
+    if current_user.role == UserRole.ADMIN:
         from app.domain.models import SignupRequest, AuditLog
         from app.domain.enums import SignupStatus
 

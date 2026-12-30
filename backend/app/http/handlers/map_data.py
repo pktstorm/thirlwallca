@@ -135,7 +135,7 @@ async def _get_places_for_person_ids(db: AsyncSession, person_ids: list[uuid.UUI
 
 @router.get("/places", response_model=list[MapPlace])
 async def get_map_places(
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Return all person-place associations with coordinates for map rendering."""
     # Get all person IDs
@@ -148,7 +148,7 @@ async def get_map_places(
 async def get_ancestor_trail(
     person_id: uuid.UUID,
     max_generations: int = Query(10, ge=0, le=20),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get places for a person and all their ancestors, with generation depth.
 
@@ -215,7 +215,7 @@ async def get_ancestor_trail(
 @router.get("/person-context/{person_id}", response_model=PersonMapContext)
 async def get_person_map_context(
     person_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get rich context for a person to show in map popups: stories, timeline events, etc."""
     result = await db.execute(select(Person).where(Person.id == person_id))

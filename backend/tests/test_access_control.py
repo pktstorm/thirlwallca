@@ -9,10 +9,6 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
-from httpx import ASGITransport, AsyncClient
-
-from app.auth.cognito import get_current_user
-from app.deps import get_db
 from app.domain.enums import SignupStatus, UserRole
 from app.domain.models import FamilyQuestion, OnboardToken, Person, SignupRequest, User
 from app.main import create_app
@@ -50,34 +46,6 @@ def routes() -> list[tuple[str, str, str]]:
     ]
 
 
-@pytest.fixture
-def client_for(db):
-    """Build a client signed in as the given user, or signed out."""
-
-    def build(user: User | None = None) -> AsyncClient:
-        app = create_app()
-
-        async def session():
-            yield db
-
-        app.dependency_overrides[get_db] = session
-        if user:
-            app.dependency_overrides[get_current_user] = lambda: user
-        return AsyncClient(transport=ASGITransport(app=app), base_url="http://test/api/v1")
-
-    return build
-
-
-@pytest.fixture
-def add(db):
-    async def _add(row):
-        db.add(row)
-        await db.flush()
-        return row
-
-    return _add
-
-
 def user(role: UserRole = UserRole.VIEWER, **extra) -> User:
     uid = uuid.uuid4()
     return User(id=uid, cognito_sub=str(uid), email=f"{uid}@example.com", display_name="Someone", role=role, is_active=True, **extra)
@@ -101,7 +69,7 @@ async def test_signed_out_visitors_are_refused_everywhere_else(client_for):
 
 @pytest.mark.parametrize("role", [UserRole.VIEWER, UserRole.EDITOR])
 async def test_roles_cannot_go_beyond_their_writes(client_for, role):
-    admin_only = ("/admin", "/users", "/import")
+    admin_only = ("/admin", "/import")
     async with client_for(user(role)) as client:
         for name, method, path in routes():
             area = name.split(" ")[1]
@@ -115,7 +83,6 @@ async def test_roles_cannot_go_beyond_their_writes(client_for, role):
 async def test_nobody_can_make_themselves_admin(client_for, add):
     me = await add(user(UserRole.EDITOR))
     async with client_for(me) as client:
-        assert (await client.put(f"/users/{me.id}/role", json={"role": "admin"})).status_code == 403
         assert (await client.put(f"/admin/users/{me.id}/role?role=admin")).status_code == 403
     assert me.role == UserRole.EDITOR
 

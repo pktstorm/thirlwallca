@@ -12,7 +12,7 @@ router = APIRouter()
 @router.get("/{person_id}/alternate-names", response_model=list[PersonAlternateNameResponse])
 async def list_alternate_names(
     person_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Person).where(Person.id == person_id))
     if not result.scalar_one_or_none():
@@ -30,7 +30,7 @@ async def list_alternate_names(
 async def create_alternate_name(
     person_id: uuid.UUID,
     data: PersonAlternateNameCreate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Person).where(Person.id == person_id))
     if not result.scalar_one_or_none():
@@ -47,7 +47,7 @@ async def create_alternate_name(
 async def delete_alternate_name(
     person_id: uuid.UUID,
     name_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(
         select(PersonAlternateName).where(

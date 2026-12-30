@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.cognito import get_current_user
+from app.auth.rbac import published_or_own
 from app.deps import get_db
 from app.domain.models import Person, Story, StoryPerson, User
 from app.http.schemas.story import StoryCreate, StoryUpdate, StoryResponse
@@ -15,11 +16,12 @@ async def list_stories(
     published: bool | None = Query(None),
     author_id: uuid.UUID | None = Query(None),
     person_id: uuid.UUID | None = Query(None),
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
-    stmt = select(Story)
+    stmt = select(Story).where(published_or_own(Story, current_user))
     if published is not None:
         stmt = stmt.where(Story.published == published)
     if author_id:
@@ -37,7 +39,7 @@ async def list_stories(
 async def create_story(
     data: StoryCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     story = Story(**data.model_dump(), author_id=current_user.id)
     db.add(story)
@@ -49,9 +51,10 @@ async def create_story(
 @router.get("/{story_id}", response_model=StoryResponse)
 async def get_story(
     story_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
-    result = await db.execute(select(Story).where(Story.id == story_id))
+    result = await db.execute(select(Story).where(Story.id == story_id, published_or_own(Story, current_user)))
     story = result.scalar_one_or_none()
     if not story:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
@@ -62,7 +65,7 @@ async def get_story(
 async def update_story(
     story_id: uuid.UUID,
     data: StoryUpdate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Story).where(Story.id == story_id))
     story = result.scalar_one_or_none()
@@ -79,7 +82,7 @@ async def update_story(
 @router.delete("/{story_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_story(
     story_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Story).where(Story.id == story_id))
     story = result.scalar_one_or_none()
@@ -92,7 +95,7 @@ async def delete_story(
 async def link_person_to_story(
     story_id: uuid.UUID,
     person_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Link a person to a story."""
     # Verify story exists
@@ -127,7 +130,7 @@ async def link_person_to_story(
 async def unlink_person_from_story(
     story_id: uuid.UUID,
     person_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Unlink a person from a story."""
     result = await db.execute(

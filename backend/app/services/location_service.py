@@ -25,14 +25,18 @@ async def find_or_create_location(
     else:
         query = query.where(Location.country.is_(None))
 
-    result = await db.execute(query)
-    location = result.scalar_one_or_none()
+    # Older data can hold the same place more than once: prefer one that is on the map
+    query = query.order_by(Location.latitude.is_(None), Location.created_at).limit(1)
+    location = (await db.execute(query)).scalars().first()
 
-    if location:
+    if location and location.latitude is not None:
         return location
 
-    # Create new location
     coords = await geocode(city, region, country)
+    if location:
+        if coords:  # the lookup must have failed last time
+            location.latitude, location.longitude = coords
+        return location
 
     location = Location(
         name=city,

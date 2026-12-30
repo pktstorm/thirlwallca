@@ -1,21 +1,23 @@
 """Admin endpoints for managing signup requests, users, and audit logs."""
 
+import asyncio
 import logging
 import secrets
-from datetime import datetime, timedelta, timezone
+import uuid
+from datetime import date, datetime, timedelta, timezone
 
 import boto3
 from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import select, func
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.cognito import get_current_user
 from app.config import settings
 from app.deps import get_db
 from app.domain.enums import SignupStatus, UserRole
-from app.domain.models import AuditLog, ErrorLog, SignupCode, SignupRequest, User
+from app.domain.models import AuditLog, Base, ErrorLog, OnboardToken, SignupCode, SignupRequest, User
 from app.http.schemas.signup import ApprovalResponse, RejectBody, SetupLinkResponse, SignupRequestResponse
 from app.services.audit_service import log_audit
 from app.services.setup_link_service import SetupLink, find_user, issue_reset_link, issue_setup_link
@@ -42,7 +44,7 @@ def _setup_link_response(link: SetupLink) -> SetupLinkResponse:
 async def list_signup_requests(
     status_filter: SignupStatus | None = Query(None, alias="status"),
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """List signup requests. Optionally filter by status."""
     _require_admin(current_user)
@@ -63,9 +65,9 @@ async def list_signup_requests(
 
 @router.post("/signup-requests/{request_id}/approve", response_model=ApprovalResponse)
 async def approve_signup_request(
-    request_id: str,
+    request_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Approve a signup request: create Cognito user, generate onboard token, send email."""
     _require_admin(current_user)
@@ -128,10 +130,10 @@ async def approve_signup_request(
 
 @router.post("/signup-requests/{request_id}/setup-link", response_model=SetupLinkResponse)
 async def create_setup_link(
-    request_id: str,
+    request_id: uuid.UUID,
     send_email: bool = Query(True, description="Email the link; false just returns it to share by hand"),
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Issue a fresh setup link for someone approved who has not chosen a password yet."""
     _require_admin(current_user)
@@ -154,10 +156,10 @@ async def create_setup_link(
 
 @router.post("/signup-requests/{request_id}/reject", response_model=SignupRequestResponse)
 async def reject_signup_request(
-    request_id: str,
+    request_id: uuid.UUID,
     body: RejectBody,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Reject a signup request."""
     _require_admin(current_user)
@@ -177,6 +179,8 @@ async def reject_signup_request(
     req.reviewed_by = current_user.id
     req.reviewed_at = now
     req.reject_reason = body.reason
+    await log_audit(db, user=current_user, action="reject", entity_type="signup_request",
+                    entity_id=req.id, entity_label=f"{req.first_name} {req.last_name}")
     await db.flush()
 
     await db.refresh(req)
@@ -207,17 +211,21 @@ class AuditStatsResponse(BaseModel):
     top_users: list[dict]
 
 
+def _start_of(day: date) -> datetime:
+    return datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
+
+
 @router.get("/audit-logs", response_model=list[AuditLogResponse])
 async def list_audit_logs(
-    user_id: str | None = Query(None),
+    user_id: uuid.UUID | None = Query(None),
     action: str | None = Query(None),
     entity_type: str | None = Query(None),
-    date_from: str | None = Query(None, description="ISO date: YYYY-MM-DD"),
-    date_to: str | None = Query(None, description="ISO date: YYYY-MM-DD"),
-    skip: int = 0,
-    limit: int = 50,
+    date_from: date | None = Query(None),
+    date_to: date | None = Query(None),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """List audit log entries with optional filters."""
     _require_admin(current_user)
@@ -231,10 +239,9 @@ async def list_audit_logs(
     if entity_type:
         stmt = stmt.where(AuditLog.entity_type == entity_type)
     if date_from:
-        stmt = stmt.where(AuditLog.created_at >= datetime.fromisoformat(date_from))
+        stmt = stmt.where(AuditLog.created_at >= _start_of(date_from))
     if date_to:
-        dt_to = datetime.fromisoformat(date_to) + timedelta(days=1)
-        stmt = stmt.where(AuditLog.created_at < dt_to)
+        stmt = stmt.where(AuditLog.created_at < _start_of(date_to) + timedelta(days=1))
 
     stmt = stmt.offset(skip).limit(limit)
     result = await db.execute(stmt)
@@ -259,7 +266,7 @@ async def list_audit_logs(
 @router.get("/audit-stats", response_model=AuditStatsResponse)
 async def get_audit_stats(
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get aggregate stats for the audit log."""
     _require_admin(current_user)
@@ -311,7 +318,7 @@ class AdminUserResponse(BaseModel):
 @router.get("/users", response_model=list[AdminUserResponse])
 async def list_users(
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """List all users."""
     _require_admin(current_user)
@@ -331,10 +338,10 @@ async def list_users(
 
 @router.put("/users/{user_id}/role")
 async def update_user_role(
-    user_id: str,
+    user_id: uuid.UUID,
     role: str = Query(..., description="admin, editor, or viewer"),
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Change a user's role."""
     _require_admin(current_user)
@@ -344,6 +351,8 @@ async def update_user_role(
     user = result.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
+    if user.id == current_user.id:
+        raise HTTPException(status_code=400, detail="You can't change your own role. Ask another admin.")
     old_role = user.role.value if hasattr(user.role, "value") else str(user.role)
     user.role = UserRole(role)
     await db.flush()
@@ -355,9 +364,9 @@ async def update_user_role(
 
 @router.put("/users/{user_id}/deactivate")
 async def toggle_user_active(
-    user_id: str,
+    user_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Toggle a user's active status."""
     _require_admin(current_user)
@@ -365,6 +374,8 @@ async def toggle_user_active(
     user = result.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
+    if user.id == current_user.id:
+        raise HTTPException(status_code=400, detail="You can't deactivate your own account.")
     user.is_active = not user.is_active
     await db.flush()
     await log_audit(db, user=current_user, action="update", entity_type="user",
@@ -401,7 +412,7 @@ class CreateSignupCodeBody(BaseModel):
 @router.get("/signup-codes", response_model=list[SignupCodeResponse])
 async def list_signup_codes(
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """List all signup codes."""
     _require_admin(current_user)
@@ -421,7 +432,7 @@ async def list_signup_codes(
 async def create_signup_code(
     body: CreateSignupCodeBody,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Create a new signup code."""
     _require_admin(current_user)
@@ -443,6 +454,8 @@ async def create_signup_code(
     db.add(code)
     await db.flush()
     await db.refresh(code)
+    await log_audit(db, user=current_user, action="create", entity_type="signup_code",
+                    entity_id=code.id, entity_label=code.label)
 
     return SignupCodeResponse(
         id=str(code.id), code=code.code, label=code.label,
@@ -453,9 +466,9 @@ async def create_signup_code(
 
 @router.put("/signup-codes/{code_id}/toggle")
 async def toggle_signup_code(
-    code_id: str,
+    code_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Toggle a signup code active/inactive."""
     _require_admin(current_user)
@@ -464,15 +477,17 @@ async def toggle_signup_code(
     if not code:
         raise HTTPException(status_code=404, detail="Code not found.")
     code.is_active = not code.is_active
+    await log_audit(db, user=current_user, action="update", entity_type="signup_code",
+                    entity_id=code.id, entity_label=code.label, details={"is_active": code.is_active})
     await db.flush()
     return {"is_active": code.is_active}
 
 
 @router.delete("/signup-codes/{code_id}", status_code=204)
 async def delete_signup_code(
-    code_id: str,
+    code_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Delete a signup code."""
     _require_admin(current_user)
@@ -481,6 +496,8 @@ async def delete_signup_code(
     if not code:
         raise HTTPException(status_code=404, detail="Code not found.")
     await db.delete(code)
+    await log_audit(db, user=current_user, action="delete", entity_type="signup_code",
+                    entity_id=code_id, entity_label=code.label)
 
 
 # ---------------------------------------------------------------------------
@@ -490,14 +507,14 @@ async def delete_signup_code(
 
 @router.delete("/users/{user_id}", status_code=204)
 async def delete_user(
-    user_id: str,
+    user_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Permanently delete a user: remove from Cognito and database."""
     _require_admin(current_user)
 
-    if str(current_user.id) == user_id:
+    if current_user.id == user_id:
         raise HTTPException(status_code=400, detail="You cannot delete your own account.")
 
     result = await db.execute(select(User).where(User.id == user_id))
@@ -505,39 +522,52 @@ async def delete_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
 
-    user_label = user.display_name
+    user_label, user_email = user.display_name, user.email
 
-    # Delete from Cognito
-    if settings.cognito_user_pool_id and user.cognito_sub:
-        client = boto3.client("cognito-idp", region_name=settings.cognito_region)
-        try:
-            client.admin_delete_user(
-                UserPoolId=settings.cognito_user_pool_id,
-                Username=user.email,
-            )
-            logger.info("Deleted Cognito user for %s", user.email)
-        except ClientError as exc:
-            error_code = exc.response["Error"]["Code"]
-            if error_code == "UserNotFoundException":
-                logger.info("Cognito user not found for %s, proceeding with DB delete", user.email)
-            else:
-                logger.error("Failed to delete Cognito user: %s", exc)
-                raise HTTPException(status_code=500, detail="Failed to delete user from auth provider.") from exc
-
-    # Delete from database
+    # Database first: if it refuses, their sign-in is still intact
+    await _detach_user(db, user)
+    await db.execute(delete(OnboardToken).where(func.lower(OnboardToken.email) == user_email.lower()))
+    await db.execute(delete(SignupRequest).where(func.lower(SignupRequest.email) == user_email.lower()))
     await db.delete(user)
-
+    await db.flush()
     await log_audit(db, user=current_user, action="delete", entity_type="user",
                     entity_id=user_id, entity_label=user_label)
+    await db.flush()
 
-    await db.commit()
+    if settings.cognito_user_pool_id:
+        client = boto3.client("cognito-idp", region_name=settings.cognito_region)
+        try:
+            await asyncio.to_thread(
+                client.admin_delete_user, UserPoolId=settings.cognito_user_pool_id, Username=user_email
+            )
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] != "UserNotFoundException":
+                logger.error("Failed to delete Cognito user: %s", exc)
+                raise HTTPException(status_code=502, detail="Failed to delete user from auth provider.") from exc
+
+
+async def _detach_user(db: AsyncSession, user: User) -> None:
+    """Clear optional references to a user, or refuse if they have written anything."""
+    for table in Base.metadata.tables.values():
+        for column in table.columns:
+            if not any(key.column.table is User.__table__ for key in column.foreign_keys):
+                continue
+            if column.nullable:
+                await db.execute(update(table).where(column == user.id).values({column.name: None}))
+            elif not any(key.ondelete == "CASCADE" for key in column.foreign_keys):
+                if (await db.execute(select(column).where(column == user.id).limit(1))).first():
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"{user.display_name} has added photos, stories or comments, which would be lost. "
+                        "Deactivate them instead: they won't be able to sign in.",
+                    )
 
 
 @router.post("/users/{user_id}/reset-password", response_model=SetupLinkResponse)
 async def reset_user_password(
-    user_id: str,
+    user_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Reset a user's password: generate a new onboard token and send them an email."""
     _require_admin(current_user)
@@ -579,10 +609,10 @@ class ErrorLogResponse(BaseModel):
 @router.get("/error-logs", response_model=list[ErrorLogResponse])
 async def list_error_logs(
     resolved: bool | None = Query(None),
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """List error logs, optionally filtered by resolved status."""
     _require_admin(current_user)
@@ -607,7 +637,7 @@ async def list_error_logs(
 @router.get("/error-stats")
 async def get_error_stats(
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get error log summary stats."""
     _require_admin(current_user)
@@ -629,9 +659,9 @@ async def get_error_stats(
 
 @router.put("/error-logs/{error_id}/resolve")
 async def toggle_error_resolved(
-    error_id: str,
+    error_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Toggle an error log's resolved status."""
     _require_admin(current_user)
@@ -646,9 +676,9 @@ async def toggle_error_resolved(
 
 @router.delete("/error-logs/{error_id}", status_code=204)
 async def delete_error_log(
-    error_id: str,
+    error_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Delete an error log entry."""
     _require_admin(current_user)

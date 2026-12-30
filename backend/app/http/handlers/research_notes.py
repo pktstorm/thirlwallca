@@ -55,9 +55,9 @@ class ResearchNoteResponse(BaseModel):
 async def list_research_notes(
     status_filter: Optional[str] = Query(None, alias="status"),
     person_id: Optional[uuid.UUID] = Query(None),
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = select(ResearchNote)
     if status_filter is not None:
@@ -97,7 +97,7 @@ async def list_research_notes(
 async def create_research_note(
     data: ResearchNoteCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     note = ResearchNote(**data.model_dump(), author_id=current_user.id)
     db.add(note)
@@ -126,7 +126,7 @@ async def update_research_note(
     note_id: uuid.UUID,
     data: ResearchNoteUpdate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(ResearchNote).where(ResearchNote.id == note_id))
     note = result.scalar_one_or_none()
@@ -161,7 +161,7 @@ async def update_research_note(
 async def delete_research_note(
     note_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(ResearchNote).where(ResearchNote.id == note_id))
     note = result.scalar_one_or_none()
