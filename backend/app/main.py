@@ -1,6 +1,7 @@
 from fastapi import Depends, FastAPI
 from app.auth.cognito import get_current_user
 from app.auth.rbac import editors_write, editors_write_or_own, require_role
+from app.config import settings
 from app.domain.enums import UserRole
 from app.http.errors import setup_error_handlers
 from app.middleware.cors import setup_cors
@@ -50,8 +51,9 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Thirlwall.ca API",
         version="0.1.0",
-        docs_url="/api/docs",
-        openapi_url="/api/openapi.json",
+        # Only while developing; the live site has nobody to read them
+        docs_url=None if settings.cognito_user_pool_id else "/api/docs",
+        openapi_url=None if settings.cognito_user_pool_id else "/api/openapi.json",
         redirect_slashes=False,
     )
 

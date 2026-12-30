@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router"
 import { useState } from "react"
 import { Mail, Lock, Loader2, Eye, EyeOff } from "lucide-react"
+import { AuthBackground } from "@/components/auth/AuthBackground"
 import { signIn, signOut } from "aws-amplify/auth"
 import { api } from "../lib/api"
 import { useAuthStore } from "../stores/authStore"
@@ -59,25 +60,6 @@ function LoginPage() {
       })
       navigate({ to: "/home" })
     } catch (err: any) {
-      // Check if the "password" is actually a valid signup code
-      if (password.trim()) {
-        try {
-          const { data } = await api.post("/auth/check-signup-code", {
-            code: password.trim(),
-          })
-          if (data.valid) {
-            // Redirect to signup with email and code pre-filled
-            navigate({
-              to: "/request-access",
-              search: { email, code: password.trim() },
-            } as any)
-            return
-          }
-        } catch {
-          // Ignore — fall through to normal error
-        }
-      }
-
       const message =
         err.message || "Invalid email or password. Please try again."
       setError(message)
@@ -88,14 +70,7 @@ function LoginPage() {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden flex items-center justify-center">
-      {/* Background image */}
-      <img
-        src="https://images.unsplash.com/photo-1448375240586-882707db888b?w=1920&q=80"
-        alt=""
-        className="absolute inset-0 z-0 h-full w-full object-cover"
-      />
-      {/* Dark overlay with green tint */}
-      <div className="absolute inset-0 z-[1] bg-bg-dark/70" />
+      <AuthBackground />
 
       {/* Content */}
       <main className="relative z-10 w-full max-w-md px-4 py-12">
@@ -220,7 +195,7 @@ function LoginPage() {
             to="/request-access"
             className="mt-4 flex w-full items-center justify-center rounded-lg border border-gray-200 dark:border-dark-border bg-white/50 dark:bg-dark-surface/50 py-2.5 text-sm font-medium text-gray-700 dark:text-dark-text transition-colors hover:bg-gray-50 dark:hover:bg-dark-surface hover:border-gray-300"
           >
-            Request access
+            Request access or use a signup code
           </Link>
 
           {/* Bottom text */}

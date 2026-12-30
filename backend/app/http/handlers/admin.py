@@ -5,11 +5,12 @@ import logging
 import secrets
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from typing import Literal
 
 import boto3
 from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -88,7 +89,8 @@ async def approve_signup_request(
         try:
             # Create user with a temporary random password (they'll set their own via onboard)
             temp_password = secrets.token_urlsafe(16) + "!A1"
-            client.admin_create_user(
+            await asyncio.to_thread(
+                client.admin_create_user,
                 UserPoolId=settings.cognito_user_pool_id,
                 Username=req.email,
                 UserAttributes=[
@@ -401,12 +403,18 @@ class SignupCodeResponse(BaseModel):
     created_at: datetime
 
 
+def _new_code() -> str:
+    """Easy to read out, too long to guess. No 0/O or 1/I/L."""
+    letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+    return "-".join("".join(secrets.choice(letters) for _ in range(4)) for _ in range(3))
+
+
 class CreateSignupCodeBody(BaseModel):
-    code: str
-    label: str | None = None
-    role: str = "editor"
-    max_uses: int | None = None
-    expires_at: str | None = None  # ISO datetime
+    label: str | None = Field(None, max_length=128)
+    # Anyone who hears a code can use it, so it can never make an admin
+    role: Literal["viewer", "editor"] = "viewer"
+    max_uses: int | None = Field(None, ge=1)
+    expires_at: AwareDatetime | None = None
 
 
 @router.get("/signup-codes", response_model=list[SignupCodeResponse])
@@ -436,19 +444,9 @@ async def create_signup_code(
 ):
     """Create a new signup code."""
     _require_admin(current_user)
-    if body.role not in ("admin", "editor", "viewer"):
-        raise HTTPException(status_code=400, detail="Invalid role.")
-
-    # Check for duplicate code
-    existing = await db.execute(select(SignupCode).where(SignupCode.code == body.code))
-    if existing.scalar_one_or_none():
-        raise HTTPException(status_code=409, detail="Code already exists.")
-
-    expires = datetime.fromisoformat(body.expires_at) if body.expires_at else None
-
     code = SignupCode(
-        code=body.code, label=body.label, role=body.role,
-        max_uses=body.max_uses, expires_at=expires,
+        code=_new_code(), label=body.label, role=body.role,
+        max_uses=body.max_uses, expires_at=body.expires_at,
         created_by=current_user.id,
     )
     db.add(code)
@@ -498,6 +496,22 @@ async def delete_signup_code(
     await db.delete(code)
     await log_audit(db, user=current_user, action="delete", entity_type="signup_code",
                     entity_id=code_id, entity_label=code.label)
+
+
+@router.delete("/users/{user_id}/linked-person", status_code=204)
+async def unlink_user(
+    user_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db, scope="function"),
+):
+    """Undo someone's "This is me", so they can choose again."""
+    _require_admin(current_user)
+    user = await db.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+    await log_audit(db, user=current_user, action="unlink", entity_type="user", entity_id=user.id,
+                    entity_label=user.display_name, details={"person_id": str(user.linked_person_id)})
+    user.linked_person_id = None
 
 
 # ---------------------------------------------------------------------------

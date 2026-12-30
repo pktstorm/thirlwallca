@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useState, useEffect, useMemo } from "react"
 import { Lock, Eye, EyeOff, Loader2, Search, Check, AlertCircle } from "lucide-react"
+import { AuthBackground } from "@/components/auth/AuthBackground"
 import { signIn, signOut } from "aws-amplify/auth"
 import { api } from "../lib/api"
 import { useAuthStore } from "../stores/authStore"
@@ -227,8 +228,7 @@ function OnboardPage() {
   if (invalidMessage) {
     return (
       <div className="relative min-h-screen w-full overflow-hidden flex items-center justify-center">
-        <img src="https://images.unsplash.com/photo-1448375240586-882707db888b?w=1920&q=80" alt="" className="absolute inset-0 z-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 z-[1] bg-bg-dark/70" />
+        <AuthBackground />
         <main className="relative z-10 w-full max-w-md px-4">
           <div className="glass-card rounded-xl p-8 text-center space-y-4">
             <AlertCircle className="h-12 w-12 text-red-400 mx-auto" />
@@ -250,8 +250,7 @@ function OnboardPage() {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden flex items-center justify-center">
-      <img src="https://images.unsplash.com/photo-1448375240586-882707db888b?w=1920&q=80" alt="" className="absolute inset-0 z-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 z-[1] bg-bg-dark/70" />
+      <AuthBackground />
 
       <main className="relative z-10 w-full max-w-md px-4 py-12">
         {/* Logo */}

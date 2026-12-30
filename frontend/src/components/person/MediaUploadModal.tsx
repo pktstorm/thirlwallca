@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { X, Upload, Loader2, Plus, Search, MapPin, Calendar, FileText } from "lucide-react"
-import { api } from "../../lib/api"
+import { api, getErrorMessage } from "../../lib/api"
 import { useAuthStore } from "../../stores/authStore"
 
 interface MediaUploadModalProps {
@@ -14,6 +14,14 @@ interface MediaUploadModalProps {
 interface PersonResult {
   id: string; first_name: string; last_name: string; profile_photo_url: string | null
   birth_date: string | null; death_date: string | null; birth_place_text: string | null; is_living: boolean
+}
+
+// Not "image/*": phones then convert their own photo format to JPEG, which every browser can show
+const ACCEPTED = "image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,audio/*,video/mp4,video/quicktime,video/webm"
+
+function mediaTypeOf(file: File) {
+  const kind = file.type.split("/")[0]
+  return kind === "image" ? "photo" : kind === "audio" || kind === "video" ? kind : "document"
 }
 
 export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUploadModalProps) {
@@ -123,16 +131,12 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
       const { data: media } = await api.post("/media", {
         title: title.trim() || file.name,
         description: description.trim() || null,
-        media_type: file.type.startsWith("image/") ? "photo" : "document",
+        media_type: mediaTypeOf(file),
         s3_key: uploadData.s3_key,
-        s3_bucket: "thirlwall-media",
         file_size_bytes: file.size,
-        mime_type: file.type,
         date_taken: dateTaken || null,
         date_taken_approx: dateApprox,
         location_id: locationId,
-        status: "ready",
-        uploaded_by: user.id,
       })
 
       // 5. Tag persons
@@ -145,8 +149,8 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
       queryClient.invalidateQueries({ queryKey: ["media"] })
       resetForm()
       onClose()
-    } catch (err: any) {
-      setError(err.message || "Upload failed")
+    } catch (err) {
+      setError(getErrorMessage(err, "The upload didn't finish. Please try again."))
     } finally {
       setUploading(false)
     }
@@ -160,7 +164,7 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
       <div className="relative bg-white dark:bg-dark-card rounded-2xl shadow-xl border border-sage-200 dark:border-dark-border w-full max-w-lg max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-sage-200 dark:border-dark-border">
-          <h2 className="text-lg font-bold text-earth-900 dark:text-dark-text">Upload Photo</h2>
+          <h2 className="text-lg font-bold text-earth-900 dark:text-dark-text">Add a photo or file</h2>
           <button onClick={onClose} className="p-1 text-sage-400 hover:text-earth-900 transition-colors">
             <X className="h-5 w-5" />
           </button>
@@ -186,7 +190,7 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
               </button>
             </div>
           )}
-          <input ref={fileInputRef} type="file" accept="image/*,.pdf,.doc,.docx" className="hidden" onChange={handleFileChange} />
+          <input ref={fileInputRef} type="file" accept={ACCEPTED} className="hidden" onChange={handleFileChange} />
 
           {/* Title */}
           <div>

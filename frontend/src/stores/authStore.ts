@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { signOut } from "aws-amplify/auth"
+import { queryClient } from "@/lib/queryClient"
 
 interface User {
   id: string
@@ -20,11 +21,15 @@ interface AuthState {
   logout: () => Promise<void>
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isAuthenticated: false,
   isLoading: true,
-  setUser: (user) => set({ user, isAuthenticated: !!user, isLoading: false }),
+  setUser: (user) => {
+    // On a shared computer, the next person must not see what the last one loaded
+    if (get().user && get().user?.id !== user?.id) queryClient.clear()
+    set({ user, isAuthenticated: !!user, isLoading: false })
+  },
   setLoading: (isLoading) => set({ isLoading }),
   setLinkedPersonId: (personId) =>
     set((s) => ({
@@ -36,6 +41,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
       // Ignore errors — clear local state regardless
     }
+    queryClient.clear()
     set({ user: null, isAuthenticated: false, isLoading: false })
   },
 }))

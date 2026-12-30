@@ -413,6 +413,8 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
               <div className="relative">
                 <button
                   onClick={() => setShowUnlinkConfirm(!showUnlinkConfirm)}
+                  disabled={user.role === "viewer"}
+                  title={user.role === "viewer" ? "If this is wrong, ask an admin to undo it" : undefined}
                   className="flex items-center gap-2 bg-sage-800 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-sage-700 transition-colors w-full justify-center"
                 >
                   <UserCheck className="h-4 w-4" />

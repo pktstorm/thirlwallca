@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useState, useEffect } from "react"
 import { Mail, User, Loader2, ArrowLeft, CheckCircle, KeyRound } from "lucide-react"
+import { AuthBackground } from "@/components/auth/AuthBackground"
 import { api } from "../lib/api"
 
 export const Route = createFileRoute("/request-access")({
@@ -63,13 +64,7 @@ function RequestAccessPage() {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden flex items-center justify-center">
-      {/* Background image */}
-      <img
-        src="https://images.unsplash.com/photo-1448375240586-882707db888b?w=1920&q=80"
-        alt=""
-        className="absolute inset-0 z-0 h-full w-full object-cover"
-      />
-      <div className="absolute inset-0 z-[1] bg-bg-dark/70" />
+      <AuthBackground />
 
       <main className="relative z-10 w-full max-w-md px-4 py-12">
         {/* Logo header */}

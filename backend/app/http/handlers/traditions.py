@@ -1,4 +1,6 @@
 import uuid
+from collections import defaultdict
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Optional
 
@@ -63,39 +65,36 @@ class TraditionUpdate(BaseModel):
 # Helpers
 # ---------------------------------------------------------------------------
 
-async def _enrich_tradition(
-    tradition: FamilyTradition,
-    db: AsyncSession,
-) -> dict:
-    """Load person tags for a tradition and return an enriched dict."""
-    link_result = await db.execute(
-        select(FamilyTraditionPerson).where(FamilyTraditionPerson.tradition_id == tradition.id)
+async def _enrich_traditions(traditions: Sequence[FamilyTradition], db: AsyncSession) -> list[dict]:
+    """Add who each tradition belongs to."""
+    people: dict[uuid.UUID, list[dict]] = defaultdict(list)
+    rows = await db.execute(
+        select(FamilyTraditionPerson.tradition_id, Person)
+        .join(Person, Person.id == FamilyTraditionPerson.person_id)
+        .where(FamilyTraditionPerson.tradition_id.in_([t.id for t in traditions]))
     )
-    links = link_result.scalars().all()
+    for tradition_id, p in rows:
+        people[tradition_id].append({"person_id": p.id, "first_name": p.first_name, "last_name": p.last_name})
 
-    persons_out: list[dict] = []
-    if links:
-        person_ids = [link.person_id for link in links]
-        persons_result = await db.execute(select(Person).where(Person.id.in_(person_ids)))
-        for p in persons_result.scalars().all():
-            persons_out.append({
-                "person_id": p.id,
-                "first_name": p.first_name,
-                "last_name": p.last_name,
-            })
+    return [
+        {
+            "id": tradition.id,
+            "title": tradition.title,
+            "category": tradition.category,
+            "content": tradition.content,
+            "cover_image_url": tradition.cover_image_url,
+            "origin_person_id": tradition.origin_person_id,
+            "author_id": tradition.author_id,
+            "persons": people[tradition.id],
+            "created_at": tradition.created_at,
+            "updated_at": tradition.updated_at,
+        }
+        for tradition in traditions
+    ]
 
-    return {
-        "id": tradition.id,
-        "title": tradition.title,
-        "category": tradition.category,
-        "content": tradition.content,
-        "cover_image_url": tradition.cover_image_url,
-        "origin_person_id": tradition.origin_person_id,
-        "author_id": tradition.author_id,
-        "persons": persons_out,
-        "created_at": tradition.created_at,
-        "updated_at": tradition.updated_at,
-    }
+
+async def _enrich_tradition(tradition: FamilyTradition, db: AsyncSession) -> dict:
+    return (await _enrich_traditions([tradition], db))[0]
 
 
 async def _sync_person_links(
@@ -130,7 +129,7 @@ async def list_traditions(
     result = await db.execute(stmt)
     traditions = result.scalars().all()
 
-    return [await _enrich_tradition(t, db) for t in traditions]
+    return await _enrich_traditions(traditions, db)
 
 
 @router.get("/{tradition_id}", response_model=TraditionResponse)

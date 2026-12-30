@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { Lock, Loader2, CheckCircle } from "lucide-react"
+import { AuthBackground } from "@/components/auth/AuthBackground"
 import { confirmSignIn } from "aws-amplify/auth"
 import { api } from "../lib/api"
 import { useAuthStore } from "../stores/authStore"
@@ -69,13 +70,7 @@ function ChangePasswordPage() {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden flex items-center justify-center">
-      {/* Background image */}
-      <img
-        src="https://images.unsplash.com/photo-1448375240586-882707db888b?w=1920&q=80"
-        alt=""
-        className="absolute inset-0 z-0 h-full w-full object-cover"
-      />
-      <div className="absolute inset-0 z-[1] bg-bg-dark/70" />
+      <AuthBackground />
 
       <main className="relative z-10 w-full max-w-md px-4 py-12">
         <div className="mb-8 flex flex-col items-center text-center">

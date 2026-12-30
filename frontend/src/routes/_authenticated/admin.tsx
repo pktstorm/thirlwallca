@@ -235,6 +235,12 @@ function UsersTab() {
     onSettled: () => { queryClient.invalidateQueries({ queryKey: ["admin-users"] }) },
   })
 
+  const unlinkMutation = useMutation({
+    mutationFn: async (userId: string) => { await api.delete(`/admin/users/${userId}/linked-person`) },
+    onSuccess: () => { setActionError(null); queryClient.invalidateQueries({ queryKey: ["admin-users"] }) },
+    onError: showError,
+  })
+
   const deleteUserMutation = useMutation({
     mutationFn: async (userId: string) => { await api.delete(`/admin/users/${userId}`) },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["admin-users"] }) },
@@ -407,6 +413,16 @@ function UsersTab() {
                         >
                           Reset PW
                         </button>
+                        {u.linked_person_id && (
+                          <button
+                            onClick={() => unlinkMutation.mutate(u.id)}
+                            disabled={unlinkMutation.isPending}
+                            className="text-xs text-sage-400 hover:text-primary-dark transition-colors"
+                            title="Undo their &quot;This is me&quot;, so they can choose again"
+                          >
+                            Unlink from tree
+                          </button>
+                        )}
                         <button
                           onClick={() => toggleActiveMutation.mutate(u.id)}
                           className="text-xs text-sage-400 hover:text-amber-600 transition-colors"
@@ -571,10 +587,10 @@ interface SignupCodeData {
 function CodesTab() {
   const queryClient = useQueryClient()
   const [showForm, setShowForm] = useState(false)
-  const [newCode, setNewCode] = useState("")
   const [newLabel, setNewLabel] = useState("")
-  const [newRole, setNewRole] = useState("editor")
+  const [newRole, setNewRole] = useState("viewer")
   const [newMaxUses, setNewMaxUses] = useState("")
+  const [newDays, setNewDays] = useState("30")
   const [copied, setCopied] = useState<string | null>(null)
 
   const { data: codes, isLoading } = useQuery<SignupCodeData[]>({
@@ -585,13 +601,14 @@ function CodesTab() {
   const createMutation = useMutation({
     mutationFn: async () => {
       await api.post("/admin/signup-codes", {
-        code: newCode, label: newLabel || null, role: newRole,
+        label: newLabel.trim() || null, role: newRole,
         max_uses: newMaxUses ? parseInt(newMaxUses) : null,
+        expires_at: newDays ? new Date(Date.now() + Number(newDays) * 86_400_000).toISOString() : null,
       })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-signup-codes"] })
-      setShowForm(false); setNewCode(""); setNewLabel(""); setNewRole("editor"); setNewMaxUses("")
+      setShowForm(false); setNewLabel(""); setNewRole("viewer"); setNewMaxUses(""); setNewDays("30")
     },
   })
 
@@ -630,14 +647,19 @@ function CodesTab() {
         <div className="bg-white dark:bg-dark-card rounded-xl border border-primary/30 p-5 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-sage-400 mb-1 block">Code</label>
-              <input type="text" value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="e.g., THIRLWALL2026"
-                className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
-            </div>
-            <div>
               <label className="text-xs font-medium text-sage-400 mb-1 block">Label (for your reference)</label>
               <input type="text" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="e.g., Family reunion 2026"
                 className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
+            </div>
+            <div>
+              <label htmlFor="code-expiry" className="text-xs font-medium text-sage-400 mb-1 block">Stops working after</label>
+              <select id="code-expiry" value={newDays} onChange={(e) => setNewDays(e.target.value)}
+                className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none">
+                <option value="7">1 week</option>
+                <option value="30">1 month</option>
+                <option value="365">1 year</option>
+                <option value="">Never</option>
+              </select>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -645,8 +667,8 @@ function CodesTab() {
               <label className="text-xs font-medium text-sage-400 mb-1 block">Role assigned</label>
               <select value={newRole} onChange={(e) => setNewRole(e.target.value)}
                 className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none">
-                <option value="editor">Editor</option>
-                <option value="viewer">Viewer</option>
+                <option value="viewer">Viewer (look, comment)</option>
+                <option value="editor">Editor (add and change)</option>
               </select>
             </div>
             <div>
@@ -657,7 +679,7 @@ function CodesTab() {
           </div>
           <div className="flex justify-end gap-2">
             <button onClick={() => setShowForm(false)} className="px-3 py-1.5 text-sm text-sage-400">Cancel</button>
-            <button onClick={() => createMutation.mutate()} disabled={!newCode.trim() || createMutation.isPending}
+            <button onClick={() => createMutation.mutate()} disabled={createMutation.isPending}
               className="flex items-center gap-1 px-4 py-1.5 bg-primary-dark text-white text-sm font-medium rounded-lg hover:bg-primary hover:text-earth-900 transition-colors disabled:opacity-50">
               {createMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
               Create
@@ -692,6 +714,7 @@ function CodesTab() {
               {c.label && <p className="text-xs text-sage-400 mt-1">{c.label}</p>}
               <p className="text-[10px] text-sage-300 mt-0.5">
                 {c.use_count} uses{c.max_uses ? ` / ${c.max_uses} max` : ""}
+                {c.expires_at && ` · ${new Date(c.expires_at) < new Date() ? "expired" : "until"} ${new Date(c.expires_at).toLocaleDateString()}`}
               </p>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">

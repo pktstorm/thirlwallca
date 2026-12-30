@@ -326,3 +326,12 @@
   background: transparent;
   border: none;
 }
+
+/* Behind the sign-in pages: our own, so visiting them tells no other site */
+.auth-background {
+  background-color: #112116;
+  background-image:
+    radial-gradient(ellipse at 20% 10%, rgb(48 232 110 / 0.18), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgb(26 92 48 / 0.7), transparent 60%),
+    linear-gradient(160deg, #1a2e20, #112116 60%, #0b160e);
+}

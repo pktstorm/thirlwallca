@@ -64,9 +64,15 @@ docker/            Docker Compose for local PostgreSQL
 - API endpoints prefixed with `/api/v1/`
 - Auth via Cognito JWT in Authorization header; DB role is source of truth (not Cognito claim)
 - Signup flow: request-access → admin approval OR signup code → onboard (set password)
+- Signup codes are made by the server, never typed in, and can only create viewers or editors
+- Viewers can link themselves to one person; an admin can undo it in Admin > Users
 - Setup links: every create/reset password email goes through `services/setup_link_service.py`; always show the admin whether the email was really sent
 - Access control: every router in `app/main.py` is mounted with a policy from `auth/rbac.py`; only health, auth and signup are public. `tests/test_access_control.py` fails if a route is left open. Take authorship from `current_user`, never from the request body
-- Audit logging via `log_audit()` for all mutations
+- Audit logging is automatic: `services/change_log.py` records every created, changed or deleted row. Call `log_audit()` only for things it can't see, or for people, users and signup codes, which it leaves to their handlers
+- Always `Depends(get_db, scope="function")`, so the save is committed before the answer is sent (a test checks this)
+- Errors people should read use 400, 409, 410 or 422. CloudFront replaces every 403 and 404 with the app's own page
+- Files: `services/storage.py` decides what may be uploaded and what it is called. Never trust a key, type or bucket from the browser, and delete files as a background task after the row is gone
+- Calls to AWS are blocking: wrap them in `asyncio.to_thread`
 - Error capture middleware stores 500s in error_logs table
 - Use `values_callable=lambda e: [m.value for m in e]` on Enum columns for PostgreSQL compatibility
 

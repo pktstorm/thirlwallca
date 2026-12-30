@@ -1,34 +1,31 @@
 import uuid
 from datetime import date, datetime
+
 from pydantic import BaseModel
+
+from app.domain.enums import MediaType
 
 
 class MediaCreate(BaseModel):
     title: str | None = None
     description: str | None = None
-    media_type: str
+    media_type: MediaType
     s3_key: str
-    s3_bucket: str
-    thumbnail_s3_key: str | None = None
     file_size_bytes: int | None = None
-    mime_type: str | None = None
     width: int | None = None
     height: int | None = None
     duration_seconds: int | None = None
     date_taken: date | None = None
     date_taken_approx: bool = False
     location_id: uuid.UUID | None = None
-    status: str = "ready"
 
 
 class MediaUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
-    thumbnail_s3_key: str | None = None
     date_taken: date | None = None
     date_taken_approx: bool | None = None
     location_id: uuid.UUID | None = None
-    status: str | None = None
 
 
 class MediaResponse(BaseModel):
