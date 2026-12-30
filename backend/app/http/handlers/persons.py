@@ -1,5 +1,4 @@
 import uuid
-import boto3
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,11 +16,12 @@ from app.http.schemas.person import (
     ProfilePhotoUploadResponse,
     ProfilePhotoConfirmRequest,
 )
-from app.auth.rbac import require_role
+from app.auth.rbac import EDITORS, require_role
 from app.domain.enums import UserRole
 from app.services.location_service import find_or_create_location, format_place_text
 from app.services.audit_service import log_audit
 from app.http.schemas.orbit import OrbitResponse
+from app.services import storage
 from app.services.orbit_service import build_orbit
 
 router = APIRouter()
@@ -38,7 +38,7 @@ def _location_summary(loc: Location) -> LocationSummary:
     )
 
 
-async def _build_person_response(person: Person, db: AsyncSession) -> dict:
+async def _build_person_response(person: Person, db: AsyncSession, viewer: User) -> dict:
     """Build enriched person response dict with nested location objects."""
     data = {
         "id": person.id,
@@ -68,23 +68,18 @@ async def _build_person_response(person: Person, db: AsyncSession) -> dict:
         "education": person.education,
         "military_service": person.military_service,
         "burial_location": person.burial_location,
-        "notes": person.notes,
+        # Research notes are for the people doing the research
+        "notes": person.notes if viewer.role in EDITORS else None,
         "birth_notes": person.birth_notes,
         "created_at": person.created_at,
         "updated_at": person.updated_at,
     }
 
-    if person.birth_location_id:
-        result = await db.execute(select(Location).where(Location.id == person.birth_location_id))
-        loc = result.scalar_one_or_none()
-        if loc:
-            data["birth_location"] = _location_summary(loc)
-
-    if person.death_location_id:
-        result = await db.execute(select(Location).where(Location.id == person.death_location_id))
-        loc = result.scalar_one_or_none()
-        if loc:
-            data["death_location"] = _location_summary(loc)
+    # get() is free for places that list_persons has already loaded
+    for event in ("birth", "death"):
+        location_id = getattr(person, f"{event}_location_id")
+        if location_id and (loc := await db.get(Location, location_id)):
+            data[f"{event}_location"] = _location_summary(loc)
 
     return data
 
@@ -122,13 +117,17 @@ async def _resolve_places(data, person: Person, db: AsyncSession):
 async def list_persons(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=1000),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(
         select(Person).order_by(Person.last_name, Person.first_name).offset(skip).limit(limit)
     )
     persons = result.scalars().all()
-    return [await _build_person_response(p, db) for p in persons]
+    place_ids = {i for p in persons for i in (p.birth_location_id, p.death_location_id) if i}
+    # Kept in a variable so the session doesn't forget them while the list is built
+    _places = (await db.execute(select(Location).where(Location.id.in_(place_ids)))).scalars().all()
+    return [await _build_person_response(p, db, current_user) for p in persons]
 
 @router.post("", response_model=PersonResponse, status_code=status.HTTP_201_CREATED)
 async def create_person(
@@ -148,18 +147,19 @@ async def create_person(
     await log_audit(db, user=current_user, action="create", entity_type="person",
                     entity_id=person.id, entity_label=f"{person.preferred_name or person.first_name} {person.last_name}")
 
-    return await _build_person_response(person, db)
+    return await _build_person_response(person, db, current_user)
 
 @router.get("/{person_id}", response_model=PersonResponse)
 async def get_person(
     person_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Person).where(Person.id == person_id))
     person = result.scalar_one_or_none()
     if not person:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person not found")
-    return await _build_person_response(person, db)
+    return await _build_person_response(person, db, current_user)
 
 @router.put("/{person_id}", response_model=PersonResponse)
 async def update_person(
@@ -173,6 +173,9 @@ async def update_person(
     if not person:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person not found")
 
+    if current_user.role not in EDITORS:
+        # They are not shown these, so an empty box does not mean to clear them
+        data.model_fields_set.discard("notes")
     await _resolve_places(data, person, db)
     await db.flush()
     await db.refresh(person)
@@ -180,7 +183,7 @@ async def update_person(
     await log_audit(db, user=current_user, action="update", entity_type="person",
                     entity_id=person.id, entity_label=f"{person.preferred_name or person.first_name} {person.last_name}")
 
-    return await _build_person_response(person, db)
+    return await _build_person_response(person, db, current_user)
 
 @router.delete("/{person_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_person(
@@ -335,20 +338,7 @@ async def profile_photo_upload_url(
     if not person:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person not found")
 
-    ext = data.filename.rsplit(".", 1)[-1].lower() if "." in data.filename else "jpg"
-    s3_key = f"profiles/{person_id}/{uuid.uuid4()}.{ext}"
-
-    s3_client = boto3.client("s3", region_name=settings.s3_region)
-    upload_url = s3_client.generate_presigned_url(
-        "put_object",
-        Params={
-            "Bucket": settings.s3_media_bucket,
-            "Key": s3_key,
-            "ContentType": data.content_type,
-        },
-        ExpiresIn=3600,
-    )
-
+    upload_url, s3_key = await storage.upload_target(f"profiles/{person_id}", data.content_type, storage.IMAGES)
     cdn_url = f"/media/{s3_key}"
     return ProfilePhotoUploadResponse(upload_url=upload_url, s3_key=s3_key, cdn_url=cdn_url)
 
@@ -369,14 +359,14 @@ async def profile_photo_confirm(
     if not person:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person not found")
 
-    # Create media record
+    storage.check_uploaded_key(data.s3_key, f"profiles/{person_id}")
     media = Media(
         title="Profile photo",
         media_type=MediaType.PHOTO,
         s3_key=data.s3_key,
-        s3_bucket=data.s3_bucket,
+        s3_bucket=settings.s3_media_bucket,
         file_size_bytes=data.file_size_bytes,
-        mime_type=data.mime_type,
+        mime_type=storage.type_of(data.s3_key),
         status=MediaStatus.READY,
         uploaded_by=current_user.id,
     )
@@ -395,7 +385,7 @@ async def profile_photo_confirm(
     await db.flush()
     await db.refresh(person)
 
-    return await _build_person_response(person, db)
+    return await _build_person_response(person, db, current_user)
 
 
 @router.get("/{person_id}/orbit", response_model=OrbitResponse)

@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as MagicLinkRouteImport } from './routes/magic-link'
 import { Route as OnboardRouteImport } from './routes/onboard'
 import { Route as RequestAccessRouteImport } from './routes/request-access'
 import { Route as SetupLinkRouteImport } from './routes/setup-link'
@@ -61,11 +60,6 @@ const ChangePasswordRoute = ChangePasswordRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MagicLinkRoute = MagicLinkRouteImport.update({
-  id: '/magic-link',
-  path: '/magic-link',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardRoute = OnboardRouteImport.update({
@@ -229,7 +223,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRoute
-  '/magic-link': typeof MagicLinkRoute
   '/onboard': typeof OnboardRoute
   '/request-access': typeof RequestAccessRoute
   '/setup-link': typeof SetupLinkRoute
@@ -264,7 +257,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRoute
-  '/magic-link': typeof MagicLinkRoute
   '/onboard': typeof OnboardRoute
   '/request-access': typeof RequestAccessRoute
   '/setup-link': typeof SetupLinkRoute
@@ -301,7 +293,6 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRoute
-  '/magic-link': typeof MagicLinkRoute
   '/onboard': typeof OnboardRoute
   '/request-access': typeof RequestAccessRoute
   '/setup-link': typeof SetupLinkRoute
@@ -338,7 +329,6 @@ export interface FileRouteTypes {
     | '/'
     | '/change-password'
     | '/login'
-    | '/magic-link'
     | '/onboard'
     | '/request-access'
     | '/setup-link'
@@ -373,7 +363,6 @@ export interface FileRouteTypes {
     | '/'
     | '/change-password'
     | '/login'
-    | '/magic-link'
     | '/onboard'
     | '/request-access'
     | '/setup-link'
@@ -409,7 +398,6 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/change-password'
     | '/login'
-    | '/magic-link'
     | '/onboard'
     | '/request-access'
     | '/setup-link'
@@ -446,7 +434,6 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   ChangePasswordRoute: typeof ChangePasswordRoute
   LoginRoute: typeof LoginRoute
-  MagicLinkRoute: typeof MagicLinkRoute
   OnboardRoute: typeof OnboardRoute
   RequestAccessRoute: typeof RequestAccessRoute
   SetupLinkRoute: typeof SetupLinkRoute
@@ -480,13 +467,6 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/magic-link': {
-      id: '/magic-link'
-      path: '/magic-link'
-      fullPath: '/magic-link'
-      preLoaderRoute: typeof MagicLinkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboard': {
@@ -773,7 +753,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   ChangePasswordRoute: ChangePasswordRoute,
   LoginRoute: LoginRoute,
-  MagicLinkRoute: MagicLinkRoute,
   OnboardRoute: OnboardRoute,
   RequestAccessRoute: RequestAccessRoute,
   SetupLinkRoute: SetupLinkRoute,

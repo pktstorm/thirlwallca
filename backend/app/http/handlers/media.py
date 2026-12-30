@@ -1,12 +1,12 @@
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-import boto3
 from app.config import settings
 from app.auth.cognito import get_current_user
 from app.deps import get_db
-from app.domain.models import Media, MediaPerson, User
+from app.domain.enums import MediaType
+from app.domain.models import Media, MediaPerson, Person, User
 from app.http.schemas.media import (
     MediaCreate,
     MediaUpdate,
@@ -15,13 +15,14 @@ from app.http.schemas.media import (
     UploadUrlResponse,
     MediaTagRequest,
 )
+from app.services import storage
 
 router = APIRouter()
 
 
 @router.get("", response_model=list[MediaResponse])
 async def list_media(
-    media_type: str | None = Query(None),
+    media_type: MediaType | None = Query(None),
     person_id: uuid.UUID | None = Query(None),
     needs_date: bool | None = Query(None, description="Filter for undated items"),
     needs_tags: bool | None = Query(None, description="Filter for untagged items"),
@@ -60,7 +61,13 @@ async def create_media(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
-    media = Media(**data.model_dump(), uploaded_by=current_user.id)
+    storage.check_uploaded_key(data.s3_key)
+    media = Media(
+        **data.model_dump(),
+        s3_bucket=settings.s3_media_bucket,
+        mime_type=storage.type_of(data.s3_key),
+        uploaded_by=current_user.id,
+    )
     db.add(media)
     await db.flush()
     await db.refresh(media)
@@ -100,13 +107,20 @@ async def update_media(
 @router.delete("/{media_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_media(
     media_id: uuid.UUID,
+    background: BackgroundTasks,
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Media).where(Media.id == media_id))
     media = result.scalar_one_or_none()
     if not media:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media not found")
+    keys = (media.s3_key, media.thumbnail_s3_key)
+    await db.execute(
+        update(Person).where(Person.profile_photo_url == f"/media/{media.s3_key}").values(profile_photo_url=None)
+    )
     await db.delete(media)
+    await db.flush()
+    background.add_task(storage.delete_files, await storage.unused_keys(db, *keys))
 
 
 @router.get("/{media_id}/tags")
@@ -115,7 +129,6 @@ async def list_media_tags(
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """List all persons tagged in a media item."""
-    from app.domain.models import Person
     result = await db.execute(
         select(MediaPerson.person_id, Person.first_name, Person.last_name)
         .join(Person, MediaPerson.person_id == Person.id)
@@ -180,77 +193,31 @@ async def generate_upload_url(
     data: UploadUrlRequest,
 ):
     """Generate a presigned S3 upload URL for media uploads."""
-    s3_key = f"media/{uuid.uuid4()}/{data.filename}"
-    s3_client = boto3.client("s3", region_name=settings.s3_region)
-    upload_url = s3_client.generate_presigned_url(
-        "put_object",
-        Params={
-            "Bucket": settings.s3_media_bucket,
-            "Key": s3_key,
-            "ContentType": data.content_type,
-        },
-        ExpiresIn=3600,
-    )
+    upload_url, s3_key = await storage.upload_target("media", data.content_type)
     return UploadUrlResponse(upload_url=upload_url, s3_key=s3_key)
 
 
 @router.post("/{media_id}/rotate")
 async def rotate_media(
     media_id: uuid.UUID,
-    degrees: int = Query(90, description="Rotation degrees: 90, 180, or 270"),
+    background: BackgroundTasks,
+    degrees: int = Query(90, ge=90, le=270, multiple_of=90, description="Clockwise"),
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
-    """Permanently rotate an image in S3 by the given degrees clockwise."""
-    import io
-    from PIL import Image
-
-    if degrees not in (90, 180, 270):
-        raise HTTPException(status_code=400, detail="Degrees must be 90, 180, or 270")
-
-    result = await db.execute(select(Media).where(Media.id == media_id))
-    media = result.scalar_one_or_none()
+    """Permanently rotate a photo, everywhere it is shown."""
+    media = (await db.execute(select(Media).where(Media.id == media_id).with_for_update())).scalar_one_or_none()
     if not media:
-        raise HTTPException(status_code=404, detail="Media not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media not found")
 
-    s3_client = boto3.client("s3", region_name=settings.s3_region)
-
-    # Download image from S3
-    try:
-        response = s3_client.get_object(Bucket=settings.s3_media_bucket, Key=media.s3_key)
-        image_data = response["Body"].read()
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to download image: {exc}") from exc
-
-    # Rotate with Pillow (negative because PIL rotates counter-clockwise)
-    try:
-        img = Image.open(io.BytesIO(image_data))
-        rotated = img.rotate(-degrees, expand=True)
-
-        # Save to buffer
-        buffer = io.BytesIO()
-        fmt = "JPEG" if media.mime_type == "image/jpeg" else "PNG"
-        rotated.save(buffer, format=fmt, quality=90)
-        buffer.seek(0)
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to rotate image: {exc}") from exc
-
-    # Upload rotated image back to S3 (overwrite)
-    try:
-        content_type = media.mime_type or "image/jpeg"
-        s3_client.put_object(
-            Bucket=settings.s3_media_bucket,
-            Key=media.s3_key,
-            Body=buffer.getvalue(),
-            ContentType=content_type,
-        )
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to upload rotated image: {exc}") from exc
-
-    # Update dimensions and force updated_at change for cache busting
-    from datetime import datetime, timezone
-    if media.width and media.height and degrees in (90, 270):
-        media.width, media.height = media.height, media.width
-    media.updated_at = datetime.now(timezone.utc)
+    old_key, old_thumbnail = media.s3_key, media.thumbnail_s3_key
+    media.s3_key, (media.width, media.height) = await storage.rotate_image(old_key, degrees)
+    # A thumbnail would still be the old way up; the photo itself is used without one
+    media.thumbnail_s3_key = None
+    await db.execute(
+        update(Person)
+        .where(Person.profile_photo_url == f"/media/{old_key}")
+        .values(profile_photo_url=f"/media/{media.s3_key}")
+    )
     await db.flush()
-
-    return {"detail": f"Image rotated {degrees}° clockwise", "width": media.width, "height": media.height}
+    background.add_task(storage.delete_files, await storage.unused_keys(db, old_key, old_thumbnail))
+    return {"s3_key": media.s3_key, "width": media.width, "height": media.height}

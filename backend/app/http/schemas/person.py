@@ -161,9 +161,7 @@ class ProfilePhotoUploadResponse(BaseModel):
 
 class ProfilePhotoConfirmRequest(BaseModel):
     s3_key: str
-    s3_bucket: str
     file_size_bytes: int | None = None
-    mime_type: str | None = None
 
 
 class PersonAlternateNameCreate(BaseModel):

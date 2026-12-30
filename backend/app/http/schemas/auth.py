@@ -6,24 +6,6 @@ from pydantic import BaseModel
 from app.domain.enums import UserRole
 
 
-class LoginRequest(BaseModel):
-    email: str
-    password: str
-
-
-class MagicLinkRequest(BaseModel):
-    email: str
-
-
-class MagicLinkVerifyRequest(BaseModel):
-    email: str
-    code: str
-
-
-class RefreshRequest(BaseModel):
-    refresh_token: str
-
-
 class LinkPersonRequest(BaseModel):
     person_id: uuid.UUID
 

@@ -38,3 +38,18 @@ api.interceptors.response.use(
     return Promise.reject(error)
   }
 )
+
+/** What to tell someone when a request fails: the API's own explanation if it gave one. */
+export function getErrorMessage(error: unknown, fallback = "Something went wrong. Please try again."): string {
+  if (axios.isAxiosError(error)) {
+    if (!error.response) return "Couldn't reach the server. Check your connection and try again."
+    const detail: unknown = error.response.data?.detail
+    if (typeof detail === "string") return detail
+    if (Array.isArray(detail) && typeof detail[0]?.msg === "string") {
+      const field = String(detail[0].loc?.at(-1) ?? "").replaceAll("_", " ")
+      return `${field ? `${field[0]!.toUpperCase()}${field.slice(1)}: ` : ""}${detail[0].msg}`
+    }
+    return fallback
+  }
+  return error instanceof Error && error.message ? error.message : fallback
+}

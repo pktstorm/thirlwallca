@@ -17,8 +17,7 @@ pytestmark = pytest.mark.anyio
 
 PUBLIC = {
     "GET /health",
-    "POST /auth/login", "POST /auth/magic-link", "POST /auth/magic-link/verify", "POST /auth/refresh",
-    "POST /auth/check-signup-code", "POST /auth/request-access", "POST /auth/setup-link",
+    "POST /auth/request-access", "POST /auth/setup-link",
     "GET /auth/onboard/validate", "GET /auth/onboard/people", "POST /auth/onboard/complete",
 }
 

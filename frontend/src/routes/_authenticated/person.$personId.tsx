@@ -556,7 +556,6 @@ function PersonProfilePage() {
       // 4. Confirm upload
       await api.post(`/persons/${personId}/profile-photo/confirm`, {
         s3_key: uploadData.s3_key,
-        s3_bucket: "thirlwall-media",
         file_size_bytes: resizedBlob.size,
         mime_type: "image/jpeg",
       })
@@ -839,6 +838,8 @@ function PersonProfilePage() {
                 <div className="relative">
                   <button
                     onClick={() => setShowUnlinkConfirm(!showUnlinkConfirm)}
+                  disabled={user.role === "viewer"}
+                  title={user.role === "viewer" ? "If this is wrong, ask an admin to undo it" : undefined}
                     className="flex items-center gap-2 bg-sage-800 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg hover:bg-sage-700 transition-colors"
                   >
                     <UserCheck className="h-4 w-4" />

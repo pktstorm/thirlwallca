@@ -1,20 +1,20 @@
 import uuid
 from datetime import date, datetime
+from typing import Annotated
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
 from app.domain.enums import SignupStatus
 
 
-class CheckSignupCodeBody(BaseModel):
-    code: str
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
 
 
 class RequestAccessBody(BaseModel):
-    email: EmailStr
-    first_name: str
-    last_name: str
-    signup_code: str | None = None
+    email: EmailStr = Field(max_length=255)
+    first_name: Name
+    last_name: Name
+    signup_code: str | None = Field(None, max_length=64)
 
 
 class SignupRequestResponse(BaseModel):
@@ -62,7 +62,7 @@ class OnboardValidateResponse(BaseModel):
 
 class OnboardCompleteBody(BaseModel):
     token: str
-    password: str
+    password: str = Field(max_length=256)
     linked_person_id: uuid.UUID | None = None
 
 

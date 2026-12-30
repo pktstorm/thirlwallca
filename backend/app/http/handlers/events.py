@@ -1,6 +1,8 @@
 """CRUD for family events with RSVPs, photos, and comments."""
 
 import uuid
+from collections import Counter, defaultdict
+from collections.abc import Sequence
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -61,77 +63,57 @@ class PhotoBody(BaseModel):
 
 # --- Helpers ---
 
-async def _build_event_response(event: FamilyEvent, db: AsyncSession, user_id: uuid.UUID | None = None) -> dict:
-    # Organizer name
-    org = await db.execute(select(User.display_name).where(User.id == event.organizer_id))
-    organizer_name = org.scalar() or "Unknown"
+async def _build_event_responses(
+    events: Sequence[FamilyEvent], db: AsyncSession, user_id: uuid.UUID | None = None
+) -> list[dict]:
+    ids = [e.id for e in events]
 
-    # RSVP counts
-    rsvps = await db.execute(
-        select(FamilyEventRsvp.status, func.count(FamilyEventRsvp.id))
-        .where(FamilyEventRsvp.event_id == event.id)
-        .group_by(FamilyEventRsvp.status)
-    )
-    rsvp_counts = {row[0]: row[1] for row in rsvps.all()}
+    async def counts(model) -> dict[uuid.UUID, int]:
+        rows = await db.execute(select(model.event_id, func.count()).where(model.event_id.in_(ids)).group_by(model.event_id))
+        return dict(rows.tuples().all())
 
-    # RSVP list
-    rsvp_list_result = await db.execute(
+    names = await db.execute(select(User.id, User.display_name).where(User.id.in_({e.organizer_id for e in events})))
+    organizers = dict(names.tuples().all())
+    photos, comments = await counts(FamilyEventPhoto), await counts(FamilyEventComment)
+
+    rsvps: dict[uuid.UUID, list[dict]] = defaultdict(list)
+    replies = await db.execute(
         select(FamilyEventRsvp, User.display_name)
         .join(User, FamilyEventRsvp.user_id == User.id)
-        .where(FamilyEventRsvp.event_id == event.id)
+        .where(FamilyEventRsvp.event_id.in_(ids))
     )
-    rsvp_list = [
-        {"user_id": str(r.user_id), "user_name": name, "status": r.status, "note": r.note}
-        for r, name in rsvp_list_result.all()
+    for r, name in replies:
+        rsvps[r.event_id].append({"user_id": str(r.user_id), "user_name": name, "status": r.status, "note": r.note})
+
+    return [
+        {
+            "id": str(event.id),
+            "title": event.title,
+            "description": event.description,
+            "event_date": str(event.event_date) if event.event_date else None,
+            "end_date": str(event.end_date) if event.end_date else None,
+            "location_text": event.location_text,
+            "cover_image_url": event.cover_image_url,
+            "category": event.category,
+            "is_recurring": event.is_recurring,
+            "recurrence_note": event.recurrence_note,
+            "organizer_name": organizers.get(event.organizer_id, "Unknown"),
+            "published": event.published,
+            "is_past": bool(event.event_date and event.event_date < date.today()),
+            "rsvp_counts": Counter(r["status"] for r in rsvps[event.id]),
+            "rsvp_list": rsvps[event.id],
+            "my_rsvp": next((r for r in rsvps[event.id] if r["user_id"] == str(user_id)), None),
+            "photo_count": photos.get(event.id, 0),
+            "comment_count": comments.get(event.id, 0),
+            "created_at": str(event.created_at),
+            "updated_at": str(event.updated_at),
+        }
+        for event in events
     ]
 
-    # Current user's RSVP
-    my_rsvp = None
-    if user_id:
-        my = await db.execute(
-            select(FamilyEventRsvp).where(
-                FamilyEventRsvp.event_id == event.id,
-                FamilyEventRsvp.user_id == user_id,
-            )
-        )
-        r = my.scalar_one_or_none()
-        if r:
-            my_rsvp = {"status": r.status, "note": r.note}
 
-    # Photo count
-    photo_count = await db.execute(
-        select(func.count(FamilyEventPhoto.id)).where(FamilyEventPhoto.event_id == event.id)
-    )
-
-    # Comment count
-    comment_count = await db.execute(
-        select(func.count(FamilyEventComment.id)).where(FamilyEventComment.event_id == event.id)
-    )
-
-    is_past = event.event_date and event.event_date < date.today()
-
-    return {
-        "id": str(event.id),
-        "title": event.title,
-        "description": event.description,
-        "event_date": str(event.event_date) if event.event_date else None,
-        "end_date": str(event.end_date) if event.end_date else None,
-        "location_text": event.location_text,
-        "cover_image_url": event.cover_image_url,
-        "category": event.category,
-        "is_recurring": event.is_recurring,
-        "recurrence_note": event.recurrence_note,
-        "organizer_name": organizer_name,
-        "published": event.published,
-        "is_past": is_past,
-        "rsvp_counts": rsvp_counts,
-        "rsvp_list": rsvp_list,
-        "my_rsvp": my_rsvp,
-        "photo_count": photo_count.scalar() or 0,
-        "comment_count": comment_count.scalar() or 0,
-        "created_at": str(event.created_at),
-        "updated_at": str(event.updated_at),
-    }
+async def _build_event_response(event: FamilyEvent, db: AsyncSession, user_id: uuid.UUID | None = None) -> dict:
+    return (await _build_event_responses([event], db, user_id))[0]
 
 
 # --- Endpoints ---
@@ -156,11 +138,7 @@ async def list_events(
     result = await db.execute(stmt)
     events = result.scalars().all()
 
-    items = []
-    for e in events:
-        data = await _build_event_response(e, db, current_user.id)
-        items.append(data)
-    return items
+    return await _build_event_responses(events, db, current_user.id)
 
 
 @router.get("/upcoming")

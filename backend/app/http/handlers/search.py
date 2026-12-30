@@ -93,4 +93,7 @@ async def search_persons(
 
     stmt = stmt.order_by(Person.last_name, Person.first_name).offset(skip).limit(limit)
     result = await db.execute(stmt)
-    return result.scalars().all()
+    # Research notes aren't for everyone, and no list shows them
+    return [
+        PersonResponse.model_validate(p).model_copy(update={"notes": None}) for p in result.scalars().all()
+    ]

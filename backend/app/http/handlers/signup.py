@@ -4,23 +4,23 @@ Handles access requests (unauthenticated) and magic-link onboarding
 (set password + link to person).
 """
 
+import asyncio
 import logging
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import boto3
 from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.deps import get_db
-from app.domain.models import OnboardToken, SignupCode, SignupRequest, User
+from app.domain.models import OnboardToken, Person, SignupCode, SignupRequest, User
 from app.domain.enums import SignupStatus, UserRole
 from app.http.handlers.search import search_persons
 from app.http.schemas.signup import (
-    CheckSignupCodeBody,
     OnboardCompleteBody,
     OnboardPerson,
     OnboardValidateResponse,
@@ -28,6 +28,7 @@ from app.http.schemas.signup import (
     RequestSetupLinkBody,
 )
 from app.http.schemas.auth import TokenResponse
+from app.services.attempts import signup_code_attempts
 from app.services.setup_link_service import (
     find_signup_request,
     find_user,
@@ -41,29 +42,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.post("/check-signup-code")
-async def check_signup_code(
-    body: CheckSignupCodeBody,
-    db: AsyncSession = Depends(get_db, scope="function"),
-):
-    """Check if a string is a valid, active signup code. Does not consume it."""
-    result = await db.execute(
-        select(SignupCode).where(SignupCode.code == body.code)
-    )
-    code_obj = result.scalar_one_or_none()
-
-    if not code_obj:
-        return {"valid": False}
-    if not code_obj.is_active:
-        return {"valid": False}
-    if code_obj.expires_at and code_obj.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
-        return {"valid": False}
-    if code_obj.max_uses and code_obj.use_count >= code_obj.max_uses:
-        return {"valid": False}
-
-    return {"valid": True}
-
-
 @router.post("/request-access", status_code=201)
 async def request_access(
     body: RequestAccessBody,
@@ -73,127 +51,102 @@ async def request_access(
     # Phones capitalise the first letter; Cognito usernames may be case-sensitive.
     email = body.email.strip().lower()
 
-    if await find_user(db, email):
-        return {"detail": "An account with this email already exists. Please sign in."}
+    user = await find_user(db, email)
+    req = await find_signup_request(db, email)
 
-    # --- Signup code fast-path: bypass approval entirely ---
-    if body.signup_code:
-        result = await db.execute(
-            select(SignupCode).where(SignupCode.code == body.signup_code)
+    # A code skips the approval, but only for a new address: anyone can type
+    # someone else's, and their link must only ever go to their inbox.
+    if body.signup_code and not user and not (req and req.status == SignupStatus.APPROVED):
+        return await _join_with_code(body, email, req, db)
+
+    # The same answer in every case, so this can't be used to find out who has
+    # an account. The real answer goes to the address itself.
+    if user or (req and req.status == SignupStatus.APPROVED):
+        if not await recently_issued(db, email):
+            if user:
+                if user.is_active:
+                    await issue_reset_link(db, user)
+            else:
+                await issue_setup_link(db, req)
+    elif req and req.status == SignupStatus.REJECTED:
+        req.status = SignupStatus.PENDING
+        req.first_name, req.last_name = body.first_name, body.last_name
+        req.reviewed_by = req.reviewed_at = req.reject_reason = None
+    elif not req:
+        db.add(SignupRequest(email=email, first_name=body.first_name, last_name=body.last_name))
+    return {"detail": ANSWER}
+
+
+ANSWER = (
+    "If you're new here, someone in the family will look at your request and you'll get an email. "
+    "If you've already been approved, a link to choose your password is on its way: check your inbox and spam folder."
+)
+
+
+async def _join_with_code(body: RequestAccessBody, email: str, req: SignupRequest | None, db: AsyncSession) -> dict:
+    """Approve someone straight away because they have a signup code."""
+    signup_code_attempts.check()
+    now = datetime.now(timezone.utc)
+    # Checked and counted in one step, so two people can't share the last use
+    used = await db.execute(
+        update(SignupCode)
+        .where(
+            func.upper(SignupCode.code) == body.signup_code.strip().upper(),
+            SignupCode.is_active.is_(True),
+            or_(SignupCode.expires_at.is_(None), SignupCode.expires_at > now),
+            or_(SignupCode.max_uses.is_(None), SignupCode.use_count < SignupCode.max_uses),
         )
-        code_obj = result.scalar_one_or_none()
-
-        if not code_obj:
-            raise HTTPException(status_code=400, detail="Invalid signup code.")
-        if not code_obj.is_active:
-            raise HTTPException(status_code=400, detail="This signup code is no longer active.")
-        if code_obj.expires_at and code_obj.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
-            raise HTTPException(status_code=400, detail="This signup code has expired.")
-        if code_obj.max_uses and code_obj.use_count >= code_obj.max_uses:
-            raise HTTPException(status_code=400, detail="This signup code has reached its maximum uses.")
-
-        # Create Cognito user
-        if settings.cognito_user_pool_id:
-            client = boto3.client("cognito-idp", region_name=settings.cognito_region)
-            try:
-                temp_password = secrets.token_urlsafe(16) + "!A1"
-                client.admin_create_user(
-                    UserPoolId=settings.cognito_user_pool_id,
-                    Username=email,
-                    UserAttributes=[
-                        {"Name": "email", "Value": email},
-                        {"Name": "email_verified", "Value": "true"},
-                        {"Name": "name", "Value": f"{body.first_name} {body.last_name}"},
-                        {"Name": "custom:role", "Value": code_obj.role},
-                    ],
-                    TemporaryPassword=temp_password,
-                    MessageAction="SUPPRESS",
-                )
-            except ClientError as exc:
-                if exc.response["Error"]["Code"] != "UsernameExistsException":
-                    logger.error("Failed to create Cognito user: %s", exc)
-                    raise HTTPException(status_code=500, detail="Failed to create account.") from exc
-
-        # Find or create signup request as already approved
-        req = await find_signup_request(db, email)
-        if req:
-            req.status = SignupStatus.APPROVED
-            req.first_name = body.first_name
-            req.last_name = body.last_name
-            req.reviewed_at = datetime.now(timezone.utc)
-        else:
-            req = SignupRequest(
-                email=email,
-                first_name=body.first_name,
-                last_name=body.last_name,
-                status=SignupStatus.APPROVED,
-                reviewed_at=datetime.now(timezone.utc),
-            )
-            db.add(req)
-        await db.flush()
-
-        # Generate onboard token
-        token = secrets.token_urlsafe(48)
-        onboard = OnboardToken(
-            signup_request_id=req.id,
-            email=email,
-            token=token,
-            expires_at=datetime.now(timezone.utc) + timedelta(days=7),
-        )
-        db.add(onboard)
-
-        # Increment use count
-        code_obj.use_count += 1
-        await db.flush()
-
-        return {
-            "detail": "Code accepted! Set up your password to complete registration.",
-            "auto_approved": True,
-            "onboard_token": token,
-        }
-
-    # --- Normal flow: submit for admin approval ---
-
-    # Check for existing request
-    existing = await find_signup_request(db, email)
-
-    if existing:
-        if existing.status == SignupStatus.PENDING:
-            return {"detail": "Your request is already pending review."}
-        if existing.status == SignupStatus.APPROVED:
-            # Never hand the link back here: anyone can type someone else's
-            # address into this form. It only goes to the inbox itself.
-            if await recently_issued(db, email):
-                return {
-                    "detail": "You're approved! A setup link was created for you a moment ago. Check your inbox and "
-                    "spam folder, and if nothing arrives, ask the family member who runs the site for the link."
-                }
-            link = await issue_setup_link(db, existing)
-            if link.email and link.email.sent:
-                return {"detail": "You're approved! We've emailed you a link to create your password."}
-            return {
-                "detail": "You're approved, but we couldn't email your setup link. "
-                "Please ask the family member who runs the site to send it to you."
-            }
-        if existing.status == SignupStatus.REJECTED:
-            existing.status = SignupStatus.PENDING
-            existing.first_name = body.first_name
-            existing.last_name = body.last_name
-            existing.reviewed_by = None
-            existing.reviewed_at = None
-            existing.reject_reason = None
-            await db.flush()
-            return {"detail": "Your request has been resubmitted for review."}
-
-    req = SignupRequest(
-        email=email,
-        first_name=body.first_name,
-        last_name=body.last_name,
+        .values(use_count=SignupCode.use_count + 1)
+        .returning(SignupCode.role)
+        .execution_options(synchronize_session=False)
     )
-    db.add(req)
+    role = used.scalars().first()
+    if role is None:
+        signup_code_attempts.failed()
+        raise HTTPException(
+            status_code=400,
+            detail="That code doesn't work. Check it, or leave it empty and someone will approve you.",
+        )
+
+    if settings.cognito_user_pool_id:
+        client = boto3.client("cognito-idp", region_name=settings.cognito_region)
+        try:
+            await asyncio.to_thread(
+                client.admin_create_user,
+                UserPoolId=settings.cognito_user_pool_id,
+                Username=email,
+                UserAttributes=[
+                    {"Name": "email", "Value": email},
+                    {"Name": "email_verified", "Value": "true"},
+                    {"Name": "name", "Value": f"{body.first_name} {body.last_name}"},
+                    {"Name": "custom:role", "Value": role if role in ("viewer", "editor") else "viewer"},
+                ],
+                TemporaryPassword=secrets.token_urlsafe(16) + "!A1",
+                MessageAction="SUPPRESS",
+            )
+        except ClientError as exc:
+            logger.error("Failed to create Cognito user: %s", exc)
+            if exc.response["Error"]["Code"] == "UsernameExistsException":
+                # Never hand out a link to a sign-in that already exists
+                raise HTTPException(
+                    status_code=409,
+                    detail="That address can't use a code. Leave the code empty and someone will approve you.",
+                ) from exc
+            raise HTTPException(status_code=500, detail="Failed to create account.") from exc
+
+    if not req:
+        req = SignupRequest(email=email, first_name=body.first_name, last_name=body.last_name)
+        db.add(req)
+    req.first_name, req.last_name = body.first_name, body.last_name
+    req.status, req.reviewed_at = SignupStatus.APPROVED, now
     await db.flush()
 
-    return {"detail": "Your request has been submitted. You'll receive an email when approved."}
+    link = await issue_setup_link(db, req, send_email=False)
+    return {
+        "detail": "Code accepted! Set up your password to complete registration.",
+        "auto_approved": True,
+        "onboard_token": link.url.rsplit("token=", 1)[1],
+    }
 
 
 @router.post("/setup-link")
@@ -272,7 +225,9 @@ async def search_onboard_people(
     one, and only enough to recognise a person is returned.
     """
     await _open_onboard_token(token, db)
-    return await search_persons(q=q, place=None, occupation=None, skip=0, limit=10, db=db)
+    people = await search_persons(q=q, place=None, occupation=None, skip=0, limit=20, db=db)
+    claimed = set((await db.execute(select(User.linked_person_id).where(User.linked_person_id.is_not(None)))).scalars())
+    return [p for p in people if p.id not in claimed][:10]
 
 
 @router.post("/onboard/complete", response_model=TokenResponse)
@@ -294,6 +249,19 @@ async def complete_onboard(
     if not req:
         raise HTTPException(status_code=404, detail="Signup request not found.")
 
+    # Before the password is set, because that can't be taken back
+    if body.linked_person_id:
+        if not await db.get(Person, body.linked_person_id):
+            raise HTTPException(status_code=409, detail="That person is no longer in the tree. Please choose again.")
+        taken = await db.execute(
+            select(User.id).where(User.linked_person_id == body.linked_person_id, func.lower(User.email) != email.lower())
+        )
+        if taken.first():
+            raise HTTPException(
+                status_code=409,
+                detail="Someone else is already linked to that person. Choose again, or skip this step.",
+            )
+
     # Set the password in Cognito
     if not settings.cognito_user_pool_id:
         logger.info("Dev mode: would set password for %s", email)
@@ -303,7 +271,8 @@ async def complete_onboard(
         client = boto3.client("cognito-idp", region_name=settings.cognito_region)
         try:
             # Set the user's password (permanent)
-            client.admin_set_user_password(
+            await asyncio.to_thread(
+                client.admin_set_user_password,
                 UserPoolId=settings.cognito_user_pool_id,
                 Username=email,
                 Password=body.password,
@@ -311,7 +280,8 @@ async def complete_onboard(
             )
 
             # Get the cognito sub
-            user_resp = client.admin_get_user(
+            user_resp = await asyncio.to_thread(
+                client.admin_get_user,
                 UserPoolId=settings.cognito_user_pool_id,
                 Username=email,
             )
@@ -381,7 +351,8 @@ async def complete_onboard(
 
     try:
         client = boto3.client("cognito-idp", region_name=settings.cognito_region)
-        auth_response = client.initiate_auth(
+        auth_response = await asyncio.to_thread(
+            client.initiate_auth,
             ClientId=settings.cognito_client_id,
             AuthFlow="USER_PASSWORD_AUTH",
             AuthParameters={
