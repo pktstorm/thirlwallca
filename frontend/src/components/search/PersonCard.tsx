@@ -1,8 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { Briefcase, ArrowRight, User, BookOpen, Image, Clock, TreePine, MapPin as MapPinIcon } from "lucide-react"
-import { useQuery } from "@tanstack/react-query"
 import { cn } from "../../lib/utils"
-import { api } from "../../lib/api"
+import { useFamily } from "../family/useFamily"
 import { useAuthStore } from "../../stores/authStore"
 
 export interface PersonCardData {
@@ -21,6 +20,9 @@ export interface PersonCardData {
   bio: string | null
   occupation: string | null
   profilePhotoUrl: string | null
+  storyCount: number
+  mediaCount: number
+  eventCount: number
 }
 
 interface PersonCardProps {
@@ -68,30 +70,13 @@ export function PersonCard({ person }: PersonCardProps) {
     person.suffix,
   ].filter(Boolean).join(" ")
 
-  // Fetch relationship to viewer
-  const { data: relationshipPath } = useQuery<{
-    label: string; description: string; found: boolean
-  }>({
-    queryKey: ["relationship-path", linkedPersonId, person.id],
-    queryFn: async () => {
-      const res = await api.get(`/tree/relationship/${linkedPersonId}/to/${person.id}`)
-      return res.data
-    },
-    enabled: !!linkedPersonId && linkedPersonId !== person.id,
-    staleTime: 300_000,
-  })
-
-  // Fetch quick stats
-  const { data: summary } = useQuery<{
-    summary: string; story_count: number; timeline_event_count: number; media_count: number
-  }>({
-    queryKey: ["person-summary", person.id],
-    queryFn: async () => {
-      const res = await api.get(`/persons/${person.id}/summary`)
-      return res.data
-    },
-    staleTime: 300_000,
-  })
+  const { relationTo } = useFamily()
+  const relation = relationTo(person.id)
+  const counts = [
+    { Icon: BookOpen, count: person.storyCount, one: "story", many: "stories" },
+    { Icon: Image, count: person.mediaCount, one: "photo or file", many: "photos and files" },
+    { Icon: Clock, count: person.eventCount, one: "life event", many: "life events" },
+  ].filter(({ count }) => count > 0)
 
   return (
     <div className="group bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200">
@@ -121,7 +106,7 @@ export function PersonCard({ person }: PersonCardProps) {
             <Link
               to="/person/$personId"
               params={{ personId: person.id }}
-              className="text-lg font-bold text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors line-clamp-1"
+              className="text-lg font-bold text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors line-clamp-2"
             >
               {fullName}
             </Link>
@@ -131,9 +116,9 @@ export function PersonCard({ person }: PersonCardProps) {
             )}
 
             {/* Relationship badge */}
-            {relationshipPath?.found && relationshipPath.label !== "self" && (
+            {relation && linkedPersonId !== person.id && (
               <span className="inline-flex items-center gap-1 bg-primary/10 text-primary-dark dark:text-primary text-xs font-bold px-2 py-0.5 rounded-full mt-1">
-                {relationshipPath.description}
+                {relation}
               </span>
             )}
             {linkedPersonId === person.id && (
@@ -157,25 +142,14 @@ export function PersonCard({ person }: PersonCardProps) {
           <p className="mt-2 text-sm text-sage-400 dark:text-dark-text-muted line-clamp-2">{person.bio}</p>
         )}
 
-        {/* Quick stats icons */}
-        {summary && (summary.story_count > 0 || summary.media_count > 0 || summary.timeline_event_count > 0) && (
-          <div className="mt-3 flex items-center gap-3">
-            {summary.story_count > 0 && (
-              <span className="flex items-center gap-1 text-xs text-sage-400 dark:text-dark-text-muted" title={`${summary.story_count} stories`}>
-                <BookOpen className="h-3 w-3" /> {summary.story_count}
-              </span>
-            )}
-            {summary.media_count > 0 && (
-              <span className="flex items-center gap-1 text-xs text-sage-400 dark:text-dark-text-muted" title={`${summary.media_count} photos`}>
-                <Image className="h-3 w-3" /> {summary.media_count}
-              </span>
-            )}
-            {summary.timeline_event_count > 0 && (
-              <span className="flex items-center gap-1 text-xs text-sage-400 dark:text-dark-text-muted" title={`${summary.timeline_event_count} events`}>
-                <Clock className="h-3 w-3" /> {summary.timeline_event_count}
-              </span>
-            )}
-          </div>
+        {counts.length > 0 && (
+          <ul className="mt-3 flex flex-wrap items-center gap-3">
+            {counts.map(({ Icon, count, one, many }) => (
+              <li key={one} className="flex items-center gap-1 text-xs text-sage-500">
+                <Icon className="h-3 w-3" aria-hidden /> {count} {count === 1 ? one : many}
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
@@ -192,8 +166,10 @@ export function PersonCard({ person }: PersonCardProps) {
           </Link>
           <Link
             to="/map"
+            search={{ person: person.id }}
             className="text-xs font-medium text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors flex items-center gap-1"
             title="Show on Map"
+            aria-label="Show on the map"
           >
             <MapPinIcon className="h-3.5 w-3.5" />
           </Link>

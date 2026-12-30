@@ -18,8 +18,8 @@ export const Route = createFileRoute("/_authenticated")({
 function AuthenticatedLayout() {
   const user = useAuthStore((s) => s.user)
   const setUser = useAuthStore((s) => s.setUser)
-  // The tree invites people to find themselves in its own way
-  const onTree = useLocation({ select: (l) => l.pathname.startsWith("/tree") })
+  // The tree invites people to find themselves in its own way, and these fill the screen
+  const noBanner = useLocation({ select: (l) => /^\/(tree|map|chart)/.test(l.pathname) })
   const [dismissedLinkBanner, setDismissedLinkBanner] = useState(
     () => localStorage.getItem("dismissed_link_banner") === "1",
   )
@@ -72,7 +72,7 @@ function AuthenticatedLayout() {
     <>
       <NavSidebar />
       {/* Onboarding banner for users not yet linked to a person */}
-      {user && !user.linkedPersonId && !onTree && !dismissedLinkBanner && (
+      {user && !user.linkedPersonId && !noBanner && !dismissedLinkBanner && (
         <div className="flex items-center justify-center gap-3 border-b border-primary/20 bg-sage-100 px-4 py-2.5 dark:border-primary/10 dark:bg-dark-surface">
           <UserPlus className="h-4 w-4 text-primary-dark dark:text-primary shrink-0" />
           <p className="text-sm text-earth-800 dark:text-dark-text">

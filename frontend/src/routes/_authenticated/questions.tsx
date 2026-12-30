@@ -31,7 +31,7 @@ function QuestionsPage() {
   const [title, setTitle] = useState("")
   const [body, setBody] = useState("")
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [answerText, setAnswerText] = useState("")
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [filterResolved, setFilterResolved] = useState(false)
 
   const { data: questions, error, refetch } = useQuery<Question[]>({
@@ -65,12 +65,12 @@ function QuestionsPage() {
 
   const answerMutation = useMutation({
     mutationFn: async (questionId: string) => {
-      await api.post(`/questions/${questionId}/answers`, { body: answerText })
+      await api.post(`/questions/${questionId}/answers`, { body: drafts[questionId] })
     },
-    onSuccess: () => {
+    onSuccess: (_, questionId) => {
       queryClient.invalidateQueries({ queryKey: ["question-answers", expandedId] })
       queryClient.invalidateQueries({ queryKey: ["questions"] })
-      setAnswerText("")
+      setDrafts((d) => ({ ...d, [questionId]: "" }))
     },
   })
 
@@ -157,9 +157,9 @@ function QuestionsPage() {
                   )}
 
                   <div className="flex gap-2 pt-2">
-                    <input aria-label="Write an answer" type="text" value={answerText} onChange={(e) => setAnswerText(e.target.value)} placeholder="Write an answer..."
+                    <input aria-label="Write an answer" type="text" value={drafts[q.id] ?? ""} onChange={(e) => setDrafts((d) => ({ ...d, [q.id]: e.target.value }))} placeholder="Write an answer..."
                       className="flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
-                    <button aria-label="Post answer" onClick={() => answerMutation.mutate(q.id)} disabled={!answerText.trim() || answerMutation.isPending}
+                    <button aria-label="Post answer" onClick={() => answerMutation.mutate(q.id)} disabled={!drafts[q.id]?.trim() || answerMutation.isPending}
                       className="px-3 py-2 bg-primary-dark text-white rounded-lg hover:bg-primary hover:text-earth-900 transition-colors disabled:opacity-50">
                       <Send className="h-4 w-4" />
                     </button>

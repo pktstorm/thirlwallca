@@ -71,8 +71,9 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
     const f = e.target.files?.[0]
     if (!f) return
     setFile(f)
+    if (preview) URL.revokeObjectURL(preview)
     setPreview(URL.createObjectURL(f))
-  }, [])
+  }, [preview])
 
   const resetForm = useCallback(() => {
     setFile(null)
@@ -183,7 +184,13 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
             </button>
           ) : (
             <div className="relative">
-              {preview && <img src={preview} alt="Preview" className="w-full max-h-48 object-contain rounded-lg border border-sage-200" />}
+              {preview && file?.type.startsWith("image/") ? (
+                <img src={preview} alt="Preview" className="w-full max-h-48 object-contain rounded-lg border border-sage-200" />
+              ) : (
+                <p className="rounded-lg border border-sage-200 px-4 py-8 pr-10 text-center text-sm font-medium text-earth-900 dark:border-dark-border dark:text-dark-text">
+                  {file?.name}
+                </p>
+              )}
               <button aria-label="Choose a different file" onClick={resetForm} className="absolute top-2 right-2 p-1 bg-black/50 rounded-full text-white hover:bg-black/70">
                 <X className="h-4 w-4" />
               </button>

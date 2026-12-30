@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import {
   Search,
   SlidersHorizontal,
@@ -53,6 +53,9 @@ interface PersonResponse {
   profile_photo_url: string | null
   created_at: string
   updated_at: string
+  story_count: number
+  media_count: number
+  timeline_event_count: number
 }
 
 function toPersonCardData(p: PersonResponse): PersonCardData {
@@ -72,6 +75,9 @@ function toPersonCardData(p: PersonResponse): PersonCardData {
     bio: p.bio,
     occupation: p.occupation,
     profilePhotoUrl: p.profile_photo_url,
+    storyCount: p.story_count,
+    mediaCount: p.media_count,
+    eventCount: p.timeline_event_count,
   }
 }
 
@@ -102,134 +108,57 @@ function SearchPage() {
     }
   }, [q, query, setQuery])
 
-  // Reset page when query or filters change
+  // Back to the first page when anything about the search changes
   useEffect(() => {
     setPage(0)
-  }, [query, filters])
+  }, [query, filters, sortBy])
 
-  // Build query params
   const searchParams = useMemo(() => {
-    const params: Record<string, string> = {}
-    if (query) params.q = query
-    if (filters.places.length > 0) params.place = filters.places.join(",")
-    if (filters.occupations.length > 0)
-      params.occupation = filters.occupations.join(",")
-    params.skip = String(page * PAGE_SIZE)
-    params.limit = String(PAGE_SIZE)
+    const params = new URLSearchParams({ sort: sortBy, skip: String(page * PAGE_SIZE), limit: String(PAGE_SIZE) })
+    if (query) params.set("q", query)
+    for (const place of filters.places) params.append("place", place)
+    for (const occupation of filters.occupations) params.append("occupation", occupation)
+    // Not while a year is still being typed
+    if (filters.eraFrom && filters.eraFrom >= 1000) params.set("born_from", String(Math.min(filters.eraFrom, 9998)))
+    if (filters.eraTo && filters.eraTo >= 1000) params.set("born_to", String(Math.min(filters.eraTo, 9998)))
     return params
-  }, [query, filters.places, filters.occupations, page])
+  }, [query, filters, sortBy, page])
 
-  // Fetch search results
+  const searching =
+    !!query || filters.places.length > 0 || filters.occupations.length > 0 || filters.eraFrom !== null || filters.eraTo !== null
+
   const {
-    data: rawResults,
+    data: results,
     isLoading,
     isError,
     error,
-  } = useQuery<PersonResponse[]>({
-    queryKey: ["search", searchParams],
+  } = useQuery({
+    queryKey: ["search", searchParams.toString()],
     queryFn: async () => {
-      const res = await api.get("/search", {
-        params: searchParams,
-      })
-      const data = res.data
-      // API returns list[PersonResponse]; guard against unexpected shapes
-      if (Array.isArray(data)) return data
-      if (data && Array.isArray(data.items)) return data.items
-      if (data && Array.isArray(data.results)) return data.results
-      return []
+      const { data, headers } = await api.get<PersonResponse[]>("/search", { params: searchParams })
+      return { people: data.map(toPersonCardData), total: Number(headers["x-total-count"] ?? data.length) }
     },
-    enabled: !!query,
+    enabled: searching,
+    placeholderData: keepPreviousData,
   })
 
-  // Transform to card data
-  const allResults = useMemo(
-    () => (rawResults ?? []).map(toPersonCardData),
-    [rawResults],
-  )
+  const { data: options } = useQuery({
+    queryKey: ["search", "options"],
+    queryFn: async () =>
+      (await api.get<{ places: { name: string; count: number }[]; occupations: string[] }>("/search/options")).data,
+  })
 
-  // Client-side era filtering (API doesn't support era params)
-  const eraFiltered = useMemo(() => {
-    let results = allResults
-    if (filters.eraFrom !== null) {
-      results = results.filter((p) => {
-        if (!p.birthDate) return false
-        const year = parseInt(p.birthDate.slice(0, 4), 10)
-        return year >= filters.eraFrom!
-      })
-    }
-    if (filters.eraTo !== null) {
-      results = results.filter((p) => {
-        if (!p.birthDate) return true // include unknowns when filtering by max year
-        const year = parseInt(p.birthDate.slice(0, 4), 10)
-        return year <= filters.eraTo!
-      })
-    }
-    return results
-  }, [allResults, filters.eraFrom, filters.eraTo])
-
-  // Client-side sorting
-  const sortedResults = useMemo(() => {
-    const sorted = [...eraFiltered]
-    switch (sortBy) {
-      case "name_asc":
-        sorted.sort((a, b) =>
-          `${a.lastName} ${a.firstName}`.localeCompare(
-            `${b.lastName} ${b.firstName}`,
-          ),
-        )
-        break
-      case "name_desc":
-        sorted.sort((a, b) =>
-          `${b.lastName} ${b.firstName}`.localeCompare(
-            `${a.lastName} ${a.firstName}`,
-          ),
-        )
-        break
-      case "birth_asc":
-        sorted.sort(
-          (a, b) =>
-            (a.birthDate ?? "9999").localeCompare(b.birthDate ?? "9999"),
-        )
-        break
-      case "birth_desc":
-        sorted.sort(
-          (a, b) =>
-            (b.birthDate ?? "0000").localeCompare(a.birthDate ?? "0000"),
-        )
-        break
-      default:
-        // relevance = API order
-        break
-    }
-    return sorted
-  }, [eraFiltered, sortBy])
-
-  // Derive facets from results for filter sidebar
-  const availableOccupations = useMemo(() => {
-    const occs = new Set<string>()
-    for (const p of allResults) {
-      if (p.occupation) occs.add(p.occupation)
-    }
-    return Array.from(occs).sort()
-  }, [allResults])
-
-  // Pagination
-  const totalCount = sortedResults.length
-  const hasNextPage = (rawResults?.length ?? 0) === PAGE_SIZE
+  const people = searching ? (results?.people ?? []) : []
+  const totalCount = searching ? (results?.total ?? 0) : 0
+  const pageCount = Math.ceil(totalCount / PAGE_SIZE)
 
   // Handlers
   const handleSearch = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault()
       const trimmed = inputValue.trim()
-      if (trimmed) {
-        setQuery(trimmed)
-        navigate({
-          to: "/search",
-          search: { q: trimmed },
-          replace: true,
-        } as any)
-      }
+      setQuery(trimmed)
+      navigate({ to: "/search", search: trimmed ? { q: trimmed } : {}, replace: true })
     },
     [inputValue, setQuery, navigate],
   )
@@ -256,19 +185,8 @@ function SearchPage() {
     [filters.occupations, setFilter],
   )
 
-  // Generate page numbers for pagination
-  const pageNumbers = useMemo(() => {
-    if (!hasNextPage && page === 0) return [0]
-    const pages: number[] = []
-    const maxVisible = 5
-    let start = Math.max(0, page - Math.floor(maxVisible / 2))
-    const end = Math.min(start + maxVisible, page + 3)
-    start = Math.max(0, end - maxVisible)
-    for (let i = start; i < end; i++) {
-      pages.push(i)
-    }
-    return pages
-  }, [page, hasNextPage])
+  const firstShown = Math.max(0, Math.min(page - 2, pageCount - 5))
+  const pageNumbers = Array.from({ length: Math.min(5, pageCount) }, (_, i) => firstShown + i)
 
   return (
     <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
@@ -279,14 +197,14 @@ function SearchPage() {
       <div className="flex h-[calc(100vh-0px)] pt-16">
         {/* Filter sidebar */}
         <FilterSidebar
-          availablePlaces={[]}
+          availablePlaces={options?.places ?? []}
           selectedPlaces={filters.places}
           onPlaceToggle={handlePlaceToggle}
           eraFrom={filters.eraFrom}
           eraTo={filters.eraTo}
           onEraFromChange={(val) => setFilter("eraFrom", val)}
           onEraToChange={(val) => setFilter("eraTo", val)}
-          availableOccupations={availableOccupations}
+          availableOccupations={options?.occupations ?? []}
           selectedOccupations={filters.occupations}
           onOccupationToggle={handleOccupationToggle}
           onResetFilters={resetFilters}
@@ -331,18 +249,19 @@ function SearchPage() {
 
             {/* Results grid */}
             <PersonCardGrid
-              persons={sortedResults}
+              persons={people}
               totalCount={totalCount}
               isLoading={isLoading}
               isError={isError}
               error={error}
               query={query}
+              searching={searching}
               sortBy={sortBy}
               onSortChange={setSortBy}
             />
 
             {/* Pagination */}
-            {!isLoading && sortedResults.length > 0 && (hasNextPage || page > 0) && (
+            {pageCount > 1 && (
               <div className="flex items-center justify-center gap-2 mt-8">
                 <button aria-label="Previous page"
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
@@ -355,6 +274,8 @@ function SearchPage() {
                 {pageNumbers.map((pageNum) => (
                   <button
                     key={pageNum}
+                    aria-label={`Page ${pageNum + 1}`}
+                    aria-current={pageNum === page ? "page" : undefined}
                     onClick={() => setPage(pageNum)}
                     className={
                       pageNum === page
@@ -368,7 +289,7 @@ function SearchPage() {
 
                 <button aria-label="Next page"
                   onClick={() => setPage((p) => p + 1)}
-                  disabled={!hasNextPage}
+                  disabled={page >= pageCount - 1}
                   className="p-2 rounded-lg border border-sage-200 dark:border-dark-border text-sage-800 dark:text-dark-text hover:bg-sage-50 dark:hover:bg-dark-surface disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronRight className="h-4 w-4" />

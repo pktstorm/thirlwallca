@@ -1,8 +1,9 @@
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { MapPin } from "lucide-react"
 import { api } from "../../lib/api"
+import { useFamily } from "../../components/family/useFamily"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { Breadcrumbs } from "../../components/layout/Breadcrumbs"
 import { AncestryMap } from "../../components/map/AncestryMap"
@@ -15,6 +16,9 @@ import { useAuthStore } from "../../stores/authStore"
 import type { MapPlace, AncestorTrailResponse } from "../../types/location"
 
 export const Route = createFileRoute("/_authenticated/map")({
+  // Whose journey to open on
+  validateSearch: (search: Record<string, unknown>): { person?: string } =>
+    typeof search.person === "string" ? { person: search.person } : {},
   component: MapPage,
 })
 
@@ -36,12 +40,6 @@ interface ApiLocation {
   lng: number | null
   country: string | null
   region: string | null
-}
-
-interface ApiPerson {
-  id: string
-  first_name: string
-  last_name: string | null
 }
 
 function computeYearBounds(
@@ -71,6 +69,11 @@ function MapPage() {
   const mapMode = useMapStore((s) => s.mapMode)
   const focusPersonId = useMapStore((s) => s.focusPersonId)
   const linkedPersonId = useAuthStore((s) => s.user?.linkedPersonId)
+  const setMapMode = useMapStore((s) => s.setMapMode)
+  const { person: personToShow } = Route.useSearch()
+  useEffect(() => {
+    if (personToShow) setMapMode("my-journey", personToShow)
+  }, [personToShow, setMapMode])
 
   const {
     data: migrations,
@@ -78,9 +81,9 @@ function MapPage() {
     isError: migrationsError,
     error: migrationsErrorObj,
   } = useQuery<ApiMigration[]>({
-    queryKey: ["migrations"],
+    queryKey: ["migrations", "all"],
     queryFn: async () => {
-      const res = await api.get("/migrations")
+      const res = await api.get("/migrations", { params: { limit: 1000 } })
       return Array.isArray(res.data) ? res.data : []
     },
   })
@@ -90,9 +93,9 @@ function MapPage() {
     isLoading: locationsLoading,
     isError: locationsError,
   } = useQuery<ApiLocation[]>({
-    queryKey: ["locations"],
+    queryKey: ["locations", "all"],
     queryFn: async () => {
-      const res = await api.get("/locations")
+      const res = await api.get("/locations", { params: { limit: 1000 } })
       return Array.isArray(res.data) ? res.data : []
     },
   })
@@ -119,33 +122,15 @@ function MapPage() {
     enabled: (mapMode === "ancestor-trail" || mapMode === "my-journey") && !!effectivePersonId,
   })
 
-  const personIds = useMemo(() => {
-    if (!migrations) return []
-    const ids = new Set<string>()
-    for (const m of migrations) ids.add(m.person_id)
-    return Array.from(ids)
-  }, [migrations])
-
-  const { data: personNames } = useQuery<Record<string, string>>({
-    queryKey: ["persons", personIds],
-    queryFn: async () => {
-      if (personIds.length === 0) return {}
-      const results = await Promise.allSettled(
-        personIds.map((id) => api.get<ApiPerson>(`/persons/${id}`)),
-      )
-      const names: Record<string, string> = {}
-      for (let i = 0; i < results.length; i++) {
-        const result = results[i]!
-        const id = personIds[i]!
-        if (result.status === "fulfilled") {
-          const person = result.value.data
-          names[id] = [person.first_name, person.last_name].filter(Boolean).join(" ")
-        }
-      }
-      return names
-    },
-    enabled: personIds.length > 0,
-  })
+  const { graph } = useFamily()
+  const personNames = useMemo(() => {
+    const names: Record<string, string> = {}
+    for (const { person_id: id } of migrations ?? []) {
+      const person = graph?.people.get(id)
+      if (person) names[id] = `${person.firstName} ${person.lastName}`
+    }
+    return names
+  }, [migrations, graph])
 
   // Compute year bounds from all data
   const allPlaces = useMemo(() => {
@@ -223,7 +208,7 @@ function MapPage() {
     for (const p of personPlaces ?? []) {
       if (!map.has(p.person_id)) map.set(p.person_id, p.person_name)
     }
-    for (const [id, name] of Object.entries(personNames ?? {})) {
+    for (const [id, name] of Object.entries(personNames)) {
       if (!map.has(id)) map.set(id, name)
     }
     return Array.from(map.entries())
@@ -243,7 +228,7 @@ function MapPage() {
       <AppHeader />
 
       {/* Top controls row — simplified on mobile */}
-      <div className="absolute top-14 sm:top-16 left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-30 pointer-events-auto flex items-center gap-1.5 sm:gap-2 justify-center">
+      <div className="absolute top-18 sm:top-16 left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-30 pointer-events-auto flex items-center gap-1.5 sm:gap-2 justify-center">
         <div className="hidden sm:block">
           <Breadcrumbs items={[{ label: breadcrumbLabel, active: true }]} />
         </div>
@@ -291,7 +276,7 @@ function MapPage() {
           <AncestryMap
             migrations={migrations}
             locations={locations}
-            personNames={personNames ?? {}}
+            personNames={personNames}
             yearBounds={yearBounds}
             personPlaces={personPlaces ?? []}
             ancestorPlaces={ancestorTrail?.places ?? []}
@@ -306,7 +291,7 @@ function MapPage() {
 
       {/* Layer controls — above bottom nav on mobile */}
       {!isLoading && hasData && (
-        <div className="absolute bottom-20 sm:bottom-6 left-4 sm:left-6 z-30 pointer-events-auto">
+        <div className="absolute bottom-36 sm:bottom-6 left-2 sm:left-6 z-30 pointer-events-auto">
           <MapLayerControls
             migrationCount={showMigrations ? migrationCount : 0}
             birthCount={placeCounts.birth}
@@ -316,16 +301,16 @@ function MapPage() {
         </div>
       )}
 
-      {/* Timeline slider — above bottom nav on mobile, hidden on very small screens */}
+      {/* Timeline slider — above bottom nav on mobile */}
       {!isLoading && hasData && (
-        <div className="absolute bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-30 pointer-events-auto hidden sm:block">
+        <div className="absolute bottom-20 inset-x-2 sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:-translate-x-1/2 z-30 pointer-events-auto">
           <MapTimelineSlider minYear={yearBounds[0]} maxYear={yearBounds[1]} />
         </div>
       )}
 
       {/* Ancestor trail legend (when in ancestor mode) */}
       {mapMode === "ancestor-trail" && ancestorTrail && (
-        <div className="absolute top-24 right-6 z-30 pointer-events-auto">
+        <div className="absolute top-32 right-2 sm:top-24 sm:right-6 z-30 pointer-events-auto">
           <div className="bg-white/90 dark:bg-dark-card/90 backdrop-blur-md rounded-xl border border-sage-200 dark:border-dark-border shadow-lg px-4 py-3 min-w-[160px]">
             <p className="text-xs font-semibold text-earth-900 dark:text-dark-text mb-2">Generation Legend</p>
             {[

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react"
+import { useId, useState, useMemo } from "react"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { GitBranch, Search, ArrowRight, User, Loader2, X, ChevronRight } from "lucide-react"
@@ -6,6 +6,7 @@ import { api } from "../../lib/api"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { cn } from "../../lib/utils"
+import { LoadState } from "../../components/layout/ProblemPage"
 
 export const Route = createFileRoute("/_authenticated/related")({
   component: RelatedPage,
@@ -59,10 +60,11 @@ function PersonPicker({
   onClear: () => void
   excludeId?: string
 }) {
+  const inputId = useId()
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
 
-  const { data: results } = useQuery<PersonOption[]>({
+  const { data: results, error: searchError } = useQuery<PersonOption[]>({
     queryKey: ["person-search-related", query],
     queryFn: async () => {
       const res = await api.get("/search", { params: { q: query, limit: 10 } })
@@ -80,7 +82,7 @@ function PersonPicker({
   if (selected) {
     return (
       <div className="space-y-1.5">
-        <label className="text-xs font-bold uppercase tracking-wider text-sage-400 dark:text-dark-text-muted">{label}</label>
+        <p className="text-xs font-bold uppercase tracking-wider text-sage-400 dark:text-dark-text-muted">{label}</p>
         <div className="flex items-center gap-3 bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border p-3">
           {selected.profile_photo_url ? (
             <img src={selected.profile_photo_url} alt="" className="w-10 h-10 rounded-full object-cover border border-sage-200" />
@@ -103,10 +105,10 @@ function PersonPicker({
 
   return (
     <div className="space-y-1.5 relative">
-      <label htmlFor="related-" className="text-xs font-bold uppercase tracking-wider text-sage-400 dark:text-dark-text-muted">{label}</label>
+      <label htmlFor={inputId} className="text-xs font-bold uppercase tracking-wider text-sage-400 dark:text-dark-text-muted">{label}</label>
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-sage-400" />
-        <input id="related-"
+        <input id={inputId}
           type="text"
           value={query}
           onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
@@ -115,6 +117,11 @@ function PersonPicker({
           className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card py-3 pl-10 pr-4 text-sm text-earth-900 dark:text-dark-text placeholder:text-sage-400 focus:border-primary-dark focus:outline-none focus:ring-2 focus:ring-primary-dark/20"
         />
       </div>
+      {open && query.trim().length >= 2 && (searchError || results) && filtered.length === 0 && (
+        <p role="status" className="text-sm text-sage-500">
+          {searchError ? "Couldn't search just now. Try again in a moment." : "Nobody by that name."}
+        </p>
+      )}
       {open && filtered.length > 0 && (
         <ul className="absolute z-30 mt-1 w-full max-h-48 overflow-y-auto rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card shadow-lg">
           {filtered.map((p) => (
@@ -146,7 +153,8 @@ function PersonPicker({
 function RelatedPage() {
   const linkedPersonId = useAuthStore((s) => s.user?.linkedPersonId)
 
-  const [personA, setPersonA] = useState<PersonOption | null>(null)
+  // undefined until they choose: it starts as you, and stays cleared once cleared
+  const [personA, setPersonA] = useState<PersonOption | null | undefined>()
   const [personB, setPersonB] = useState<PersonOption | null>(null)
 
   // Auto-set person A to logged-in user if linked
@@ -159,13 +167,9 @@ function RelatedPage() {
     enabled: !!linkedPersonId,
   })
 
-  const effectiveA = personA ?? (linkedPerson ? {
-    ...linkedPerson,
-    id: linkedPerson.id,
-    gender: linkedPerson.gender ?? "unknown",
-  } : null)
+  const effectiveA = personA === undefined ? (linkedPerson ?? null) : personA
 
-  const { data: relationship, isLoading: pathLoading } = useQuery<RelationshipPathResponse>({
+  const { data: relationship, isLoading: pathLoading, error: pathError, refetch } = useQuery<RelationshipPathResponse>({
     queryKey: ["relationship-path-tool", effectiveA?.id, personB?.id],
     queryFn: async () => {
       const res = await api.get(`/tree/relationship/${effectiveA!.id}/to/${personB!.id}`)
@@ -222,6 +226,12 @@ function RelatedPage() {
               <Loader2 className="h-5 w-5 animate-spin text-primary-dark dark:text-primary" />
               <span className="text-sage-400 text-sm">Finding connection...</span>
             </div>
+          </div>
+        )}
+
+        {pathError && !pathLoading && (
+          <div className="mt-8">
+            <LoadState error={pathError} onRetry={refetch} what="how they're related" />
           </div>
         )}
 

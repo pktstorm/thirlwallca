@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useMapStore } from "../../stores/mapStore"
 
 interface MapLayerControlsProps {
@@ -25,11 +26,18 @@ export function MapLayerControls({
   const setShowDeaths = useMapStore((s) => s.setShowDeaths)
   const setShowResidences = useMapStore((s) => s.setShowResidences)
 
+  // A phone has no room for the list to stay open
+  const [open, setOpen] = useState(() => window.innerWidth >= 640)
+
   return (
-    <div className="bg-white/90 dark:bg-dark-card/90 backdrop-blur-md rounded-xl border border-sage-200 dark:border-dark-border shadow-lg px-4 py-3 min-w-[180px]">
-      <p className="text-xs font-semibold text-earth-900 dark:text-dark-text mb-2">
+    <details
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      className="bg-white/90 dark:bg-dark-card/90 backdrop-blur-md rounded-xl border border-sage-200 dark:border-dark-border shadow-lg px-4 py-3 open:min-w-[180px]"
+    >
+      <summary className="cursor-pointer text-xs font-semibold text-earth-900 dark:text-dark-text in-open:mb-2">
         Layers
-      </p>
+      </summary>
 
       {/* Migrations toggle */}
       <label className="flex items-center gap-2 py-1 cursor-pointer group">
@@ -100,6 +108,6 @@ export function MapLayerControls({
           {residenceCount}
         </span>
       </label>
-    </div>
+    </details>
   )
 }

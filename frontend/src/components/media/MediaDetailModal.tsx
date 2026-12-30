@@ -7,6 +7,7 @@ import type { Media } from "../../types/media"
 import { formatDay, timeAgo } from "../../lib/dates"
 import { Modal, ModalClose, ModalTitle } from "../ui/modal"
 import { confirm } from "../ui/confirm"
+import { MediaView } from "./MediaView"
 
 interface MediaDetailModalProps {
   media: Media
@@ -29,7 +30,6 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
   const queryClient = useQueryClient()
 
   const [rotation, setRotation] = useState(0)
-  const [imageVersion, setImageVersion] = useState(0)
   const [title, setTitle] = useState(media.title ?? "")
   const [description, setDescription] = useState(media.description ?? "")
   const [dateTaken, setDateTaken] = useState(media.dateTaken ?? "")
@@ -40,20 +40,10 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
   const [locationCity, setLocationCity] = useState("")
   const [locationRegion, setLocationRegion] = useState("")
   const [locationCountry, setLocationCountry] = useState("")
-  const [locationName, setLocationName] = useState<string | null>(null)
 
-  // Fetch location if exists
-  useQuery({
-    queryKey: ["media-location", media.locationId],
-    queryFn: async () => {
-      const res = await api.get(`/locations/${media.locationId}`)
-      const loc = res.data
-      setLocationName([loc.name, loc.region, loc.country].filter(Boolean).join(", "))
-      setLocationCity(loc.name ?? "")
-      setLocationRegion(loc.region ?? "")
-      setLocationCountry(loc.country ?? "")
-      return loc
-    },
+  const { data: location } = useQuery<{ name: string; region: string | null; country: string | null }>({
+    queryKey: ["location", media.locationId],
+    queryFn: async () => (await api.get(`/locations/${media.locationId}`)).data,
     enabled: !!media.locationId,
   })
 
@@ -79,8 +69,10 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
   const saveMutation = useMutation({
     mutationFn: async () => {
       // Create or find location if city is provided
-      let locationId = media.locationId
-      if (locationCity.trim()) {
+      let locationId = locationCity.trim() ? media.locationId : null
+      const place = [locationCity, locationRegion, locationCountry].map((part) => part.trim())
+      const before = [location?.name, location?.region, location?.country].map((part) => part ?? "")
+      if (locationCity.trim() && place.join("|") !== before.join("|")) {
         const locRes = await api.post("/locations", {
           name: locationCity.trim(),
           region: locationRegion.trim() || null,
@@ -150,7 +142,6 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
     },
     onSuccess: () => {
       setRotation(0)
-      setImageVersion((v) => v + 1)
       // Force refetch all media queries so gallery thumbnails update
       queryClient.invalidateQueries({ queryKey: ["media"] })
       queryClient.invalidateQueries({ queryKey: ["person-media"] })
@@ -160,16 +151,29 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
     },
   })
 
-  const original = { title: media.title ?? "", description: media.description ?? "", dateTaken: media.dateTaken ?? "" }
-  const dirty =
-    editing && (title !== original.title || description !== original.description || dateTaken !== original.dateTaken)
+  const [original, setOriginal] = useState("")
+  const current = JSON.stringify([title, description, dateTaken, dateApprox, locationCity, locationRegion, locationCountry])
+  const dirty = editing && current !== original
 
-  const cancelEditing = () => {
-    setTitle(original.title)
-    setDescription(original.description)
-    setDateTaken(original.dateTaken)
-    setDateApprox(media.dateTakenApprox)
-    setEditing(false)
+  const startEditing = () => {
+    const values = [
+      media.title ?? "",
+      media.description ?? "",
+      media.dateTaken ?? "",
+      media.dateTakenApprox,
+      location?.name ?? "",
+      location?.region ?? "",
+      location?.country ?? "",
+    ] as const
+    setTitle(values[0])
+    setDescription(values[1])
+    setDateTaken(values[2])
+    setDateApprox(values[3])
+    setLocationCity(values[4])
+    setLocationRegion(values[5])
+    setLocationCountry(values[6])
+    setOriginal(JSON.stringify(values))
+    setEditing(true)
   }
 
   const taggedIds = new Set((tags ?? []).map((t) => t.person_id))
@@ -205,9 +209,10 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
             </div>
           )}
 
-          <img
-            src={`${media.url}${imageVersion ? `?v=${imageVersion}` : ""}`}
-            alt={media.title ?? "Photo"}
+          <MediaView
+            url={media.url}
+            title={media.title}
+            mediaType={media.mediaType}
             className="max-w-full max-h-full object-contain transition-transform duration-200"
             style={{ transform: `rotate(${rotation}deg)` }}
           />
@@ -219,7 +224,8 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
             <div className="flex items-center justify-between">
               <ModalTitle className="text-lg font-bold text-earth-900 dark:text-dark-text">Details</ModalTitle>
               {canEdit && !editing && (
-                <button onClick={() => setEditing(true)}
+                <button onClick={startEditing}
+                  disabled={!!media.locationId && !location}
                   className="text-xs font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">Edit</button>
               )}
               {editing && (
@@ -230,7 +236,7 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
                     {saved ? <Check className="h-3 w-3" /> : <Save className="h-3 w-3" />}
                     {saved ? "Saved" : "Save"}
                   </button>
-                  <button onClick={cancelEditing} className="text-xs text-sage-400">Cancel</button>
+                  <button onClick={() => setEditing(false)} className="text-xs text-sage-400">Cancel</button>
                 </div>
               )}
             </div>
@@ -253,7 +259,7 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
               </label>
               {editing ? (
                 <textarea id="media-detail-modal-notes" value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
-                  placeholder="Add notes about this photo..."
+                  placeholder="Who, where and when..."
                   className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20 resize-none" />
               ) : (
                 <p className="text-sm text-sage-400 dark:text-dark-text-muted">{media.description || "No notes"}</p>
@@ -296,7 +302,7 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
                     className="rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-2.5 py-1.5 text-xs focus:outline-none" />
                 </div>
               ) : (
-                <p className="text-sm text-sage-400 dark:text-dark-text-muted">{locationName || "Unknown"}</p>
+                <p className="text-sm text-sage-400 dark:text-dark-text-muted">{[location?.name, location?.region, location?.country].filter(Boolean).join(", ") || "Unknown"}</p>
               )}
             </div>
 
@@ -368,12 +374,12 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
               <div className="pt-3 border-t border-sage-100 dark:border-dark-border">
                 <button
                   onClick={async () => {
-                    if (await confirm({ title: "Delete this photo?", body: "It will be gone for everyone.", action: "Delete", danger: true })) deleteMutation.mutate()
+                    if (await confirm({ title: `Delete this ${media.mediaType === "audio" ? "recording" : media.mediaType}?`, body: "It will be gone for everyone.", action: "Delete", danger: true })) deleteMutation.mutate()
                   }}
                   disabled={deleteMutation.isPending}
                   className="flex items-center gap-1 text-xs text-red-700 dark:text-red-400 hover:underline"
                 >
-                  <Trash2 className="h-3 w-3" /> Delete Photo
+                  <Trash2 className="h-3 w-3" /> Delete
                 </button>
               </div>
             )}

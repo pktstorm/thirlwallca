@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react"
 import { X, ChevronLeft, ChevronRight } from "lucide-react"
 import { Modal, ModalClose, ModalTitle } from "../ui/modal"
+import { MediaView } from "../media/MediaView"
 
 interface MediaItem {
   id: string
@@ -64,9 +65,10 @@ export function PhotoLightbox({ items, currentIndex, onClose, onNavigate }: Phot
       )}
 
       {/* Image */}
-      <img
-        src={`/media/${current.s3_key}`}
-        alt={current.title ?? "Photo"}
+      <MediaView
+        url={`/media/${current.s3_key}`}
+        title={current.title}
+        mediaType={current.media_type}
         className="relative max-w-[90vw] max-h-[85vh] object-contain rounded-lg"
       />
 

@@ -238,3 +238,86 @@ test("writing a life story, and talking about it", async ({ page, request, probl
   await page.reload()
   await expect(page.getByRole("button", { name: "Unlike, 1 so far" })).toBeVisible()
 })
+
+test("documents, recordings and films open", async ({ page }) => {
+  await signIn(page)
+  const kinds = { document: "pdf", video: "mp4", audio: "mp3" }
+  await page.route("**/api/v1/media?**", (route) =>
+    route.fulfill({
+      json: Object.entries(kinds).map(([media_type, ending], i) => ({
+        id: `00000000-0000-0000-0000-00000000000${i}`, title: `The ${media_type}`, description: null, media_type,
+        s3_key: `media/x/${media_type}.${ending}`, s3_bucket: "b", thumbnail_s3_key: null, file_size_bytes: 1, mime_type: null,
+        width: null, height: null, duration_seconds: null, date_taken: "1946-01-01", date_taken_approx: false, location_id: null,
+        uploaded_by: "x", status: "approved", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z",
+      })),
+    }),
+  )
+  await page.route("**/api/v1/media/*/tags", (route) => route.fulfill({ json: [] }))
+  await page.goto("/media")
+
+  await page.getByRole("button", { name: "The document" }).click()
+  await expect(page.getByRole("link", { name: "Open the document" })).toHaveAttribute("href", /document\.pdf/)
+  await page.keyboard.press("Escape")
+  await page.getByRole("button", { name: "The video" }).click()
+  await expect(page.getByRole("dialog").locator("video")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await page.getByRole("button", { name: "The audio" }).click()
+  await expect(page.getByRole("dialog").locator("audio")).toBeVisible()
+  await expect(page.getByRole("dialog")).toContainText("January 1, 1946")
+})
+
+test.describe("as someone in the tree", () => {
+  test.beforeEach(async ({ page, request }) => {
+    await signIn(page)
+    const id = await familyId(request)
+    await page.route("**/api/v1/auth/me", async (route) => {
+      const response = await route.fetch()
+      await route.fulfill({ response, json: { ...(await response.json()), linked_person_id: id } })
+    })
+  })
+
+  test("the family tour meets everyone, on a phone too", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto("/home")
+    await page.getByRole("button", { name: "Meet Your Family" }).click()
+    const tour = page.getByRole("dialog")
+    await expect(tour).toContainText("Clara Testperson")
+    await tour.getByRole("button", { name: "Next" }).click()
+    await expect(tour).toContainText("Your parents")
+    await expect(tour).toContainText("Arthur Testperson")
+    await expect(tour).not.toContainText("Living")
+  })
+
+  test("two other people can be compared", async ({ page }) => {
+    await page.goto("/related")
+    await expect(page.getByText("Clara Testperson")).toBeVisible()
+    await page.getByRole("button", { name: "Choose someone else" }).click()
+    await page.getByLabel("Person 1").fill("Arthur")
+    await page.getByRole("button", { name: /Arthur Testperson/ }).click()
+    await page.getByLabel("Person 2").fill("Beatrice")
+    await page.getByRole("button", { name: /Beatrice Testperson/ }).click()
+    await expect(page.getByText("Connection Path")).toBeVisible()
+  })
+})
+
+test("search filters cover the whole family", async ({ page }) => {
+  await signIn(page)
+  await page.goto("/search")
+  const filters = page.getByRole("complementary", { name: "Filters" })
+  await filters.getByLabel("From").fill("1900")
+  await filters.getByLabel("To").fill("1901")
+  await expect(page.getByText("1 result", { exact: true })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Arthur Testperson" })).toBeVisible()
+  await filters.getByRole("button", { name: "Clear all" }).click()
+  await expect(page.getByText("Start Your Search")).toBeVisible()
+})
+
+test("the map's controls are there on a phone, and open on someone", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+  await page.goto("/map")
+  await expect(page.getByRole("button", { name: "Everyone" })).toBeVisible()
+  await expect(page.getByText("Layers")).toBeVisible()
+  await page.goto(`/map?person=${await familyId(request)}`)
+  await expect(page.getByRole("button", { name: "My Journey" })).toHaveAttribute("aria-pressed", "true")
+})

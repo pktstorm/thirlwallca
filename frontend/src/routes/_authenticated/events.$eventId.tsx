@@ -156,7 +156,7 @@ function EventDetailPage() {
                 <input aria-label="Add a comment" type="text" value={commentText} onChange={(e) => setCommentText(e.target.value)}
                   placeholder="Add a comment..."
                   className="flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20"
-                  onKeyDown={(e) => { if (e.key === "Enter" && commentText.trim()) commentMutation.mutate() }}
+                  onKeyDown={(e) => { if (e.key === "Enter" && commentText.trim() && !commentMutation.isPending) commentMutation.mutate() }}
                 />
                 <button aria-label="Post comment" onClick={() => commentMutation.mutate()} disabled={!commentText.trim() || commentMutation.isPending}
                   className="px-3 py-2 bg-primary-dark text-white rounded-lg hover:bg-primary hover:text-earth-900 transition-colors disabled:opacity-50">

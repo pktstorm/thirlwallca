@@ -120,7 +120,7 @@ function FamilyStoryDetailPage() {
                 <a href={story.external_url} target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 text-sm font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">
                   <ExternalLink className="h-4 w-4" />
-                  Read more on Wikipedia
+                  Read more on {/wikipedia\.org/i.test(story.external_url) ? "Wikipedia" : "another website"}
                 </a>
               </div>
             )}

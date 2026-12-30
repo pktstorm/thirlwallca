@@ -17,7 +17,7 @@ function PhotoCard({ media, onClick }: MediaCardProps) {
   const dateStr = formatDay(media.dateTaken, media.dateTakenApprox, "MMM d, yyyy")
 
   return (
-    <div onClick={() => onClick?.(media)} className="break-inside-avoid mb-4 rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow group cursor-pointer relative">
+    <button type="button" onClick={() => onClick?.(media)} aria-label={media.title ?? "Untitled photo"} className="block w-full text-left break-inside-avoid mb-4 rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow group cursor-pointer relative">
       <img
         src={media.url}
         alt={media.title ?? "Photo"}
@@ -35,15 +35,15 @@ function PhotoCard({ media, onClick }: MediaCardProps) {
           <p className="text-white/80 text-xs mt-1">{dateStr}</p>
         )}
       </div>
-    </div>
+    </button>
   )
 }
 
-function DocumentCard({ media }: MediaCardProps) {
+function DocumentCard({ media, onClick }: MediaCardProps) {
   const dateStr = formatDay(media.dateTaken, media.dateTakenApprox, "MMM d, yyyy")
 
   return (
-    <div className="break-inside-avoid mb-4 rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+    <button type="button" onClick={() => onClick?.(media)} aria-label={media.title ?? "Untitled document"} className="block w-full text-left break-inside-avoid mb-4 rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow cursor-pointer">
       <div className="h-[200px] bg-parchment dark:bg-dark-card flex flex-col items-center justify-center p-4 relative">
         {/* Document type badge */}
         <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 text-xs font-medium">
@@ -60,13 +60,13 @@ function DocumentCard({ media }: MediaCardProps) {
           <p className="text-sage-400 dark:text-dark-text-muted text-xs mt-1.5">{dateStr}</p>
         )}
       </div>
-    </div>
+    </button>
   )
 }
 
-function VideoCard({ media }: MediaCardProps) {
+function VideoCard({ media, onClick }: MediaCardProps) {
   return (
-    <div className="break-inside-avoid mb-4 rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow group cursor-pointer relative">
+    <button type="button" onClick={() => onClick?.(media)} aria-label={media.title ?? "Untitled video"} className="block w-full text-left break-inside-avoid mb-4 rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow group cursor-pointer relative">
       {media.thumbnailUrl ? (
         <img
           src={media.thumbnailUrl}
@@ -99,15 +99,15 @@ function VideoCard({ media }: MediaCardProps) {
           </h3>
         </div>
       )}
-    </div>
+    </button>
   )
 }
 
-function AudioCard({ media }: MediaCardProps) {
+function AudioCard({ media, onClick }: MediaCardProps) {
   const dateStr = formatDay(media.dateTaken, media.dateTakenApprox, "MMM d, yyyy")
 
   return (
-    <div className="break-inside-avoid mb-4 rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+    <button type="button" onClick={() => onClick?.(media)} aria-label={media.title ?? "Untitled recording"} className="block w-full text-left break-inside-avoid mb-4 rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow cursor-pointer">
       <div className="h-[200px] bg-sage-50 dark:bg-dark-surface flex flex-col items-center justify-center p-4 relative">
         {/* Audio type badge */}
         <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-sage-200 dark:bg-dark-card text-sage-800 dark:text-dark-text text-xs font-medium">
@@ -142,7 +142,7 @@ function AudioCard({ media }: MediaCardProps) {
           )}
         </div>
       </div>
-    </div>
+    </button>
   )
 }
 
@@ -151,11 +151,11 @@ export function MediaCard({ media, onClick }: MediaCardProps) {
     case "photo":
       return <PhotoCard media={media} onClick={onClick} />
     case "document":
-      return <DocumentCard media={media} />
+      return <DocumentCard media={media} onClick={onClick} />
     case "video":
-      return <VideoCard media={media} />
+      return <VideoCard media={media} onClick={onClick} />
     case "audio":
-      return <AudioCard media={media} />
+      return <AudioCard media={media} onClick={onClick} />
     default:
       return <PhotoCard media={media} onClick={onClick} />
   }

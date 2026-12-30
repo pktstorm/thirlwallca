@@ -1,228 +1,121 @@
-import { useState, useEffect } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useMemo, useState } from "react"
 import { Link } from "@tanstack/react-router"
-import { ChevronRight, ChevronLeft, X, MapPin, TreePine, Sparkles } from "lucide-react"
-import { api } from "../../lib/api"
+import { ChevronLeft, ChevronRight, Sparkles, TreePine, X } from "lucide-react"
+import { formatYears, parentsOf, type FamilyGraph } from "../../lib/family"
 import { cn } from "../../lib/utils"
-import type { MapPlace } from "../../types/location"
-import { Modal, ModalClose, ModalTitle } from "../ui/modal"
+import { Portrait } from "../family/PersonTile"
+import { useFamily } from "../family/useFamily"
 import { LoadState } from "../layout/ProblemPage"
+import { Modal, ModalClose, ModalTitle } from "../ui/modal"
 
-interface TourStep {
-  personId: string
-  name: string
-  birthYear: string | null
-  deathYear: string | null
-  isLiving: boolean
-  profilePhotoUrl: string | null
-  gender: string
-  birthPlace: string | null
-  occupation: string | null
-  generation: number
-  generationLabel: string
-}
-
-interface FamilyTourProps {
-  personId: string
-  onClose: () => void
-}
-
-const GENERATION_LABELS = [
+const STEPS = [
   "You",
-  "Your Parents",
-  "Your Grandparents",
-  "Your Great-Grandparents",
-  "Your 2nd Great-Grandparents",
-  "Your 3rd Great-Grandparents",
+  "Your parents",
+  "Your grandparents",
+  "Your great-grandparents",
+  "Your 2nd great-grandparents",
+  "Your 3rd great-grandparents",
 ]
 
-function getGenLabel(gen: number): string {
-  return GENERATION_LABELS[gen] ?? `Generation ${gen}`
+/** The person, then their parents, their parents' parents, and so on. */
+function ancestorSteps(graph: FamilyGraph, personId: string): string[][] {
+  const steps = [[personId]]
+  const seen = new Set(steps[0])
+  while (steps.length < STEPS.length) {
+    const next = [...new Set(steps.at(-1)!.flatMap((id) => parentsOf(graph, id)))].filter((id) => !seen.has(id))
+    if (next.length === 0) break
+    next.forEach((id) => seen.add(id))
+    steps.push(next)
+  }
+  return steps
 }
 
-function getInitials(name: string): string {
-  const parts = name.split(" ")
-  return parts.map((p) => p.charAt(0)).join("").toUpperCase().slice(0, 2)
-}
+export function FamilyTour({ personId, onClose }: { personId: string; onClose: () => void }) {
+  const [current, setCurrent] = useState(0)
+  const { graph, isError, refetch } = useFamily()
+  const steps = useMemo(() => (graph?.people.has(personId) ? ancestorSteps(graph, personId) : []), [graph, personId])
+  const last = steps.length - 1
+  const go = (step: number) => setCurrent(Math.max(0, Math.min(last, step)))
 
-function genderBg(gender: string): string {
-  switch (gender) {
-    case "female": return "bg-pink-100 text-pink-700"
-    case "male": return "bg-blue-100 text-blue-700"
-    default: return "bg-sage-100 text-sage-800"
-  }
-}
-
-export function FamilyTour({ personId, onClose }: FamilyTourProps) {
-  const [currentStep, setCurrentStep] = useState(0)
-
-  // Fetch ancestor trail to build tour steps
-  const { data: trailData, error, refetch } = useQuery<{ places: MapPlace[]; person_name: string; ancestor_count: number }>({
-    queryKey: ["family-tour", personId],
-    queryFn: async () => {
-      const res = await api.get(`/map/ancestor-trail/${personId}`, { params: { max_generations: 5 } })
-      return res.data
-    },
-  })
-
-  // Build tour steps from ancestor trail
-  const steps: TourStep[] = []
-  if (trailData) {
-    // Group by person, pick one place per person (birth preferred)
-    const personMap = new Map<string, MapPlace[]>()
-    for (const p of trailData.places) {
-      const list = personMap.get(p.person_id) ?? []
-      list.push(p)
-      personMap.set(p.person_id, list)
-    }
-
-    for (const [pid, places] of personMap) {
-      const birth = places.find((p) => p.place_type === "birth")
-      const any = birth ?? places[0]
-      if (!any) continue
-
-      const birthYear = places.find((p) => p.place_type === "birth")?.year
-      const deathPlace = places.find((p) => p.place_type === "death")
-
-      steps.push({
-        personId: pid,
-        name: any.person_name,
-        birthYear: birthYear ? String(birthYear) : null,
-        deathYear: deathPlace?.year ? String(deathPlace.year) : null,
-        isLiving: !deathPlace,
-        profilePhotoUrl: any.profile_photo_url,
-        gender: "unknown",
-        birthPlace: birth ? [birth.city, birth.country].filter(Boolean).join(", ") : null,
-        occupation: null,
-        generation: any.generation,
-        generationLabel: getGenLabel(any.generation),
-      })
-    }
-
-    // Sort by generation, then by name
-    steps.sort((a, b) => a.generation - b.generation || a.name.localeCompare(b.name))
-  }
-
-  // Deduplicate by generation for the tour — show one "stop" per generation
-  const generationStops = new Map<number, TourStep[]>()
-  for (const step of steps) {
-    const list = generationStops.get(step.generation) ?? []
-    list.push(step)
-    generationStops.set(step.generation, list)
-  }
-  const tourStops = [...generationStops.entries()].sort((a, b) => a[0] - b[0])
-
-  const totalStops = tourStops.length
-  const currentGenPeople = tourStops[currentStep]?.[1] ?? []
-  const currentGenLabel = tourStops[currentStep] !== undefined ? getGenLabel(tourStops[currentStep]![0]) : ""
-
-  useEffect(() => {
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "ArrowRight" && currentStep < totalStops - 1) setCurrentStep((s) => s + 1)
-      if (e.key === "ArrowLeft" && currentStep > 0) setCurrentStep((s) => s - 1)
-    }
-    document.addEventListener("keydown", handleKey)
-    return () => document.removeEventListener("keydown", handleKey)
-  }, [currentStep, totalStops])
-
-  if (!trailData) {
+  if (!graph) {
     return (
       <Modal onClose={onClose} className="flex max-w-sm flex-col items-center gap-3 p-8">
         <ModalTitle className="sr-only">Meet Your Family</ModalTitle>
-        <LoadState error={error} onRetry={refetch} what="your family" />
-      </Modal>
-    )
-  }
-
-  if (totalStops === 0) {
-    return (
-      <Modal onClose={onClose} className="max-w-sm p-8 text-center">
-          <ModalTitle className="sr-only">Meet Your Family</ModalTitle>
-          <p className="text-sage-400 text-sm">Not enough data to create a tour yet. Add birth/death locations to your ancestors.</p>
-          <button onClick={onClose} className="mt-4 text-sm font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">Close</button>
+        <LoadState error={isError} onRetry={refetch} what="your family" />
       </Modal>
     )
   }
 
   return (
     <Modal onClose={onClose} className="max-w-lg overflow-hidden">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-primary-darker to-bg-dark px-6 py-4 flex items-center justify-between">
+      <div
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") go(current + 1)
+          if (e.key === "ArrowLeft") go(current - 1)
+        }}
+      >
+        <div className="flex items-center justify-between bg-gradient-to-r from-primary-darker to-bg-dark px-6 py-4">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" />
-            <ModalTitle className="text-white font-bold">Meet Your Family</ModalTitle>
+            <ModalTitle className="font-bold text-white">Meet Your Family</ModalTitle>
           </div>
-          <ModalClose aria-label="Close" className="text-white/60 hover:text-white transition-colors">
+          <ModalClose aria-label="Close" className="text-white/70 transition-colors hover:text-white">
             <X className="h-5 w-5" />
           </ModalClose>
         </div>
 
-        {/* Progress */}
         <div className="px-6 pt-4">
-          <div className="flex gap-1">
-            {tourStops.map((_, i) => (
-              <div key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i <= currentStep ? "bg-primary" : "bg-sage-200 dark:bg-dark-border")} />
+          <div className="flex gap-1" aria-hidden>
+            {steps.map((_, i) => (
+              <div key={i} className={cn("h-1 flex-1 rounded-full", i <= current ? "bg-primary" : "bg-sage-200 dark:bg-dark-border")} />
             ))}
           </div>
-          <p className="text-xs text-sage-400 dark:text-dark-text-muted mt-2">
-            Step {currentStep + 1} of {totalStops}
+          <p className="mt-2 text-xs text-sage-500">
+            Step {current + 1} of {steps.length}
           </p>
         </div>
 
-        {/* Content */}
         <div className="px-6 py-5">
-          <h3 className="text-lg font-bold text-primary-dark dark:text-primary mb-4">{currentGenLabel}</h3>
-
-          <div className="space-y-3 max-h-64 overflow-y-auto">
-            {currentGenPeople.map((person) => (
-              <Link
-                key={person.personId}
-                to="/person/$personId"
-                params={{ personId: person.personId }}
-                onClick={onClose}
-                className="flex items-center gap-3 bg-sage-50 dark:bg-dark-surface rounded-xl p-3 hover:bg-sage-100 dark:hover:bg-dark-card transition-colors group"
-              >
-                {person.profilePhotoUrl ? (
-                  <img src={person.profilePhotoUrl} alt="" className="w-12 h-12 rounded-full object-cover border-2 border-sage-200" />
-                ) : (
-                  <div className={cn("w-12 h-12 rounded-full flex items-center justify-center text-sm font-bold", genderBg(person.gender))}>
-                    {getInitials(person.name)}
+          <h3 className="mb-4 text-lg font-bold text-primary-dark dark:text-primary">{STEPS[current]}</h3>
+          <div className="max-h-72 space-y-3 overflow-y-auto">
+            {steps[current]?.map((id) => {
+              const person = graph.people.get(id)!
+              return (
+                <Link
+                  key={id}
+                  to="/person/$personId"
+                  params={{ personId: id }}
+                  onClick={onClose}
+                  className="flex items-center gap-3 rounded-xl bg-sage-50 p-3 transition-colors hover:bg-sage-100 dark:bg-dark-surface dark:hover:bg-dark-card"
+                >
+                  <Portrait person={person} size="xs" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-earth-900 dark:text-dark-text">{person.fullName}</p>
+                    <p className="text-sm text-sage-500">{[formatYears(person), person.occupation].filter(Boolean).join(" · ")}</p>
                   </div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-earth-900 dark:text-dark-text text-sm group-hover:text-primary-dark dark:group-hover:text-primary transition-colors">
-                    {person.name}
-                  </p>
-                  <p className="text-xs text-sage-400 dark:text-dark-text-muted">
-                    {person.birthYear ? `b. ${person.birthYear}` : ""}
-                    {person.deathYear ? ` \u2013 d. ${person.deathYear}` : ""}
-                    {person.isLiving && person.birthYear ? " \u2013 Living" : ""}
-                  </p>
-                  {person.birthPlace && (
-                    <p className="text-xs text-sage-400 flex items-center gap-1 mt-0.5">
-                      <MapPin className="h-3 w-3" /> {person.birthPlace}
-                    </p>
-                  )}
-                </div>
-              </Link>
-            ))}
+                </Link>
+              )
+            })}
           </div>
+          {current === last && last < STEPS.length - 1 && (
+            <p className="mt-4 text-sm text-sage-500">
+              {last === 0 ? "Nobody has added your parents yet." : "That's as far back as the tree goes, for now."}
+            </p>
+          )}
         </div>
 
-        {/* Navigation */}
-        <div className="px-6 pb-5 flex items-center justify-between">
+        <div className="flex items-center justify-between px-6 pb-5">
           <button
-            onClick={() => setCurrentStep((s) => Math.max(0, s - 1))}
-            disabled={currentStep === 0}
-            className="flex items-center gap-1 text-sm font-medium text-sage-400 hover:text-earth-900 disabled:opacity-30 transition-colors"
+            onClick={() => go(current - 1)}
+            disabled={current === 0}
+            className="flex items-center gap-1 text-sm font-medium text-sage-500 transition-colors hover:text-earth-900 disabled:opacity-30 dark:hover:text-dark-text"
           >
             <ChevronLeft className="h-4 w-4" /> Previous
           </button>
-
-          {currentStep < totalStops - 1 ? (
+          {current < last ? (
             <button
-              onClick={() => setCurrentStep((s) => s + 1)}
-              className="flex items-center gap-1 px-4 py-2 bg-primary text-earth-900 font-bold text-sm rounded-lg hover:bg-primary-dark hover:text-white transition-colors"
+              onClick={() => go(current + 1)}
+              className="flex items-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-earth-900 transition-colors hover:bg-primary-dark hover:text-white"
             >
               Next <ChevronRight className="h-4 w-4" />
             </button>
@@ -230,12 +123,13 @@ export function FamilyTour({ personId, onClose }: FamilyTourProps) {
             <Link
               to="/tree"
               onClick={onClose}
-              className="flex items-center gap-1.5 px-4 py-2 bg-primary text-earth-900 font-bold text-sm rounded-lg hover:bg-primary-dark hover:text-white transition-colors"
+              className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-earth-900 transition-colors hover:bg-primary-dark hover:text-white"
             >
-              <TreePine className="h-4 w-4" /> Explore the Tree
+              <TreePine className="h-4 w-4" /> Explore the tree
             </Link>
           )}
         </div>
+      </div>
     </Modal>
   )
 }

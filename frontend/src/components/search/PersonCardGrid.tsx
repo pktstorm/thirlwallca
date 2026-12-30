@@ -11,6 +11,8 @@ interface PersonCardGridProps {
   isError: boolean
   error: Error | null
   query: string
+  /** Whether anything has been asked for: words, or a filter */
+  searching: boolean
   sortBy: SortOption
   onSortChange: (sort: SortOption) => void
 }
@@ -47,6 +49,7 @@ export function PersonCardGrid({
   isError,
   error,
   query,
+  searching,
   sortBy,
   onSortChange,
 }: PersonCardGridProps) {
@@ -56,7 +59,7 @@ export function PersonCardGrid({
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h2 className="text-xl font-bold text-earth-900 dark:text-dark-text">Search Results</h2>
-          {!isLoading && query && (
+          {!isLoading && searching && (
             <span className="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-sm font-medium bg-primary/20 text-primary-dark dark:text-primary">
               {totalCount} {totalCount === 1 ? "result" : "results"}
             </span>
@@ -92,7 +95,7 @@ export function PersonCardGrid({
       )}
 
       {/* Empty state - no query */}
-      {!isLoading && !isError && !query && (
+      {!isLoading && !isError && !searching && (
         <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-sm px-6 py-16 text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-sage-50 dark:bg-dark-surface flex items-center justify-center">
             <Search className="h-8 w-8 text-sage-400 dark:text-dark-text-muted" />
@@ -102,23 +105,22 @@ export function PersonCardGrid({
           </h3>
           <p className="text-sage-400 dark:text-dark-text-muted text-sm max-w-md mx-auto">
             Enter a name, place, or keyword above to search through the family
-            tree and discover your ancestors.
+            tree, or choose a filter.
           </p>
         </div>
       )}
 
       {/* Empty state - no results */}
-      {!isLoading && !isError && query && persons.length === 0 && (
+      {!isLoading && !isError && searching && persons.length === 0 && (
         <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-sm px-6 py-16 text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-sage-50 dark:bg-dark-surface flex items-center justify-center">
             <Users className="h-8 w-8 text-sage-400 dark:text-dark-text-muted" />
           </div>
           <h3 className="text-lg font-bold text-earth-900 dark:text-dark-text mb-2">
-            No Ancestors Found
+            Nobody found
           </h3>
           <p className="text-sage-400 dark:text-dark-text-muted text-sm max-w-md mx-auto">
-            No results match &ldquo;{query}&rdquo;. Try adjusting your search
-            terms or filters.
+            {query ? <>Nobody matches &ldquo;{query}&rdquo;.</> : "Nobody matches."} Try other words or fewer filters.
           </p>
         </div>
       )}
