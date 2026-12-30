@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { signOut } from "aws-amplify/auth"
+import { api } from "@/lib/api"
 import { queryClient } from "@/lib/queryClient"
 
 interface User {
@@ -36,6 +37,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       user: s.user ? { ...s.user, linkedPersonId: personId } : null,
     })),
   logout: async () => {
+    // Photos are let through by cookies only the server can remove
+    await api.delete("/auth/me/photo-access", { timeout: 3000 }).catch(() => {})
     try {
       await signOut()
     } catch {

@@ -23,7 +23,7 @@ PUBLIC = {
 
 # Everything a viewer may change. Ownership is checked inside these.
 VIEWER_WRITES = {
-    "PUT /auth/me/linked-person", "DELETE /auth/me/linked-person",
+    "PUT /auth/me/linked-person", "DELETE /auth/me/linked-person", "DELETE /auth/me/photo-access",
     "POST /comments", "PUT /comments/{comment_id}", "DELETE /comments/{comment_id}", "POST /comments/{comment_id}/like",
     "POST /memories", "DELETE /memories/{memory_id}",
     "POST /questions", "POST /questions/{question_id}/answers",

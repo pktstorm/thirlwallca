@@ -12,6 +12,98 @@ resource "aws_cloudfront_function" "media_uri_rewrite" {
   EOF
 }
 
+# Pages like /tree exist only in the app, so every address without a file name
+# gets the app itself. Missing files and the API keep their own answers.
+resource "aws_cloudfront_function" "pages" {
+  name    = "${var.project_name}-pages"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  code    = <<-EOF
+    function handler(event) {
+      var request = event.request;
+      if (!/\.[a-z0-9]+$/i.test(request.uri)) {
+        request.uri = '/index.html';
+      }
+      return request;
+    }
+  EOF
+}
+
+locals {
+  # Also sent by `vite preview`, so the browser tests run under it
+  site_policy = jsondecode(file("${path.module}/headers.json")).contentSecurityPolicy
+}
+
+resource "aws_cloudfront_response_headers_policy" "security" {
+  for_each = {
+    site  = local.site_policy
+    files = "script-src 'none'; frame-ancestors 'none'" # uploads are never programs
+  }
+  name = "${var.project_name}-${each.key}"
+
+  security_headers_config {
+    strict_transport_security {
+      access_control_max_age_sec = 31536000
+      override                   = true
+    }
+    content_type_options {
+      override = true
+    }
+    frame_options {
+      frame_option = "DENY"
+      override     = true
+    }
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = true
+    }
+    content_security_policy {
+      content_security_policy = each.value
+      override                = true
+    }
+  }
+}
+
+# Key for the cookies that let signed-in browsers load photos. The API reads the
+# private half from Parameter Store: see backend/app/services/media_access.py
+resource "tls_private_key" "media" {
+  algorithm = "RSA"
+  rsa_bits  = 2048
+}
+
+resource "aws_cloudfront_public_key" "media" {
+  name        = "${var.project_name}-media"
+  encoded_key = tls_private_key.media.public_key_pem
+}
+
+resource "aws_cloudfront_key_group" "media" {
+  name  = "${var.project_name}-media"
+  items = [aws_cloudfront_public_key.media.id]
+}
+
+resource "aws_ssm_parameter" "media_key" {
+  name = "/${var.project_name}/media-key"
+  type = "SecureString"
+  value = jsonencode({
+    key_id      = aws_cloudfront_public_key.media.id
+    private_key = tls_private_key.media.private_key_pem
+  })
+}
+
+resource "aws_iam_role_policy" "media_key" {
+  name = "${var.project_name}-media-key"
+  role = var.server_role_name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "ssm:GetParameter"
+      Resource = aws_ssm_parameter.media_key.arn
+    }]
+  })
+}
+
 # OAC for media bucket
 resource "aws_cloudfront_origin_access_control" "media" {
   name                              = "${var.project_name}-media-oac"
@@ -73,6 +165,13 @@ resource "aws_cloudfront_distribution" "main" {
       }
     }
 
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.pages.arn
+    }
+
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security["site"].id
+
     viewer_protocol_policy = "redirect-to-https"
     min_ttl                = 0
     default_ttl            = 3600
@@ -94,6 +193,8 @@ resource "aws_cloudfront_distribution" "main" {
       }
     }
 
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security["site"].id
+
     viewer_protocol_policy = "redirect-to-https"
     min_ttl                = 0
     default_ttl            = 0
@@ -107,6 +208,9 @@ resource "aws_cloudfront_distribution" "main" {
     cached_methods   = ["GET", "HEAD"]
     target_origin_id = "s3-media"
 
+    # Who may load a photo. Off until the site is known to be sending the cookies.
+    trusted_key_groups = var.require_signed_media ? [aws_cloudfront_key_group.media.id] : null
+
     forwarded_values {
       query_string = false
       cookies {
@@ -119,23 +223,12 @@ resource "aws_cloudfront_distribution" "main" {
       function_arn = aws_cloudfront_function.media_uri_rewrite.arn
     }
 
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security["files"].id
+
     viewer_protocol_policy = "redirect-to-https"
     min_ttl                = 0
     default_ttl            = 86400  # 24 hours
     max_ttl                = 604800 # 7 days
-  }
-
-  # SPA fallback: return index.html for 404s (client-side routing)
-  custom_error_response {
-    error_code         = 404
-    response_code      = 200
-    response_page_path = "/index.html"
-  }
-
-  custom_error_response {
-    error_code         = 403
-    response_code      = 200
-    response_page_path = "/index.html"
   }
 
   restrictions {

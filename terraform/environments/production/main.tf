@@ -5,6 +5,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    tls = {
+      source  = "hashicorp/tls"
+      version = "~> 4.0"
+    }
   }
 }
 
@@ -118,6 +122,8 @@ module "cdn" {
   media_bucket_regional_domain = module.storage.media_bucket_regional_domain
   media_bucket_arn             = module.storage.media_bucket_arn
   media_bucket_name            = module.storage.media_bucket_name
+  server_role_name             = module.compute.role_name
+  require_signed_media         = var.require_signed_media
 }
 
 module "backup" {
