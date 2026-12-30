@@ -13,9 +13,9 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -65,20 +65,20 @@ def _get_signing_key(token: str, jwks: dict[str, Any]) -> dict[str, Any]:
     unverified_header = jwt.get_unverified_header(token)
     kid = unverified_header.get("kid")
     if kid is None:
-        raise JWTError("Token header missing 'kid'")
+        raise jwt.PyJWTError("Token header missing 'kid'")
 
     for key in jwks.get("keys", []):
         if key.get("kid") == kid:
             return key
 
-    raise JWTError(f"Unable to find matching key for kid: {kid}")
+    raise jwt.PyJWTError(f"Unable to find matching key for kid: {kid}")
 
 
 async def _find_signing_key(token: str) -> dict[str, Any]:
     """The key this token was signed with, asking Cognito again if its keys changed."""
     try:
         return _get_signing_key(token, await _get_jwks())
-    except JWTError:
+    except jwt.PyJWTError:
         return _get_signing_key(token, await _get_jwks(newer_than=time.monotonic() - JWKS_REFRESH_SECONDS))
 
 
@@ -95,15 +95,12 @@ def _decode_cognito_token(token: str, signing_key: dict[str, Any]) -> dict[str, 
     )
     claims: dict[str, Any] = jwt.decode(
         token,
-        signing_key,
+        jwt.PyJWK(signing_key, algorithm="RS256").key,
         algorithms=["RS256"],
         audience=settings.cognito_client_id,
         issuer=issuer,
-        options={
-            "verify_aud": True,
-            "verify_iss": True,
-            "verify_exp": True,
-        },
+        leeway=30,  # the server's clock may be a little slow
+        options={"require": ["exp", "aud", "iss", "sub"]},
     )
     return claims
 
@@ -228,7 +225,7 @@ async def get_current_user(
     try:
         signing_key = await _find_signing_key(token)
         claims = _decode_cognito_token(token, signing_key)
-    except (JWTError, httpx.HTTPError, KeyError) as exc:
+    except (jwt.PyJWTError, httpx.HTTPError, KeyError) as exc:
         logger.warning("JWT validation failed: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

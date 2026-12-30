@@ -2,10 +2,10 @@
 
 import time
 
+import jwt
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from jose import jwk, jwt
 
 from app.auth import cognito
 from app.deps import get_db
@@ -23,10 +23,7 @@ def _new_key():
         serialization.PrivateFormat.PKCS8,
         serialization.NoEncryption(),
     ).decode()
-    public = key.public_key().public_bytes(
-        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
-    ).decode()
-    return private, public
+    return private, key.public_key()
 
 
 PRIVATE, PUBLIC = _new_key()
@@ -42,12 +39,12 @@ def _token(key=PRIVATE, alg="RS256", kid="k1", **changes):
         "exp": int(time.time()) + 600,
         **changes,
     }
-    return jwt.encode(claims, key, algorithm=alg, headers={"kid": kid})
+    return jwt.encode({k: v for k, v in claims.items() if v is not None}, key, algorithm=alg, headers={"kid": kid})
 
 
 @pytest.fixture
 async def client(db, monkeypatch):
-    public_jwk = {**jwk.construct(PUBLIC, "RS256").to_dict(), "kid": "k1"}
+    public_jwk = {**jwt.algorithms.RSAAlgorithm.to_jwk(PUBLIC, as_dict=True), "kid": "k1", "alg": "RS256", "use": "sig"}
     monkeypatch.setattr(cognito.settings, "cognito_user_pool_id", POOL)
     monkeypatch.setattr(cognito.settings, "cognito_client_id", CLIENT)
     monkeypatch.setattr(cognito, "_jwks_cache", {"keys": [public_jwk]})
@@ -80,6 +77,8 @@ async def test_a_genuine_token_is_accepted(client):
         pytest.param(_token(kid="unknown"), id="unknown key"),
         pytest.param(_token(key="guess", alg="HS256"), id="wrong algorithm"),
         pytest.param(_token(exp=int(time.time()) - 60), id="expired"),
+        pytest.param(_token(exp=None), id="never expires"),
+        pytest.param(_token(key="", alg="none"), id="not signed"),
         pytest.param(_token(aud="another-app"), id="another app"),
         pytest.param(_token(iss="https://example.com"), id="another issuer"),
     ],

@@ -220,9 +220,8 @@ audit: ## Check dependencies for known vulnerabilities
 	cd frontend && yarn npm audit --all --recursive
 	cd backend && pipx run pip-audit --path "$$(poetry run python -c 'import site; print(site.getsitepackages()[0])')" $(AUDIT_IGNORES)
 
-# No fixed release exists, and none is reachable here: tokens are only accepted
-# as RS256, nothing is signed with ecdsa, and Pillow's ImageMath isn't used.
-AUDIT_IGNORES := --ignore-vuln PYSEC-2026-4298 --ignore-vuln PYSEC-2026-1325 --ignore-vuln CVE-2026-137940
+# No fixed release exists, and Pillow's ImageMath, which this is about, isn't used.
+AUDIT_IGNORES := --ignore-vuln CVE-2026-137940
 
 # ============================================================
 # User Management (AWS Cognito)
