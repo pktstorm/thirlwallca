@@ -77,8 +77,11 @@ docker/            Docker Compose for local PostgreSQL
 - Access control: every router in `app/main.py` is mounted with a policy from `auth/rbac.py`; only health, auth and signup are public. `tests/test_access_control.py` fails if a route is left open. Take authorship from `current_user`, never from the request body
 - Audit logging is automatic: `services/change_log.py` records every created, changed or deleted row. Call `log_audit()` only for things it can't see, or for people, users and signup codes, which it leaves to their handlers
 - Always `Depends(get_db, scope="function")`, so the save is committed before the answer is sent (a test checks this)
-- Errors people should read use 400, 409, 410 or 422. CloudFront replaces every 403 and 404 with the app's own page
+- Errors people should read use 400, 409, 410 or 422. CloudFront replaces every 403 and 404 with the app's own page until the change in `docs/security.md` is applied
+- `components/media/MediaView.tsx` shows any kind of file: picture, film, recording or document
 - Files: `services/storage.py` decides what may be uploaded and what it is called. Never trust a key, type or bucket from the browser, and delete files as a background task after the row is gone
+- Photos: `services/media_access.py` sends signed cookies with `GET /auth/me`, and CloudFront will ask for them once switched on (`docs/security.md`). Pages under `_authenticated` wait for that answer
+- The Content-Security-Policy is in `terraform/modules/cdn/headers.json`; the browser tests run under it. No inline scripts and none from other sites
 - Calls to AWS are blocking: wrap them in `asyncio.to_thread`
 - Error capture middleware stores 500s in error_logs table
 - Use `values_callable=lambda e: [m.value for m in e]` on Enum columns for PostgreSQL compatibility

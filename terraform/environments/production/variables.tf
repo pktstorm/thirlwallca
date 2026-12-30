@@ -40,3 +40,9 @@ variable "db_password" {
   description = "PostgreSQL password for production"
   sensitive   = true
 }
+
+variable "require_signed_media" {
+  type        = bool
+  description = "Turn on only once the site is sending photo cookies: see docs/security.md"
+  default     = false
+}

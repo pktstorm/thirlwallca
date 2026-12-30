@@ -91,7 +91,8 @@ function AuthenticatedLayout() {
       )}
       {/* Page headers are positioned against this, so they start below the banner */}
       <div className="relative">
-        <Outlet />
+        {/* The answer that says who this is also lets the browser load photos */}
+        {user ? <Outlet /> : <div className="min-h-dvh bg-sage-50 dark:bg-bg-dark" />}
       </div>
       <MobileBottomNav />
     </>

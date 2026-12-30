@@ -1,0 +1,50 @@
+# Turning on the AWS protections
+
+These settings are in Terraform but do nothing until they are applied. Apply them in this order, so photos never stop loading.
+
+## 1. Deploy the site
+
+It has to know about photo cookies before anything asks for them.
+
+```bash
+make deploy
+```
+
+## 2. Apply the network and CloudFront changes
+
+```bash
+terraform -chdir=terraform/environments/production init
+```
+
+```bash
+terraform -chdir=terraform/environments/production plan -var-file=production.tfvars -target=module.network -target=module.cdn -out=security.tfplan
+```
+
+It should destroy nothing and not mention `aws_instance`. If it does either, stop. Otherwise:
+
+```bash
+terraform -chdir=terraform/environments/production apply security.tfplan
+```
+
+This:
+
+- limits the API server to traffic from CloudFront (`make ssh` still works)
+- sends the usual browser security headers
+- lets the API's own "not found" and "not allowed" answers through, instead of replacing them with the home page
+- makes the key for photo cookies
+
+To limit where `make ssh` works from, set `allowed_ssh_cidr` when you plan, for example with `TF_VAR_allowed_ssh_cidr=203.0.113.4/32`. Set it every time, or the next apply undoes it. This repository is public, so keep your home address out of it.
+
+## 3. Require people to be signed in to see photos
+
+Wait at least 10 minutes, so the API has picked up the key. Sign in to the site and look in your browser's developer tools under Application > Cookies (Storage in Firefox and Safari): there should be three whose names begin with `CloudFront-`, with the path `/media`.
+
+Only then add this to `production.tfvars` and repeat step 2:
+
+```
+require_signed_media = true
+```
+
+Check that photos load when you're signed in, and not in a private window. If photos stop loading, set it back to `false` and apply again.
+
+Each visit renews the cookies for a week.

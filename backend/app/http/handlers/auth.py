@@ -3,7 +3,7 @@
 Signing in itself happens between the browser and Cognito.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +13,7 @@ from app.deps import get_db
 from app.domain.models import Person, User
 from app.http.schemas.auth import LinkPersonRequest, UserResponse
 from app.services.audit_service import log_audit
+from app.services.media_access import allow_photos, stop_photos
 
 router = APIRouter()
 
@@ -28,9 +29,16 @@ def _may_change_link(user: User) -> None:
 
 
 @router.get("/me", response_model=UserResponse)
-async def get_me(current_user: User = Depends(get_current_user)):
-    """Return the currently authenticated user's profile."""
+async def get_me(request: Request, response: Response, current_user: User = Depends(get_current_user)):
+    """Return the currently authenticated user's profile, and let their browser load photos."""
+    await allow_photos(request, response)
     return UserResponse.model_validate(current_user)
+
+
+@router.delete("/me/photo-access", status_code=status.HTTP_204_NO_CONTENT)
+async def end_photo_access(response: Response, current_user: User = Depends(get_current_user)):
+    """Called on signing out, so the next person on this computer can't load photos."""
+    stop_photos(response)
 
 
 @router.put("/me/linked-person", response_model=UserResponse)

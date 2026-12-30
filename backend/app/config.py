@@ -10,6 +10,8 @@ class Settings(BaseSettings):
 
     s3_media_bucket: str = "thirlwall-media"
     s3_region: str = "us-east-1"
+    # Where Terraform keeps the key for photo cookies: see services/media_access.py
+    media_key_parameter: str = "/thirlwall/media-key"
 
     # Public site address, used to build the links we email to people
     frontend_url: str = "https://thirlwall.ca"
