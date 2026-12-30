@@ -14,12 +14,12 @@ asyncpg = "*"
 alembic = "*"
 pydantic = "*"
 pydantic-settings = "*"
-python-jose = {extras = ["cryptography"], version = "*"}
 httpx = "*"
 boto3 = "*"
 python-multipart = "*"
 email-validator = "^2.3.0"
 pillow = "^13.0.0"
+pyjwt = {version = "^2", extras = ["crypto"]}
 
 [tool.poetry.group.dev.dependencies]
 pytest = "*"
