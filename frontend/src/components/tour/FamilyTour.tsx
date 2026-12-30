@@ -5,6 +5,8 @@ import { ChevronRight, ChevronLeft, X, MapPin, TreePine, Sparkles } from "lucide
 import { api } from "../../lib/api"
 import { cn } from "../../lib/utils"
 import type { MapPlace } from "../../types/location"
+import { Modal, ModalClose, ModalTitle } from "../ui/modal"
+import { LoadState } from "../layout/ProblemPage"
 
 interface TourStep {
   personId: string
@@ -55,7 +57,7 @@ export function FamilyTour({ personId, onClose }: FamilyTourProps) {
   const [currentStep, setCurrentStep] = useState(0)
 
   // Fetch ancestor trail to build tour steps
-  const { data: trailData, isLoading } = useQuery<{ places: MapPlace[]; person_name: string; ancestor_count: number }>({
+  const { data: trailData, error, refetch } = useQuery<{ places: MapPlace[]; person_name: string; ancestor_count: number }>({
     queryKey: ["family-tour", personId],
     queryFn: async () => {
       const res = await api.get(`/map/ancestor-trail/${personId}`, { params: { max_generations: 5 } })
@@ -116,48 +118,43 @@ export function FamilyTour({ personId, onClose }: FamilyTourProps) {
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose()
       if (e.key === "ArrowRight" && currentStep < totalStops - 1) setCurrentStep((s) => s + 1)
       if (e.key === "ArrowLeft" && currentStep > 0) setCurrentStep((s) => s - 1)
     }
     document.addEventListener("keydown", handleKey)
     return () => document.removeEventListener("keydown", handleKey)
-  }, [onClose, currentStep, totalStops])
+  }, [currentStep, totalStops])
 
-  if (isLoading) {
+  if (!trailData) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-        <div className="bg-white dark:bg-dark-card rounded-2xl p-8 flex flex-col items-center gap-3">
-          <Sparkles className="h-8 w-8 text-primary-dark dark:text-primary animate-pulse" />
-          <p className="text-sage-400 text-sm">Preparing your family tour...</p>
-        </div>
-      </div>
+      <Modal onClose={onClose} className="flex max-w-sm flex-col items-center gap-3 p-8">
+        <ModalTitle className="sr-only">Meet Your Family</ModalTitle>
+        <LoadState error={error} onRetry={refetch} what="your family" />
+      </Modal>
     )
   }
 
   if (totalStops === 0) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
-        <div className="bg-white dark:bg-dark-card rounded-2xl p-8 max-w-sm text-center" onClick={(e) => e.stopPropagation()}>
+      <Modal onClose={onClose} className="max-w-sm p-8 text-center">
+          <ModalTitle className="sr-only">Meet Your Family</ModalTitle>
           <p className="text-sage-400 text-sm">Not enough data to create a tour yet. Add birth/death locations to your ancestors.</p>
           <button onClick={onClose} className="mt-4 text-sm font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">Close</button>
-        </div>
-      </div>
+      </Modal>
     )
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-white dark:bg-dark-card rounded-2xl shadow-2xl max-w-lg w-full mx-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+    <Modal onClose={onClose} className="max-w-lg overflow-hidden">
         {/* Header */}
         <div className="bg-gradient-to-r from-primary-darker to-bg-dark px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary-dark dark:text-primary" />
-            <h2 className="text-white font-bold">Meet Your Family</h2>
+            <Sparkles className="h-5 w-5 text-primary" />
+            <ModalTitle className="text-white font-bold">Meet Your Family</ModalTitle>
           </div>
-          <button aria-label="Close" onClick={onClose} className="text-white/60 hover:text-white transition-colors">
+          <ModalClose aria-label="Close" className="text-white/60 hover:text-white transition-colors">
             <X className="h-5 w-5" />
-          </button>
+          </ModalClose>
         </div>
 
         {/* Progress */}
@@ -239,7 +236,6 @@ export function FamilyTour({ personId, onClose }: FamilyTourProps) {
             </Link>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

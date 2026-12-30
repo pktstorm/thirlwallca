@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { X, Upload, Loader2, Plus, Search, MapPin, Calendar, FileText } from "lucide-react"
 import { api, getErrorMessage } from "../../lib/api"
 import { useAuthStore } from "../../stores/authStore"
+import { Modal, ModalClose, ModalTitle } from "../ui/modal"
 
 interface MediaUploadModalProps {
   open: boolean
@@ -159,15 +160,13 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-white dark:bg-dark-card rounded-2xl shadow-xl border border-sage-200 dark:border-dark-border w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <Modal onClose={onClose} dirty={!!file} className="max-w-lg">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-sage-200 dark:border-dark-border">
-          <h2 className="text-lg font-bold text-earth-900 dark:text-dark-text">Add a photo or file</h2>
-          <button aria-label="Close" onClick={onClose} className="p-1 text-sage-400 hover:text-earth-900 transition-colors">
+          <ModalTitle className="text-lg font-bold text-earth-900 dark:text-dark-text">Add a photo or file</ModalTitle>
+          <ModalClose aria-label="Close" className="p-1 text-sage-400 hover:text-earth-900 transition-colors">
             <X className="h-5 w-5" />
-          </button>
+          </ModalClose>
         </div>
 
         <div className="px-6 py-5 space-y-4">
@@ -294,7 +293,7 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
           )}
           {!uploading && <div />}
           <div className="flex gap-2">
-            <button onClick={onClose} className="px-3 py-2 text-sm text-sage-400">Cancel</button>
+            <ModalClose className="px-3 py-2 text-sm text-sage-400">Cancel</ModalClose>
             <button onClick={handleUpload} disabled={!file || uploading}
               className="flex items-center gap-1.5 px-4 py-2 bg-primary-dark text-white text-sm font-medium rounded-lg hover:bg-primary hover:text-earth-900 transition-colors disabled:opacity-50">
               <Upload className="h-4 w-4" />
@@ -302,7 +301,6 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

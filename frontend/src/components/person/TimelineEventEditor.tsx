@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Plus, Edit, Trash2, X, Check } from "lucide-react"
 import { formatDay } from "../../lib/dates"
 import { api } from "../../lib/api"
+import { confirm } from "../ui/confirm"
 
 interface TimelineEvent {
   id: string
@@ -210,7 +211,9 @@ export function TimelineEventEditor({ personId, events, canEdit }: TimelineEvent
                   <Edit className="h-3.5 w-3.5" />
                 </button>
                 <button
-                  onClick={() => deleteMutation.mutate(event.id)}
+                  onClick={async () => {
+                    if (await confirm({ title: `Delete “${event.title}”?`, action: "Delete", danger: true })) deleteMutation.mutate(event.id)
+                  }}
                   aria-label={`Delete ${event.title}`}
                   className="p-1 text-sage-400 hover:text-red-500 transition-colors"
                 >

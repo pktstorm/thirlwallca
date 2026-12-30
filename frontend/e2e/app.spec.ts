@@ -1,4 +1,4 @@
-import { API, expect, signIn, test, token } from "./helpers"
+import { API, expect, familyId, signIn, test, token } from "./helpers"
 
 test("signed-out visitors are sent to the login page", async ({ page }) => {
   await page.goto("/home")
@@ -106,4 +106,64 @@ test("a recipe opens", async ({ page }) => {
   await page.goto("/traditions")
   await page.getByText("Christmas pudding").first().click()
   await expect(page.getByText("Stir on the last Sunday before Advent.")).toBeVisible()
+})
+
+test("a relative who couldn't be connected isn't added twice", async ({ page, request, problems }) => {
+  await signIn(page)
+  let fail = true
+  await page.route("**/api/v1/relationships", (route) =>
+    fail && route.request().method() === "POST"
+      ? route.fulfill({ status: 409, json: { detail: "Please check the dates." } })
+      : route.fallback(),
+  )
+  const added: string[] = []
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/persons")) added.push(r.url())
+  })
+  await page.goto(`/tree/${await familyId(request)}`)
+  await page.getByRole("button", { name: "Add relative" }).first().click()
+  const choice = page.getByRole("button", { name: /child/i }).first()
+  if (await choice.isVisible()) await choice.click()
+  const form = page.getByRole("dialog")
+  await form.getByLabel(/First Name/).fill("Dora")
+  await form.getByLabel(/Last Name/).fill("Testperson")
+
+  // Typed things aren't thrown away by a stray key or tap
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("alertdialog")).toContainText("Leave without saving?")
+  await page.getByRole("button", { name: "Cancel" }).last().click()
+  await expect(form.getByLabel(/First Name/)).toHaveValue("Dora")
+
+  const save = form.locator("button[type=submit]")
+  await save.click()
+  await expect(form).toContainText("Dora was added, but not connected")
+  fail = false
+  await save.click()
+  await expect(form).toBeHidden()
+  expect(added).toHaveLength(1)
+  problems.length = 0 // the failure above was the point
+})
+
+test("deleting asks first", async ({ page, request }) => {
+  await signIn(page)
+  const deleted: string[] = []
+  page.on("request", (r) => {
+    if (r.method() === "DELETE") deleted.push(r.url())
+  })
+  await page.goto(`/person/${await familyId(request)}`)
+  await page.getByRole("button", { name: "Delete", exact: true }).click()
+  await expect(page.getByRole("alertdialog")).toContainText("Delete Clara Testperson?")
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await expect(page.getByRole("alertdialog")).toBeHidden()
+  expect(deleted).toEqual([])
+})
+
+test("viewers are told when something is for editors", async ({ page }) => {
+  await signIn(page)
+  await page.route("**/api/v1/auth/me", async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), role: "viewer" } })
+  })
+  await page.goto("/family-stories/new")
+  await expect(page.getByRole("heading", { name: "Only editors can add this" })).toBeVisible()
 })

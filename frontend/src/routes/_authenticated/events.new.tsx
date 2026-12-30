@@ -4,9 +4,14 @@ import { useMutation } from "@tanstack/react-query"
 import { Save, Loader2 } from "lucide-react"
 import { api } from "../../lib/api"
 import { AppHeader } from "../../components/layout/AppHeader"
+import { EditorsOnly } from "../../components/layout/EditorsOnly"
 
 export const Route = createFileRoute("/_authenticated/events/new")({
-  component: NewEventPage,
+  component: () => (
+    <EditorsOnly>
+      <NewEventPage />
+    </EditorsOnly>
+  ),
 })
 
 function NewEventPage() {

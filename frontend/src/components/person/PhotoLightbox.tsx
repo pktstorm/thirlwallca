@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from "react"
 import { X, ChevronLeft, ChevronRight } from "lucide-react"
+import { Modal, ModalClose, ModalTitle } from "../ui/modal"
 
 interface MediaItem {
   id: string
@@ -28,25 +29,24 @@ export function PhotoLightbox({ items, currentIndex, onClose, onNavigate }: Phot
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose()
       if (e.key === "ArrowLeft") handlePrev()
       if (e.key === "ArrowRight") handleNext()
     }
     document.addEventListener("keydown", handleKeyDown)
     return () => document.removeEventListener("keydown", handleKeyDown)
-  }, [onClose, handlePrev, handleNext])
+  }, [handlePrev, handleNext])
 
   if (!current) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90" onClick={onClose}>
+    <Modal onClose={onClose} className="fixed inset-0 flex max-w-none items-center justify-center rounded-none border-0 bg-black/90 dark:bg-black/90">
+      <ModalTitle className="sr-only">{current.title ?? "Photo"}</ModalTitle>
+      <div className="absolute inset-0" onClick={onClose} />
       {/* Close button */}
-      <button aria-label="Close"
-        onClick={onClose}
-        className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10"
-      >
-        <X className="h-5 w-5" />
-      </button>
+      <ModalClose aria-label="Close"
+        className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10">
+            <X className="h-5 w-5" />
+          </ModalClose>
 
       {/* Counter */}
       <div className="absolute top-4 left-1/2 -translate-x-1/2 text-white/60 text-sm">
@@ -56,7 +56,7 @@ export function PhotoLightbox({ items, currentIndex, onClose, onNavigate }: Phot
       {/* Prev button */}
       {items.length > 1 && (
         <button aria-label="Previous photo"
-          onClick={(e) => { e.stopPropagation(); handlePrev() }}
+          onClick={handlePrev}
           className="absolute left-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10"
         >
           <ChevronLeft className="h-6 w-6" />
@@ -67,14 +67,13 @@ export function PhotoLightbox({ items, currentIndex, onClose, onNavigate }: Phot
       <img
         src={`/media/${current.s3_key}`}
         alt={current.title ?? "Photo"}
-        className="max-w-[90vw] max-h-[85vh] object-contain rounded-lg"
-        onClick={(e) => e.stopPropagation()}
+        className="relative max-w-[90vw] max-h-[85vh] object-contain rounded-lg"
       />
 
       {/* Next button */}
       {items.length > 1 && (
         <button aria-label="Next photo"
-          onClick={(e) => { e.stopPropagation(); handleNext() }}
+          onClick={handleNext}
           className="absolute right-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10"
         >
           <ChevronRight className="h-6 w-6" />
@@ -87,6 +86,6 @@ export function PhotoLightbox({ items, currentIndex, onClose, onNavigate }: Phot
           {current.title}
         </div>
       )}
-    </div>
+    </Modal>
   )
 }

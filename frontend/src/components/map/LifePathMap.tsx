@@ -8,6 +8,7 @@ import { api } from "../../lib/api"
 import type { MapPlace } from "../../types/location"
 import { cn } from "../../lib/utils"
 import { LoadState } from "../layout/ProblemPage"
+import { Modal, ModalClose, ModalTitle } from "../ui/modal"
 
 interface LifePathMapProps {
   personId: string
@@ -143,8 +144,8 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
 
   if (stops.length === 0) {
     return (
-      <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center" onClick={onClose}>
-        <div className="bg-white dark:bg-dark-card rounded-2xl p-8 max-w-sm text-center" onClick={(e) => e.stopPropagation()}>
+      <Modal onClose={onClose} className="max-w-sm p-8 text-center">
+          <ModalTitle className="sr-only">{personName}&apos;s Life Path</ModalTitle>
           {trailData ? (
             <>
               <MapPin className="h-10 w-10 text-sage-400 mx-auto mb-3" />
@@ -156,24 +157,23 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
             <LoadState error={error} onRetry={refetch} what="the map" />
           )}
           <button onClick={onClose} className="mt-4 text-sm text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary">Close</button>
-        </div>
-      </div>
+      </Modal>
     )
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/90 flex flex-col">
+    <Modal onClose={onClose} className="fixed inset-0 flex max-w-none flex-col rounded-none border-0 bg-black dark:bg-black">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 bg-black/50">
         <div>
-          <h2 className="text-white font-bold text-lg">{personName}&apos;s Life Path</h2>
+          <ModalTitle className="text-white font-bold text-lg">{personName}&apos;s Life Path</ModalTitle>
           <p className="text-white/60 text-xs">
             {stops.length} locations &bull; {stops[0]?.year ?? "?"} &ndash; {stops[stops.length - 1]?.year ?? "?"}
           </p>
         </div>
-        <button aria-label="Close" onClick={onClose} className="p-2 text-white/60 hover:text-white transition-colors">
-          <X className="h-5 w-5" />
-        </button>
+        <ModalClose aria-label="Close" className="p-2 text-white/60 hover:text-white transition-colors">
+            <X className="h-5 w-5" />
+          </ModalClose>
       </div>
 
       {/* Map */}
@@ -267,6 +267,6 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

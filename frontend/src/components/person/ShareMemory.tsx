@@ -4,6 +4,7 @@ import { MessageSquare, Plus, Loader2, User, Trash2 } from "lucide-react"
 import { api } from "../../lib/api"
 import { useAuthStore } from "../../stores/authStore"
 import { timeAgo } from "../../lib/dates"
+import { confirm } from "../ui/confirm"
 
 interface Memory {
   id: string
@@ -141,7 +142,9 @@ export function ShareMemory({ personId, personName }: ShareMemoryProps) {
                 </div>
                 {user?.id === m.author_id && (
                   <button
-                    onClick={() => deleteMutation.mutate(m.id)}
+                    onClick={async () => {
+                      if (await confirm({ title: "Delete this memory?", action: "Delete", danger: true })) deleteMutation.mutate(m.id)
+                    }}
                     aria-label="Delete this memory"
                     className="p-1 text-sage-400 hover:text-red-500 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100 pointer-fine:focus-within:opacity-100 transition-all flex-shrink-0"
                   >

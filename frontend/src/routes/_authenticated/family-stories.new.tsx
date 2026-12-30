@@ -4,9 +4,14 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { Save, Plus, X, Search, Loader2 } from "lucide-react"
 import { api } from "../../lib/api"
 import { AppHeader } from "../../components/layout/AppHeader"
+import { EditorsOnly } from "../../components/layout/EditorsOnly"
 
 export const Route = createFileRoute("/_authenticated/family-stories/new")({
-  component: NewFamilyStoryPage,
+  component: () => (
+    <EditorsOnly>
+      <NewFamilyStoryPage />
+    </EditorsOnly>
+  ),
 })
 
 interface PersonResult {

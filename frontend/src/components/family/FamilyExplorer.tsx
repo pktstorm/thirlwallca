@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft, History, House, Pause, Play, SkipForward, Users, X } from "lucide-react"
-import { api } from "../../lib/api"
 import { formatYears, generationsFrom, longestAncestorLine } from "../../lib/family"
-import { useAuthStore } from "../../stores/authStore"
 import { AddMemberModal, type RelationshipType } from "../tree/AddMemberModal"
 import { eraFor } from "./era"
 import { FamilyError, FamilyLoading, FamilyMessage, FamilyShell } from "./FamilyShell"
@@ -14,6 +12,7 @@ import { Landscape } from "./Landscape"
 import { LifePanel } from "./LifePanel"
 import { useFamily } from "./useFamily"
 import { useTimeWalk } from "./useTimeWalk"
+import { usePersonActions } from "../../lib/usePersonActions"
 
 const PILL =
   "inline-flex h-12 shrink-0 items-center gap-2 rounded-full border border-black/5 bg-white/95 px-4 text-base font-medium text-earth-900 shadow-md transition-colors hover:bg-sage-100 focus-visible:outline-2 focus-visible:outline-primary-dark dark:border-white/10 dark:bg-dark-card dark:text-white dark:hover:bg-dark-surface"
@@ -50,7 +49,6 @@ export function FamilyExplorer({ personId }: { personId: string }) {
   const router = useRouter()
   const canGoBack = useCanGoBack()
   const queryClient = useQueryClient()
-  const setLinkedPersonId = useAuthStore((s) => s.setLinkedPersonId)
   const { user, graph, meId, relationTo, isError, refetch } = useFamily()
   const [adding, setAdding] = useState<RelationshipType | null>(null)
 
@@ -60,10 +58,8 @@ export function FamilyExplorer({ personId }: { personId: string }) {
   )
   const walk = useTimeWalk(personId, goTo)
 
-  const linkMe = useMutation({
-    mutationFn: async () => (await api.put("/auth/me/linked-person", { person_id: personId })).data,
-    onSuccess: (data: { linked_person_id: string }) => setLinkedPersonId(data.linked_person_id),
-  })
+  const shown = graph?.people.get(personId)
+  const { thisIsMe } = usePersonActions(personId, shown ? `${shown.firstName} ${shown.lastName}` : "")
 
   if (isError) return <FamilyShell><FamilyError onRetry={refetch} /></FamilyShell>
   if (!graph) return <FamilyShell><FamilyLoading /></FamilyShell>
@@ -137,13 +133,8 @@ export function FamilyExplorer({ personId }: { personId: string }) {
               person={person}
               relationTo={relationTo}
               onAdd={canEdit ? setAdding : undefined}
-              onThisIsMe={user && !user.linkedPersonId ? () => linkMe.mutate() : undefined}
+              onThisIsMe={user && !user.linkedPersonId ? thisIsMe : undefined}
             />
-            {linkMe.isError && (
-              <p role="alert" className="mx-auto max-w-sm rounded-xl bg-red-50 p-3 text-center text-red-700">
-                We couldn't link you to {person.firstName}. Someone else may already be linked to them.
-              </p>
-            )}
 
             <div className="mx-3 mt-6 rounded-3xl bg-white/95 shadow-xl xl:hidden dark:bg-dark-surface">
               <LifePanel key={personId} graph={graph} person={person} meId={meId} />

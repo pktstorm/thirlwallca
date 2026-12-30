@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import {
   X,
@@ -19,6 +19,7 @@ import { api } from "../../lib/api"
 import { formatDay, yearOf } from "../../lib/dates"
 import { personMediaQuery, personQuery } from "../../lib/personQueries"
 import { useAuthStore } from "../../stores/authStore"
+import { usePersonActions } from "../../lib/usePersonActions"
 
 interface PersonDetailPanelProps {
   personId: string | null
@@ -35,49 +36,13 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
   const navigate = useNavigate()
   const isOpen = personId !== null
   const user = useAuthStore((s) => s.user)
-  const setLinkedPersonId = useAuthStore((s) => s.setLinkedPersonId)
-  const queryClient = useQueryClient()
-  const [showUnlinkConfirm, setShowUnlinkConfirm] = useState(false)
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [showKebab, setShowKebab] = useState(false)
   const kebabRef = useRef<HTMLDivElement>(null)
   const canEdit = user?.role === "admin" || user?.role === "editor"
 
-  const linkMutation = useMutation({
-    mutationFn: async () => {
-      const res = await api.put("/auth/me/linked-person", { person_id: personId })
-      return res.data
-    },
-    onSuccess: (data: { linked_person_id: string | null }) => {
-      setLinkedPersonId(data.linked_person_id)
-      queryClient.invalidateQueries({ queryKey: ["tree"] })
-    },
-  })
-
-  const unlinkMutation = useMutation({
-    mutationFn: async () => {
-      const res = await api.delete("/auth/me/linked-person")
-      return res.data
-    },
-    onSuccess: () => {
-      setLinkedPersonId(null)
-      setShowUnlinkConfirm(false)
-      queryClient.invalidateQueries({ queryKey: ["tree"] })
-    },
-  })
-
-  const deleteMutation = useMutation({
-    mutationFn: async () => {
-      await api.delete(`/persons/${personId}`)
-    },
-    onSuccess: () => {
-      setShowDeleteConfirm(false)
-      queryClient.invalidateQueries({ queryKey: ["tree"] })
-      onClose()
-    },
-  })
-
   const { data: person, isLoading } = useQuery({ ...personQuery(personId ?? ""), enabled: !!personId })
+
+  const actions = usePersonActions(personId, person ? `${person.firstName} ${person.lastName}` : "", onClose)
 
   const { data: mediaItems } = useQuery({ ...personMediaQuery(personId ?? ""), enabled: !!personId })
 
@@ -159,7 +124,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
               {showKebab && (
                 <div className="absolute right-0 top-full mt-1 bg-white dark:bg-dark-card border border-sage-200 dark:border-dark-border rounded-lg shadow-lg dark:shadow-black/30 py-1 min-w-[160px]">
                   <button
-                    onClick={() => { setShowKebab(false); setShowDeleteConfirm(true) }}
+                    onClick={() => { setShowKebab(false); actions.remove() }}
                     className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -291,79 +256,25 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
 
             {/* This Is Me / This Is You */}
             {user?.linkedPersonId === personId ? (
-              <div className="relative">
                 <button
-                  onClick={() => setShowUnlinkConfirm(!showUnlinkConfirm)}
-                  disabled={user.role === "viewer"}
+                  onClick={actions.notMe}
+                  disabled={user.role === "viewer" || actions.busy}
                   title={user.role === "viewer" ? "If this is wrong, ask an admin to undo it" : undefined}
                   className="flex items-center gap-2 bg-sage-800 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-sage-700 transition-colors w-full justify-center"
                 >
                   <UserCheck className="h-4 w-4" />
                   This Is You
                 </button>
-                {showUnlinkConfirm && (
-                  <div className="absolute top-full mt-2 left-0 right-0 bg-white dark:bg-dark-card rounded-xl shadow-xl border border-sage-200 dark:border-dark-border p-3 z-50">
-                    <p className="text-xs text-earth-900 dark:text-dark-text mb-2">Unlink your account?</p>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => unlinkMutation.mutate()}
-                        disabled={unlinkMutation.isPending}
-                        className="flex-1 px-3 py-1.5 bg-red-500 text-white text-xs font-medium rounded-lg hover:bg-red-600 transition-colors"
-                      >
-                        {unlinkMutation.isPending ? "..." : "Unlink"}
-                      </button>
-                      <button
-                        onClick={() => setShowUnlinkConfirm(false)}
-                        className="flex-1 px-3 py-1.5 bg-sage-100 dark:bg-dark-surface text-sage-600 dark:text-dark-text-muted text-xs font-medium rounded-lg hover:bg-sage-200 transition-colors"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
             ) : !user?.linkedPersonId ? (
               <button
-                onClick={() => linkMutation.mutate()}
-                disabled={linkMutation.isPending}
+                onClick={actions.thisIsMe}
+                disabled={actions.busy}
                 className="flex items-center gap-2 bg-primary/10 text-primary-dark dark:text-primary px-4 py-2 rounded-xl text-sm font-medium hover:bg-primary/20 transition-colors w-full justify-center"
               >
                 <UserPlus className="h-4 w-4" />
-                {linkMutation.isPending ? "Linking..." : "This Is Me"}
+                This Is Me
               </button>
             ) : null}
-
-            {/* ─── Delete confirmation (triggered from kebab menu) ─── */}
-            {showDeleteConfirm && (
-              <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800/30 rounded-xl p-3 space-y-2">
-                <p className="text-xs text-red-800 dark:text-red-300 font-medium">
-                  Delete {person.firstName} {person.lastName}?
-                </p>
-                <p className="text-xs text-red-700 dark:text-red-400 leading-relaxed">
-                  This will permanently delete this person and all their relationships, timeline events, and comments.
-                </p>
-                {deleteMutation.isError && (
-                  <p className="text-xs text-red-600 font-medium">
-                    {(deleteMutation.error as Error)?.message || "Delete failed"}
-                  </p>
-                )}
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => deleteMutation.mutate()}
-                    disabled={deleteMutation.isPending}
-                    className="flex-1 px-3 py-1.5 bg-red-500 text-white text-xs font-medium rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50"
-                  >
-                    {deleteMutation.isPending ? "Deleting..." : "Delete"}
-                  </button>
-                  <button
-                    onClick={() => setShowDeleteConfirm(false)}
-                    className="flex-1 px-3 py-1.5 bg-white dark:bg-dark-surface text-sage-600 dark:text-dark-text-muted text-xs font-medium rounded-lg hover:bg-sage-100 dark:hover:bg-dark-card border border-sage-200 dark:border-dark-border transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
 
             {/* ─── Details Grid: Born + Died ─── */}
             <div className="grid grid-cols-2 gap-3">

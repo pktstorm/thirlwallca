@@ -204,7 +204,7 @@ function TraditionsPage() {
             <div className="text-center py-12 bg-white/80 dark:bg-dark-card/80 rounded-2xl border border-sage-200 dark:border-dark-border">
               <UtensilsCrossed className="h-10 w-10 text-sage-400 mx-auto mb-3" />
               <p className="text-sage-400 text-sm">No {categoryFilter !== "all" ? categoryFilter + "s" : "traditions"} yet.</p>
-              <p className="text-sage-400 text-xs mt-1">Be the first to share a family recipe or tradition!</p>
+              {canEdit && <p className="text-sage-400 text-xs mt-1">Be the first to share a family recipe or tradition!</p>}
             </div>
           )}
         </div>

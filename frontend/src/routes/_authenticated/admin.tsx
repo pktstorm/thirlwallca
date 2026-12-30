@@ -10,6 +10,7 @@ import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { cn } from "../../lib/utils"
 import { timeAgo } from "../../lib/dates"
+import { confirm } from "../../components/ui/confirm"
 
 export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
@@ -251,7 +252,6 @@ function UsersTab() {
     meta: { showsError: true },
   })
 
-  const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null)
 
   const pendingCount = signupRequests?.filter((r) => r.status === "pending").length ?? 0
 
@@ -378,7 +378,11 @@ function UsersTab() {
                     <td className="px-4 py-3">
                       <select aria-label={`Role for ${u.display_name}`}
                         value={u.role}
-                        onChange={(e) => roleMutation.mutate({ userId: u.id, role: e.target.value })}
+                        onChange={async (e) => {
+                          const role = e.target.value
+                          if (await confirm({ title: `Make ${u.display_name} ${role === "viewer" ? "a" : "an"} ${role}?`, body: ROLE_MEANS[role], action: "Change role" }))
+                            roleMutation.mutate({ userId: u.id, role })
+                        }}
                         className={cn("text-xs font-bold uppercase px-2 py-1 rounded-lg border-0 cursor-pointer", roleBadge(u.role))}
                       >
                         <option value="admin">Admin</option>
@@ -407,7 +411,10 @@ function UsersTab() {
                         </button>
                         {u.linked_person_id && (
                           <button
-                            onClick={() => unlinkMutation.mutate(u.id)}
+                            onClick={async () => {
+                              if (await confirm({ title: `Unlink ${u.display_name} from the tree?`, body: "They can choose who they are again.", action: "Unlink" }))
+                                unlinkMutation.mutate(u.id)
+                            }}
                             disabled={unlinkMutation.isPending}
                             className="text-xs text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors"
                             title="Undo their &quot;This is me&quot;, so they can choose again"
@@ -416,27 +423,24 @@ function UsersTab() {
                           </button>
                         )}
                         <button
-                          onClick={() => toggleActiveMutation.mutate(u.id)}
+                          onClick={async () => {
+                            if (!u.is_active || (await confirm({ title: `Turn off ${u.display_name}'s account?`, body: "They won't be able to sign in until you turn it back on.", action: "Turn off", danger: true })))
+                              toggleActiveMutation.mutate(u.id)
+                          }}
                           className="text-xs text-sage-400 hover:text-amber-600 transition-colors"
                         >
                           {u.is_active ? "Deactivate" : "Activate"}
                         </button>
-                        {confirmDeleteUserId === u.id ? (
-                          <span className="flex items-center gap-1">
-                            <button onClick={() => deleteUserMutation.mutate(u.id, { onSuccess: () => setConfirmDeleteUserId(null) })}
-                              className="text-xs text-red-600 font-medium hover:text-red-700">Confirm</button>
-                            <button onClick={() => setConfirmDeleteUserId(null)}
-                              className="text-xs text-sage-400">Cancel</button>
-                          </span>
-                        ) : (
-                          <button
-                            onClick={() => setConfirmDeleteUserId(u.id)}
-                            className="text-xs text-sage-400 hover:text-red-500 transition-colors"
-                            title="Delete user permanently"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        )}
+                        <button
+                          onClick={async () => {
+                            if (await confirm({ title: `Delete ${u.display_name}'s account?`, body: "This can't be undone. They stay in the family tree.", action: "Delete", danger: true }))
+                              deleteUserMutation.mutate(u.id)
+                          }}
+                          className="text-xs text-sage-400 hover:text-red-500 transition-colors"
+                          aria-label={`Delete ${u.display_name}'s account`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -714,7 +718,9 @@ function CodesTab() {
                 className="text-xs text-sage-400 hover:text-earth-900 transition-colors">
                 {c.is_active ? "Disable" : "Enable"}
               </button>
-              <button aria-label="Delete this code" onClick={() => deleteMutation.mutate(c.id)}
+              <button aria-label="Delete this code" onClick={async () => {
+                if (await confirm({ title: "Delete this signup code?", body: "Anyone who has it won't be able to join with it.", action: "Delete", danger: true })) deleteMutation.mutate(c.id)
+              }}
                 className="p-1 text-sage-400 hover:text-red-500 transition-colors">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -887,6 +893,12 @@ function ErrorsTab() {
 }
 
 // --- Main Admin Page ---
+
+const ROLE_MEANS: Record<string, string> = {
+  admin: "They'll be able to change anything, including who can sign in.",
+  editor: "They'll be able to add, change and delete people, photos and stories.",
+  viewer: "They'll be able to look around, comment and share memories, but not change the tree.",
+}
 
 function AdminPage() {
   const user = useAuthStore((s) => s.user)
