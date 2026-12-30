@@ -232,7 +232,9 @@ test("writing a life story, and talking about it", async ({ page, request, probl
   await expect(page.getByText("(you)")).toBeVisible()
   await expect(page.getByText("Family member")).toBeHidden()
 
+  const liked = page.waitForResponse((r) => r.url().endsWith("/like")) // it shows before it's saved
   await page.getByRole("button", { name: "Like, 0 so far" }).click()
+  await liked
   await page.reload()
   await expect(page.getByRole("button", { name: "Unlike, 1 so far" })).toBeVisible()
 })
