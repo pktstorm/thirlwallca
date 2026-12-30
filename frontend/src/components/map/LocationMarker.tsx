@@ -100,12 +100,12 @@ export function LocationMarker({ location, isSelected, onSelect }: LocationMarke
                   <p key={i} className="text-xs text-earth-800">{name}</p>
                 ))}
                 {location.persons.length > 5 && (
-                  <p className="text-[10px] text-sage-300">+{location.persons.length - 5} more</p>
+                  <p className="text-xs text-sage-400">+{location.persons.length - 5} more</p>
                 )}
               </div>
             )}
             {location.migrationCount > 0 && (
-              <p className="text-primary-dark text-xs font-medium mt-1">
+              <p className="text-primary-dark dark:text-primary text-xs font-medium mt-1">
                 {location.migrationCount} {location.migrationCount === 1 ? "migration" : "migrations"}
               </p>
             )}

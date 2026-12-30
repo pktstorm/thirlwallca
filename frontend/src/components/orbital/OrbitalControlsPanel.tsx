@@ -54,7 +54,7 @@ export function OrbitalControlsPanel() {
 
       <section className="px-4 py-3 space-y-2 border-b border-sage-200 dark:border-dark-border">
         <Toggle label="Re-center on single click" checked={orbital.recenterOnSingleClick} onChange={orbital.setRecenterOnSingleClick} />
-        <p className="text-[10px] text-sage-500">Default: double-click recenters</p>
+        <p className="text-xs text-sage-500">Default: double-click recenters</p>
       </section>
 
       <footer className="px-4 py-3">

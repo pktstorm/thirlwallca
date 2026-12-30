@@ -45,8 +45,8 @@ export function ProfileTabs({ activeTab, onTabChange, storyCount, mediaCount }: 
                 {tab.label}
                 {badge !== null && (
                   <span className={cn(
-                    "text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center",
-                    isActive ? "bg-primary/10 text-primary-dark" : "bg-sage-100 dark:bg-dark-surface text-sage-400",
+                    "text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center",
+                    isActive ? "bg-primary/10 text-primary-dark dark:text-primary" : "bg-sage-100 dark:bg-dark-surface text-sage-400",
                   )}>
                     {badge}
                   </span>

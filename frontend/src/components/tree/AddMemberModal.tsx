@@ -167,7 +167,7 @@ function PersonCombobox({
         <span className="flex-1 text-sm text-earth-900 dark:text-dark-text truncate">
           {selectedPerson.label}
         </span>
-        <button
+        <button aria-label="Choose someone else"
           type="button"
           onClick={handleClear}
           className="p-0.5 rounded hover:bg-sage-100 dark:hover:bg-dark-surface text-sage-400 hover:text-earth-900 dark:hover:text-dark-text transition-colors shrink-0"
@@ -180,7 +180,7 @@ function PersonCombobox({
 
   return (
     <div ref={containerRef} className="relative">
-      <input
+      <input aria-label="Search by name"
         ref={inputRef}
         type="text"
         value={query}
@@ -192,7 +192,7 @@ function PersonCombobox({
         onFocus={() => setIsOpen(true)}
         onKeyDown={handleKeyDown}
         placeholder="Search by name..."
-        className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2 px-3 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted/50 focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
+        className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2 px-3 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
       />
       {isOpen && (
         <ul
@@ -213,7 +213,7 @@ function PersonCombobox({
             </button>
           </li>
           {filtered.length === 0 && query.trim() && (
-            <li className="px-3 py-2 text-sm text-sage-300 dark:text-dark-text-muted">
+            <li className="px-3 py-2 text-sm text-sage-400 dark:text-dark-text-muted">
               No matches
             </li>
           )}
@@ -407,7 +407,7 @@ export function AddMemberModal({
       {/* Modal card */}
       <div className="relative w-full max-w-lg bg-white dark:bg-dark-card rounded-2xl shadow-2xl dark:shadow-black/30 p-8 max-h-[90vh] overflow-y-auto">
         {/* Close button */}
-        <button
+        <button aria-label="Close"
           onClick={onClose}
           className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-sage-100 dark:hover:bg-dark-surface text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors"
         >
@@ -417,7 +417,7 @@ export function AddMemberModal({
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <div className="bg-primary/10 rounded-lg p-2">
-            <TreePine className="h-5 w-5 text-primary-dark" />
+            <TreePine className="h-5 w-5 text-primary-dark dark:text-primary" />
           </div>
           <h2 className="text-xl font-bold text-earth-900 dark:text-dark-text">
             Add Family Member
@@ -427,7 +427,7 @@ export function AddMemberModal({
         {/* Success state */}
         {success && (
           <div className="flex flex-col items-center justify-center py-12 gap-3">
-            <CheckCircle className="h-12 w-12 text-primary" />
+            <CheckCircle className="h-12 w-12 text-primary-dark dark:text-primary" />
             <p className="text-lg font-semibold text-earth-900 dark:text-dark-text">
               Member added!
             </p>
@@ -440,51 +440,51 @@ export function AddMemberModal({
             {/* Name row */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
-                  First Name <span className="text-red-500">*</span>
+                <label htmlFor="add-member-modal-first-name" className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
+                  First Name <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
-                <input
+                <input id="add-member-modal-first-name"
                   type="text"
                   value={form.firstName}
                   onChange={(e) => updateField("firstName", e.target.value)}
-                  className={`w-full rounded-lg border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted/50 focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors ${
+                  className={`w-full rounded-lg border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors ${
                     errors.firstName ? "border-red-400" : "border-gray-200 dark:border-dark-border"
                   }`}
                   placeholder="John"
                 />
                 {errors.firstName && (
-                  <p className="mt-1 text-xs text-red-500">
+                  <p className="mt-1 text-xs text-red-700 dark:text-red-400">
                     {errors.firstName}
                   </p>
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
+                <label htmlFor="add-member-modal-middle-name" className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
                   Middle Name
                 </label>
-                <input
+                <input id="add-member-modal-middle-name"
                   type="text"
                   value={form.middleName}
                   onChange={(e) => updateField("middleName", e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted/50 focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
+                  className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
                   placeholder="William"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
-                  Last Name <span className="text-red-500">*</span>
+                <label htmlFor="add-member-modal-last-name" className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
+                  Last Name <span className="text-red-700 dark:text-red-400">*</span>
                 </label>
-                <input
+                <input id="add-member-modal-last-name"
                   type="text"
                   value={form.lastName}
                   onChange={(e) => updateField("lastName", e.target.value)}
-                  className={`w-full rounded-lg border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted/50 focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors ${
+                  className={`w-full rounded-lg border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors ${
                     errors.lastName ? "border-red-400" : "border-gray-200 dark:border-dark-border"
                   }`}
                   placeholder="Thirlwall"
                 />
                 {errors.lastName && (
-                  <p className="mt-1 text-xs text-red-500">
+                  <p className="mt-1 text-xs text-red-700 dark:text-red-400">
                     {errors.lastName}
                   </p>
                 )}
@@ -510,10 +510,10 @@ export function AddMemberModal({
 
             {/* Gender */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
+              <label htmlFor="add-member-modal-gender" className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
                 Gender
               </label>
-              <select
+              <select id="add-member-modal-gender"
                 value={form.gender}
                 onChange={(e) => updateField("gender", e.target.value as Gender)}
                 className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
@@ -527,10 +527,10 @@ export function AddMemberModal({
 
             {/* Birth Date */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
+              <label htmlFor="add-member-modal-birth-date" className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
                 Birth Date
               </label>
-              <input
+              <input id="add-member-modal-birth-date"
                 type="date"
                 value={form.birthDate}
                 onChange={(e) => updateField("birthDate", e.target.value)}
@@ -543,7 +543,7 @@ export function AddMemberModal({
                   onChange={(e) =>
                     updateField("birthDateApprox", e.target.checked)
                   }
-                  className="rounded border-gray-300 dark:border-dark-border text-primary-dark focus:ring-primary-dark/20 dark:bg-dark-surface"
+                  className="rounded border-gray-300 dark:border-dark-border text-primary-dark dark:text-primary focus:ring-primary-dark/20 dark:bg-dark-surface"
                 />
                 Approximate date
               </label>
@@ -551,29 +551,29 @@ export function AddMemberModal({
 
             {/* Birth Place */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
+              <label htmlFor="add-member-modal-birth-place" className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
                 Birth Place
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <input
+                <input id="add-member-modal-birth-place"
                   type="text"
                   value={form.birthCity}
                   onChange={(e) => updateField("birthCity", e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted/50 focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
+                  className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
                   placeholder="City"
                 />
-                <input
+                <input aria-label="State/Province"
                   type="text"
                   value={form.birthRegion}
                   onChange={(e) => updateField("birthRegion", e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted/50 focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
+                  className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
                   placeholder="State/Province"
                 />
-                <input
+                <input aria-label="Country"
                   type="text"
                   value={form.birthCountry}
                   onChange={(e) => updateField("birthCountry", e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted/50 focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
+                  className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
                   placeholder="Country"
                 />
               </div>
@@ -581,14 +581,14 @@ export function AddMemberModal({
 
             {/* Nicknames */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
+              <label htmlFor="add-member-modal-nicknames" className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
                 Nicknames
               </label>
-              <input
+              <input id="add-member-modal-nicknames"
                 type="text"
                 value={form.nicknames}
                 onChange={(e) => updateField("nicknames", e.target.value)}
-                className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted/50 focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
+                className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
                 placeholder="e.g. Jack, JT (comma-separated)"
               />
             </div>
@@ -600,7 +600,7 @@ export function AddMemberModal({
                   type="checkbox"
                   checked={form.isLiving}
                   onChange={(e) => updateField("isLiving", e.target.checked)}
-                  className="rounded border-gray-300 dark:border-dark-border text-primary-dark focus:ring-primary-dark/20 dark:bg-dark-surface"
+                  className="rounded border-gray-300 dark:border-dark-border text-primary-dark dark:text-primary focus:ring-primary-dark/20 dark:bg-dark-surface"
                 />
                 Is Living
               </label>
@@ -609,10 +609,10 @@ export function AddMemberModal({
             {/* Death Date (hidden if living) */}
             {!form.isLiving && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
+                <label htmlFor="add-member-modal-death-date" className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
                   Death Date
                 </label>
-                <input
+                <input id="add-member-modal-death-date"
                   type="date"
                   value={form.deathDate}
                   onChange={(e) => updateField("deathDate", e.target.value)}
@@ -625,7 +625,7 @@ export function AddMemberModal({
                     onChange={(e) =>
                       updateField("deathDateApprox", e.target.checked)
                     }
-                    className="rounded border-gray-300 dark:border-dark-border text-primary-dark focus:ring-primary-dark/20 dark:bg-dark-surface"
+                    className="rounded border-gray-300 dark:border-dark-border text-primary-dark dark:text-primary focus:ring-primary-dark/20 dark:bg-dark-surface"
                   />
                   Approximate date
                 </label>
@@ -641,7 +641,7 @@ export function AddMemberModal({
                 <button
                   type="button"
                   onClick={addRelationship}
-                  className="flex items-center gap-1 text-xs font-medium text-primary-dark hover:text-primary transition-colors"
+                  className="flex items-center gap-1 text-xs font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add
@@ -655,10 +655,10 @@ export function AddMemberModal({
                     className="relative rounded-lg border border-gray-100 dark:border-dark-border bg-gray-50/50 dark:bg-dark-surface/50 p-3 space-y-3"
                   >
                     {relationships.length > 1 && (
-                      <button
+                      <button aria-label="Remove this connection"
                         type="button"
                         onClick={() => removeRelationship(index)}
-                        className="absolute top-2 right-2 p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/20 text-sage-300 hover:text-red-500 transition-colors"
+                        className="absolute top-2 right-2 p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/20 text-sage-400 hover:text-red-500 transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -682,10 +682,10 @@ export function AddMemberModal({
                     {rel.connectTo && (
                       <>
                         <div>
-                          <label className="block text-xs font-medium text-gray-600 dark:text-dark-text-muted mb-1">
+                          <label htmlFor="add-member-modal-relationship" className="block text-xs font-medium text-gray-600 dark:text-dark-text-muted mb-1">
                             Relationship
                           </label>
-                          <select
+                          <select id="add-member-modal-relationship"
                             value={rel.relationshipType}
                             onChange={(e) =>
                               updateRelationship(
@@ -711,10 +711,10 @@ export function AddMemberModal({
                         {/* Marriage date (only for spouse) */}
                         {rel.relationshipType === "spouse" && (
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 dark:text-dark-text-muted mb-1">
+                            <label htmlFor="add-member-modal-marriage-date" className="block text-xs font-medium text-gray-600 dark:text-dark-text-muted mb-1">
                               Marriage Date
                             </label>
-                            <input
+                            <input id="add-member-modal-marriage-date"
                               type="date"
                               value={rel.marriageDate}
                               onChange={(e) =>

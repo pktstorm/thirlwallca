@@ -87,7 +87,7 @@ function RequestAccessPage() {
           {successMessage ? (
             <div className="flex flex-col items-center text-center space-y-4">
               <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                <CheckCircle className="h-6 w-6 text-primary-dark" />
+                <CheckCircle className="h-6 w-6 text-primary-dark dark:text-primary" />
               </div>
               <h2 className="text-xl font-semibold text-gray-900 dark:text-dark-text">
                 Thank you
@@ -97,7 +97,7 @@ function RequestAccessPage() {
               </p>
               <Link
                 to="/login"
-                className="mt-4 flex items-center gap-2 text-sm font-medium text-primary-dark hover:text-primary transition-colors"
+                className="mt-4 flex items-center gap-2 text-sm font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to sign in
@@ -136,7 +136,7 @@ function RequestAccessPage() {
                     First name
                   </label>
                   <div className="relative">
-                    <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                     <input
                       id="firstName"
                       type="text"
@@ -158,7 +158,7 @@ function RequestAccessPage() {
                     Last name
                   </label>
                   <div className="relative">
-                    <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                     <input
                       id="lastName"
                       type="text"
@@ -180,7 +180,7 @@ function RequestAccessPage() {
                     Email address
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                     <input
                       id="email"
                       type="email"
@@ -199,10 +199,10 @@ function RequestAccessPage() {
                     htmlFor="signupCode"
                     className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-dark-text-muted"
                   >
-                    Signup code <span className="text-gray-400 font-normal">(optional)</span>
+                    Signup code <span className="text-gray-500 font-normal">(optional)</span>
                   </label>
                   <div className="relative">
-                    <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                     <input
                       id="signupCode"
                       type="text"
@@ -212,7 +212,7 @@ function RequestAccessPage() {
                       className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 pl-10 pr-4 text-sm text-gray-900 dark:text-dark-text placeholder:text-gray-400 dark:placeholder:text-dark-text-muted focus:border-primary-dark focus:outline-none focus:ring-2 focus:ring-primary-dark/20"
                     />
                   </div>
-                  <p className="mt-1 text-xs text-gray-400 dark:text-dark-text-muted">
+                  <p className="mt-1 text-xs text-gray-500 dark:text-dark-text-muted">
                     If you received a signup code, enter it to skip the approval process.
                   </p>
                 </div>
@@ -230,7 +230,7 @@ function RequestAccessPage() {
               <div className="mt-6 text-center">
                 <Link
                   to="/login"
-                  className="text-sm font-medium text-gray-500 dark:text-dark-text-muted hover:text-primary-dark transition-colors"
+                  className="text-sm font-medium text-gray-500 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary transition-colors"
                 >
                   Already have an account? Sign in
                 </Link>

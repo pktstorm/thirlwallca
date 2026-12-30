@@ -55,7 +55,7 @@ export function CommentThread({
                 </span>
               )}
             </span>
-            <span className="text-xs text-sage-300 dark:text-dark-text-muted flex-shrink-0">
+            <span className="text-xs text-sage-400 dark:text-dark-text-muted flex-shrink-0">
               {timeAgo(comment.createdAt)}
             </span>
           </div>
@@ -68,12 +68,12 @@ export function CommentThread({
 
         {/* Actions */}
         <div className="flex items-center gap-4 mt-2 pl-[2.375rem]">
-          <button
+          <button aria-label={`${comment.isLikedByMe ? "Unlike" : "Like"}, ${comment.likesCount} so far`}
             onClick={() => onLike(comment.id)}
             className={`inline-flex items-center gap-1 text-xs transition-colors ${
               comment.isLikedByMe
-                ? "text-red-500 dark:text-red-400 font-semibold"
-                : "text-sage-300 dark:text-dark-text-muted hover:text-red-400 dark:hover:text-red-400"
+                ? "text-red-700 dark:text-red-400 font-semibold"
+                : "text-sage-400 dark:text-dark-text-muted hover:text-red-400 dark:hover:text-red-400"
             }`}
           >
             <Heart
@@ -88,7 +88,7 @@ export function CommentThread({
           {depth < maxNestingDepth && (
             <button
               onClick={() => setShowReplyInput(!showReplyInput)}
-              className="inline-flex items-center gap-1 text-xs text-sage-300 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary transition-colors"
+              className="inline-flex items-center gap-1 text-xs text-sage-400 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary transition-colors"
             >
               <Reply className="h-3.5 w-3.5" />
               Reply

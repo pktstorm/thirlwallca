@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import {
   X,
-  Edit,
   MapPin,
   Calendar,
   BookOpen,
@@ -141,8 +140,8 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
       )}
       <div
         ref={panelRef}
-        className={`fixed top-0 right-0 h-full w-full sm:w-96 z-40 bg-white/85 dark:bg-bg-dark/90 backdrop-blur-md border-l border-sage-200/50 dark:border-dark-border shadow-2xl dark:shadow-black/30 transition-transform duration-300 ease-in-out ${
-          isOpen ? "translate-x-0" : "translate-x-full"
+        className={`fixed top-0 right-0 h-full w-full sm:w-96 z-40 bg-white/85 dark:bg-bg-dark/90 backdrop-blur-md border-l border-sage-200/50 dark:border-dark-border shadow-2xl dark:shadow-black/30 transition-[transform,visibility] duration-300 ease-in-out ${
+          isOpen ? "translate-x-0" : "invisible translate-x-full"
         }`}
       >
       {/* Custom scrollbar styling */}
@@ -151,7 +150,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
         <div className="absolute top-4 right-4 z-10 flex items-center gap-1.5">
           {canEdit && personId && user?.linkedPersonId !== personId && (
             <div ref={kebabRef} className="relative">
-              <button
+              <button aria-label="More"
                 onClick={() => setShowKebab(!showKebab)}
                 className="p-1.5 rounded-full bg-white/80 dark:bg-dark-card hover:bg-sage-100 dark:hover:bg-dark-surface border border-sage-200 dark:border-dark-border text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors shadow-sm dark:shadow-none"
               >
@@ -161,7 +160,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
                 <div className="absolute right-0 top-full mt-1 bg-white dark:bg-dark-card border border-sage-200 dark:border-dark-border rounded-lg shadow-lg dark:shadow-black/30 py-1 min-w-[160px]">
                   <button
                     onClick={() => { setShowKebab(false); setShowDeleteConfirm(true) }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete Person
@@ -170,7 +169,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
               )}
             </div>
           )}
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-1.5 rounded-full bg-white/80 dark:bg-dark-card hover:bg-sage-100 dark:hover:bg-dark-surface border border-sage-200 dark:border-dark-border text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors shadow-sm dark:shadow-none"
           >
@@ -205,10 +204,6 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
                     </div>
                   )}
                 </div>
-                {/* Edit photo button */}
-                <button className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-white dark:bg-dark-card shadow dark:shadow-none border border-sage-200 dark:border-dark-border flex items-center justify-center text-sage-400 dark:text-dark-text-muted hover:text-primary hover:border-primary transition-colors">
-                  <Edit className="h-3.5 w-3.5" />
-                </button>
               </div>
 
               {/* Name */}
@@ -331,7 +326,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
               <button
                 onClick={() => linkMutation.mutate()}
                 disabled={linkMutation.isPending}
-                className="flex items-center gap-2 bg-primary/10 text-primary-dark px-4 py-2 rounded-xl text-sm font-medium hover:bg-primary/20 transition-colors w-full justify-center"
+                className="flex items-center gap-2 bg-primary/10 text-primary-dark dark:text-primary px-4 py-2 rounded-xl text-sm font-medium hover:bg-primary/20 transition-colors w-full justify-center"
               >
                 <UserPlus className="h-4 w-4" />
                 {linkMutation.isPending ? "Linking..." : "This Is Me"}
@@ -344,11 +339,11 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
                 <p className="text-xs text-red-800 dark:text-red-300 font-medium">
                   Delete {person.firstName} {person.lastName}?
                 </p>
-                <p className="text-[10px] text-red-600 dark:text-red-400 leading-relaxed">
+                <p className="text-xs text-red-700 dark:text-red-400 leading-relaxed">
                   This will permanently delete this person and all their relationships, timeline events, and comments.
                 </p>
                 {deleteMutation.isError && (
-                  <p className="text-[10px] text-red-600 font-medium">
+                  <p className="text-xs text-red-600 font-medium">
                     {(deleteMutation.error as Error)?.message || "Delete failed"}
                   </p>
                 )}
@@ -376,7 +371,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
               <div className="bg-white/60 dark:bg-dark-card/60 rounded-xl border border-sage-100 dark:border-dark-border p-3 space-y-2">
                 <div className="flex items-center gap-1.5 text-sage-400 dark:text-dark-text-muted">
                   <MapPin className="h-3.5 w-3.5" />
-                  <span className="text-[10px] font-bold uppercase tracking-widest">
+                  <span className="text-xs font-bold uppercase tracking-widest">
                     Born
                   </span>
                 </div>
@@ -396,7 +391,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
                 <div className="bg-white/60 dark:bg-dark-card/60 rounded-xl border border-sage-100 dark:border-dark-border p-3 space-y-2">
                   <div className="flex items-center gap-1.5 text-sage-400 dark:text-dark-text-muted">
                     <MapPin className="h-3.5 w-3.5" />
-                    <span className="text-[10px] font-bold uppercase tracking-widest">
+                    <span className="text-xs font-bold uppercase tracking-widest">
                       Died
                     </span>
                   </div>
@@ -409,7 +404,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
                       {formatDay(person.deathDate, person.deathDateApprox) || "Unknown"}
                     </p>
                     {person.causeOfDeath && (
-                      <p className="text-[10px] text-sage-400 dark:text-dark-text-muted mt-0.5">
+                      <p className="text-xs text-sage-400 dark:text-dark-text-muted mt-0.5">
                         {person.causeOfDeath}
                       </p>
                     )}
@@ -420,7 +415,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
               {/* Living badge */}
               {person.isLiving && (
                 <div className="bg-primary/10 rounded-xl border border-primary/20 p-3 flex items-center justify-center">
-                  <span className="text-xs font-bold text-primary-dark uppercase tracking-wider">
+                  <span className="text-xs font-bold text-primary-dark dark:text-primary uppercase tracking-wider">
                     Living
                   </span>
                 </div>
@@ -470,18 +465,18 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
                   </>
                 ) : (
                   <div className="w-20 h-20 rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface flex-shrink-0 flex items-center justify-center">
-                    <Image className="h-5 w-5 text-sage-300 dark:text-dark-text-muted" />
+                    <Image className="h-5 w-5 text-sage-400 dark:text-dark-text-muted" />
                   </div>
                 )}
                 {/* Add / view all button */}
-                <button
+                <button aria-label="See and add photos"
                   onClick={() =>
                     navigate({
                       to: "/person/$personId",
                       params: { personId: person.id },
                     } as never)
                   }
-                  className="w-20 h-20 rounded-lg border-2 border-dashed border-sage-200 dark:border-dark-border bg-sage-100/50 dark:bg-dark-surface/50 flex-shrink-0 flex items-center justify-center text-sage-400 dark:text-dark-text-muted hover:text-primary hover:border-primary transition-colors"
+                  className="w-20 h-20 rounded-lg border-2 border-dashed border-sage-200 dark:border-dark-border bg-sage-100/50 dark:bg-dark-surface/50 flex-shrink-0 flex items-center justify-center text-sage-400 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary hover:border-primary transition-colors"
                 >
                   <Plus className="h-5 w-5" />
                 </button>
@@ -508,7 +503,7 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
                     </p>
                   </div>
                 </div>
-                <button className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-sage-400 dark:text-dark-text-muted hover:text-primary border border-dashed border-sage-200 dark:border-dark-border rounded-lg hover:border-primary transition-colors">
+                <button className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-sage-400 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary border border-dashed border-sage-200 dark:border-dark-border rounded-lg hover:border-primary transition-colors">
                   <Plus className="h-3.5 w-3.5" />
                   Add Source
                 </button>

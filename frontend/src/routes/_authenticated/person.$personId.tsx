@@ -113,9 +113,9 @@ function getInitials(firstName: string, lastName: string): string {
 function getInitialsBgColor(gender: Person["gender"]): string {
   switch (gender) {
     case "male":
-      return "bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400"
+      return "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
     case "female":
-      return "bg-pink-100 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400"
+      return "bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300"
     default:
       return "bg-sage-100 dark:bg-dark-surface text-sage-600 dark:text-dark-text-muted"
   }
@@ -237,12 +237,12 @@ function FamilyStoriesSection({ personId }: { personId: string }) {
               <img src={s.cover_image_url} alt="" className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
             ) : (
               <div className="w-12 h-12 rounded-lg bg-primary/5 flex items-center justify-center flex-shrink-0">
-                <BookOpen className="h-5 w-5 text-sage-300" />
+                <BookOpen className="h-5 w-5 text-sage-400" />
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-earth-900 dark:text-dark-text group-hover:text-primary-dark transition-colors truncate">{s.title}</p>
-              <p className="text-[10px] text-sage-400 capitalize">{s.category}</p>
+              <p className="text-sm font-semibold text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors truncate">{s.title}</p>
+              <p className="text-xs text-sage-400 capitalize">{s.category}</p>
             </div>
           </Link>
         ))}
@@ -587,8 +587,8 @@ function PersonProfilePage() {
                 )}
                 {/* Upload overlay */}
                 {canEdit && !photoUploading && (
-                  <div className="absolute inset-0 rounded-full bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
-                    <Camera className="h-8 w-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <div className="absolute inset-0 rounded-full bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center pointer-coarse:items-end pointer-coarse:justify-end">
+                    <Camera className="h-8 w-8 text-white pointer-coarse:rounded-full pointer-coarse:bg-bg-dark pointer-coarse:p-1.5 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100 pointer-fine:focus-within:opacity-100 transition-opacity" />
                   </div>
                 )}
                 {/* Upload progress overlay */}
@@ -617,7 +617,7 @@ function PersonProfilePage() {
               </h1>
 
               {person.maidenName && (
-                <p className="text-sage-300 text-lg mt-1">
+                <p className="text-sage-200 text-lg mt-1">
                   n&eacute;e {person.maidenName}
                 </p>
               )}
@@ -638,7 +638,7 @@ function PersonProfilePage() {
               )}
 
               {person.occupation && (
-                <p className="text-sage-300 text-sm mt-2 uppercase tracking-wider font-medium">
+                <p className="text-sage-200 text-sm mt-2 uppercase tracking-wider font-medium">
                   {person.occupation}
                 </p>
               )}
@@ -654,7 +654,7 @@ function PersonProfilePage() {
               )}
               {/* Auto-generated life summary */}
               {personSummary?.summary && (
-                <p className="mt-2 text-sage-300/80 text-sm leading-relaxed max-w-xl">
+                <p className="mt-2 text-sage-200 text-sm leading-relaxed max-w-xl">
                   {personSummary.summary}
                 </p>
               )}
@@ -783,7 +783,7 @@ function PersonProfilePage() {
                   {person.birthDate && (() => {
                     const year = yearOf(person.birthDate)!
                     const ctx = generateBirthContext(year, person.birthPlaceText)
-                    return ctx ? <p className="text-xs text-sage-300 dark:text-dark-text-muted/60 mt-1.5 italic">{ctx}</p> : null
+                    return ctx ? <p className="text-xs text-sage-400 dark:text-dark-text-muted mt-1.5 italic">{ctx}</p> : null
                   })()}
                 </div>
               </div>
@@ -884,17 +884,17 @@ function PersonProfilePage() {
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">
-                      <h4 className="text-lg font-serif font-semibold text-earth-900 dark:text-dark-text group-hover:text-primary-dark transition-colors">{story.title}</h4>
+                      <h4 className="text-lg font-serif font-semibold text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors">{story.title}</h4>
                       {story.subtitle && <p className="text-sm text-sage-400 italic mt-1">{story.subtitle}</p>}
                       <p className="text-xs text-sage-400 mt-3 flex items-center gap-1.5"><Clock className="h-3 w-3" /> Published</p>
                     </div>
-                    <ArrowRight className="h-5 w-5 text-sage-300 group-hover:text-primary flex-shrink-0 mt-1 transition-colors" />
+                    <ArrowRight className="h-5 w-5 text-sage-400 group-hover:text-primary-dark dark:group-hover:text-primary flex-shrink-0 mt-1 transition-colors" />
                   </div>
                 </Link>
               )}
               {!storyLoading && !story && (
                 <div className="bg-white/70 dark:bg-dark-card/70 border border-sage-200 dark:border-dark-border rounded-xl p-8 text-center shadow-sm">
-                  <BookOpen className="h-10 w-10 text-sage-300 mx-auto mb-3" />
+                  <BookOpen className="h-10 w-10 text-sage-400 mx-auto mb-3" />
                   <p className="text-sage-400 text-sm font-medium">No published story yet</p>
                   {canEdit && (
                     <Link to="/person/$personId/story-edit" params={{ personId: person.id }}
@@ -930,7 +930,7 @@ function PersonProfilePage() {
               </h3>
               {canEdit && (
                 <button onClick={() => setShowMediaUpload(true)}
-                  className="flex items-center gap-1.5 text-xs font-medium text-primary-dark dark:text-primary hover:text-primary transition-colors">
+                  className="flex items-center gap-1.5 text-xs font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">
                   <Upload className="h-3.5 w-3.5" /> Upload Photo
                 </button>
               )}
@@ -954,9 +954,9 @@ function PersonProfilePage() {
               </div>
             ) : (
               <div className="bg-white/70 dark:bg-dark-card/70 border border-sage-200 dark:border-dark-border rounded-xl p-8 text-center shadow-sm">
-                <Image className="h-10 w-10 text-sage-300 mx-auto mb-3" />
+                <Image className="h-10 w-10 text-sage-400 mx-auto mb-3" />
                 <p className="text-sage-400 text-sm font-medium">No photos yet</p>
-                <p className="text-sage-300 text-xs mt-1">Photos and documents will be displayed here.</p>
+                <p className="text-sage-400 text-xs mt-1">Photos and documents will be displayed here.</p>
                 {canEdit && (
                   <button onClick={() => setShowMediaUpload(true)}
                     className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-earth-900 font-medium text-xs rounded-lg hover:bg-primary-dark hover:text-white transition-colors">
@@ -993,7 +993,7 @@ function PersonProfilePage() {
                           <MapPin className="h-3.5 w-3.5" />
                           <span className="text-xs font-bold uppercase tracking-widest">{r.is_current ? "Current" : "Residence"}</span>
                         </div>
-                        {r.is_current && <span className="text-xs font-semibold text-primary-dark bg-primary/10 px-2 py-0.5 rounded flex-shrink-0">Current</span>}
+                        {r.is_current && <span className="text-xs font-semibold text-primary-dark dark:text-primary bg-primary/10 px-2 py-0.5 rounded flex-shrink-0">Current</span>}
                       </div>
                       <p className="text-sm font-medium text-earth-900 dark:text-dark-text">
                         {[r.location?.city, r.location?.region, r.location?.country].filter(Boolean).join(", ") || r.place_text || "Unknown"}

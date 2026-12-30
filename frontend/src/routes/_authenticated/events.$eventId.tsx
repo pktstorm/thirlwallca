@@ -28,7 +28,7 @@ interface EventDetail {
 }
 
 const RSVP_OPTIONS = [
-  { status: "attending", label: "Attending", icon: Check, color: "bg-primary/10 text-primary-dark border-primary/30" },
+  { status: "attending", label: "Attending", icon: Check, color: "bg-primary/10 text-primary-dark dark:text-primary border-primary/30" },
   { status: "maybe", label: "Maybe", icon: HelpCircle, color: "bg-amber-50 text-amber-700 border-amber-200" },
   { status: "not_attending", label: "Can't Make It", icon: X, color: "bg-red-50 text-red-600 border-red-200" },
 ]
@@ -92,12 +92,12 @@ function EventDetailPage() {
         <div className="absolute bottom-0 left-0 right-0 p-6">
           <div className="max-w-4xl mx-auto">
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white/70 bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded">{event.category}</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-white/70 bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded">{event.category}</span>
               {event.is_recurring && event.recurrence_note && (
-                <span className="text-[10px] text-white/60">{event.recurrence_note}</span>
+                <span className="text-xs text-white/60">{event.recurrence_note}</span>
               )}
               {!event.is_past && event.event_date && (
-                <span className="text-[10px] font-bold text-primary bg-black/30 backdrop-blur-sm px-2 py-0.5 rounded">{daysFromNow(event.event_date)}</span>
+                <span className="text-xs font-bold text-primary-dark dark:text-primary bg-black/30 backdrop-blur-sm px-2 py-0.5 rounded">{daysFromNow(event.event_date)}</span>
               )}
             </div>
             <h1 className="text-2xl sm:text-4xl font-bold text-white">{event.title}</h1>
@@ -124,7 +124,7 @@ function EventDetailPage() {
             {event.photos.length > 0 && (
               <section>
                 <h2 className="text-base font-bold text-earth-900 dark:text-dark-text mb-3 flex items-center gap-2">
-                  <Image className="h-4 w-4 text-primary" /> Photos
+                  <Image className="h-4 w-4 text-primary-dark dark:text-primary" /> Photos
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {event.photos.map((p) => (
@@ -139,7 +139,7 @@ function EventDetailPage() {
             {/* Comments */}
             <section>
               <h2 className="text-base font-bold text-earth-900 dark:text-dark-text mb-3 flex items-center gap-2">
-                <MessageCircle className="h-4 w-4 text-primary" /> Discussion
+                <MessageCircle className="h-4 w-4 text-primary-dark dark:text-primary" /> Discussion
                 {event.comments.length > 0 && <span className="text-xs text-sage-400">({event.comments.length})</span>}
               </h2>
 
@@ -147,18 +147,18 @@ function EventDetailPage() {
                 {event.comments.map((c) => (
                   <div key={c.id} className="bg-white dark:bg-dark-card rounded-lg border border-sage-200 dark:border-dark-border p-3">
                     <p className="text-sm text-earth-800 dark:text-dark-text">{c.body}</p>
-                    <p className="text-[10px] text-sage-300 mt-1">{c.author_name} &bull; {timeAgo(c.created_at)}</p>
+                    <p className="text-xs text-sage-400 mt-1">{c.author_name} &bull; {timeAgo(c.created_at)}</p>
                   </div>
                 ))}
               </div>
 
               <div className="flex gap-2">
-                <input type="text" value={commentText} onChange={(e) => setCommentText(e.target.value)}
+                <input aria-label="Add a comment" type="text" value={commentText} onChange={(e) => setCommentText(e.target.value)}
                   placeholder="Add a comment..."
                   className="flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20"
                   onKeyDown={(e) => { if (e.key === "Enter" && commentText.trim()) commentMutation.mutate() }}
                 />
-                <button onClick={() => commentMutation.mutate()} disabled={!commentText.trim() || commentMutation.isPending}
+                <button aria-label="Post comment" onClick={() => commentMutation.mutate()} disabled={!commentText.trim() || commentMutation.isPending}
                   className="px-3 py-2 bg-primary-dark text-white rounded-lg hover:bg-primary hover:text-earth-900 transition-colors disabled:opacity-50">
                   <Send className="h-4 w-4" />
                 </button>
@@ -198,26 +198,26 @@ function EventDetailPage() {
             {event.rsvp_list.length > 0 && (
               <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border p-4">
                 <h3 className="text-sm font-bold text-earth-900 dark:text-dark-text mb-3 flex items-center gap-2">
-                  <Users className="h-4 w-4 text-primary" />
+                  <Users className="h-4 w-4 text-primary-dark dark:text-primary" />
                   {attendingCount} attending{maybeCount > 0 ? `, ${maybeCount} maybe` : ""}
                 </h3>
                 <div className="space-y-1.5">
                   {event.rsvp_list.filter((r) => r.status === "attending").map((r) => (
                     <div key={r.user_id} className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary-dark">
+                      <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary-dark dark:text-primary">
                         {r.user_name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
                       </div>
                       <span className="text-xs text-earth-900 dark:text-dark-text">{r.user_name}</span>
-                      {r.note && <span className="text-[10px] text-sage-300 italic">{r.note}</span>}
+                      {r.note && <span className="text-xs text-sage-400 italic">{r.note}</span>}
                     </div>
                   ))}
                   {event.rsvp_list.filter((r) => r.status === "maybe").map((r) => (
                     <div key={r.user_id} className="flex items-center gap-2 opacity-60">
-                      <div className="w-6 h-6 rounded-full bg-amber-50 flex items-center justify-center text-[10px] font-bold text-amber-700">
+                      <div className="w-6 h-6 rounded-full bg-amber-50 flex items-center justify-center text-xs font-bold text-amber-700">
                         {r.user_name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
                       </div>
                       <span className="text-xs text-earth-900 dark:text-dark-text">{r.user_name}</span>
-                      <span className="text-[9px] text-amber-600">maybe</span>
+                      <span className="text-xs text-amber-800">maybe</span>
                     </div>
                   ))}
                 </div>
@@ -229,7 +229,7 @@ function EventDetailPage() {
               Organized by {event.organizer_name}
             </div>
 
-            <Link to="/events" className="flex items-center gap-1 text-xs text-sage-400 hover:text-primary-dark transition-colors">
+            <Link to="/events" className="flex items-center gap-1 text-xs text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors">
               <ArrowLeft className="h-3 w-3" /> Back to all events
             </Link>
           </div>

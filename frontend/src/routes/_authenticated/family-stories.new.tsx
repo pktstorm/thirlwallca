@@ -117,16 +117,16 @@ function NewFamilyStoryPage() {
         <div className="space-y-5">
           {/* Title */}
           <div>
-            <label className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Title *</label>
-            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)}
+            <label htmlFor="family-stories-new-title" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Title *</label>
+            <input id="family-stories-new-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Thirlwall Castle"
               className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
           </div>
 
           {/* Subtitle */}
           <div>
-            <label className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Subtitle</label>
-            <input type="text" value={subtitle} onChange={(e) => setSubtitle(e.target.value)}
+            <label htmlFor="family-stories-new-subtitle" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Subtitle</label>
+            <input id="family-stories-new-subtitle" type="text" value={subtitle} onChange={(e) => setSubtitle(e.target.value)}
               placeholder="A brief description"
               className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
           </div>
@@ -134,8 +134,8 @@ function NewFamilyStoryPage() {
           <div className="grid grid-cols-2 gap-4">
             {/* Category */}
             <div>
-              <label className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Category</label>
-              <select value={category} onChange={(e) => setCategory(e.target.value)}
+              <label htmlFor="family-stories-new-category" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Category</label>
+              <select id="family-stories-new-category" value={category} onChange={(e) => setCategory(e.target.value)}
                 className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none">
                 <option value="history">History</option>
                 <option value="place">Place</option>
@@ -149,7 +149,7 @@ function NewFamilyStoryPage() {
             <div className="flex items-end pb-1">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)}
-                  className="rounded border-sage-300 text-primary-dark" />
+                  className="rounded border-sage-300 text-primary-dark dark:text-primary" />
                 <span className="text-sm text-earth-900 dark:text-dark-text">Publish immediately</span>
               </label>
             </div>
@@ -157,16 +157,16 @@ function NewFamilyStoryPage() {
 
           {/* External URL */}
           <div>
-            <label className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">External Link (Wikipedia, etc.)</label>
-            <input type="url" value={externalUrl} onChange={(e) => setExternalUrl(e.target.value)}
+            <label htmlFor="family-stories-new-external-link-wikipedia-etc" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">External Link (Wikipedia, etc.)</label>
+            <input id="family-stories-new-external-link-wikipedia-etc" type="url" value={externalUrl} onChange={(e) => setExternalUrl(e.target.value)}
               placeholder="https://en.wikipedia.org/wiki/..."
               className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
           </div>
 
           {/* Content */}
           <div>
-            <label className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Story Content *</label>
-            <textarea value={content} onChange={(e) => setContent(e.target.value)}
+            <label htmlFor="family-stories-new-story-content" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Story Content *</label>
+            <textarea id="family-stories-new-story-content" value={content} onChange={(e) => setContent(e.target.value)}
               rows={12} placeholder="Write the story... Use blank lines to separate paragraphs."
               className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20 resize-y font-serif leading-relaxed" />
           </div>
@@ -178,9 +178,9 @@ function NewFamilyStoryPage() {
             {linkedPersons && linkedPersons.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-2">
                 {linkedPersons.map((p) => (
-                  <span key={p.id} className="flex items-center gap-1.5 bg-primary/10 text-primary-dark text-xs font-medium px-2.5 py-1 rounded-full">
+                  <span key={p.id} className="flex items-center gap-1.5 bg-primary/10 text-primary-dark dark:text-primary text-xs font-medium px-2.5 py-1 rounded-full">
                     {p.first_name} {p.last_name}
-                    <button onClick={() => setPersonIds(personIds.filter((id) => id !== p.id))} className="hover:text-red-500">
+                    <button aria-label="Remove this person" onClick={() => setPersonIds(personIds.filter((id) => id !== p.id))} className="hover:text-red-500">
                       <X className="h-3 w-3" />
                     </button>
                   </span>
@@ -190,7 +190,7 @@ function NewFamilyStoryPage() {
             {/* Search */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-sage-400" />
-              <input type="text" value={personSearch} onChange={(e) => setPersonSearch(e.target.value)}
+              <input aria-label="Search for a person to link" type="text" value={personSearch} onChange={(e) => setPersonSearch(e.target.value)}
                 placeholder="Search for a person to link..."
                 className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
             </div>
@@ -203,11 +203,11 @@ function NewFamilyStoryPage() {
                   return (
                     <button key={p.id} onClick={() => { setPersonIds([...personIds, p.id]); setPersonSearch("") }}
                       className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-sage-50 dark:hover:bg-dark-surface">
-                      <Plus className="h-3 w-3 text-primary flex-shrink-0" />
+                      <Plus className="h-3 w-3 text-primary-dark dark:text-primary flex-shrink-0" />
                       <div className="min-w-0">
                         <p className="text-sm text-earth-900 dark:text-dark-text">{p.first_name} {p.last_name}</p>
                         {(dateHint || p.birth_place_text) && (
-                          <p className="text-[10px] text-sage-400 truncate">{[dateHint, p.birth_place_text].filter(Boolean).join(" \u2022 ")}</p>
+                          <p className="text-xs text-sage-400 truncate">{[dateHint, p.birth_place_text].filter(Boolean).join(" \u2022 ")}</p>
                         )}
                       </div>
                     </button>
@@ -223,8 +223,8 @@ function NewFamilyStoryPage() {
             {coverImageUrl && (
               <div className="mb-3 p-2 bg-primary/5 border border-primary/20 rounded-lg">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-primary-dark bg-primary/10 px-1.5 py-0.5 rounded">Cover Image</span>
-                  <button onClick={() => setCoverImageUrl("")} className="text-[10px] text-sage-400 hover:text-red-500">Remove as cover</button>
+                  <span className="text-xs font-bold uppercase tracking-wider text-primary-dark dark:text-primary bg-primary/10 px-1.5 py-0.5 rounded">Cover Image</span>
+                  <button onClick={() => setCoverImageUrl("")} className="text-xs text-sage-400 hover:text-red-500">Remove as cover</button>
                 </div>
                 <img src={coverImageUrl} alt="Cover" className="rounded-lg max-h-32 object-cover" />
               </div>
@@ -232,9 +232,9 @@ function NewFamilyStoryPage() {
             {images.map((img, i) => (
               <div key={i} className="flex gap-2 mb-2 items-start">
                 <div className="flex-1 space-y-1">
-                  <input type="url" value={img.image_url} onChange={(e) => { const u = [...images]; u[i] = { ...u[i]!, image_url: e.target.value }; setImages(u) }}
+                  <input aria-label="Image URL" type="url" value={img.image_url} onChange={(e) => { const u = [...images]; u[i] = { ...u[i]!, image_url: e.target.value }; setImages(u) }}
                     placeholder="Image URL" className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2 text-sm focus:outline-none" />
-                  <input type="text" value={img.caption} onChange={(e) => { const u = [...images]; u[i] = { ...u[i]!, caption: e.target.value }; setImages(u) }}
+                  <input aria-label="Caption" type="text" value={img.caption} onChange={(e) => { const u = [...images]; u[i] = { ...u[i]!, caption: e.target.value }; setImages(u) }}
                     placeholder="Caption" className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2 text-sm focus:outline-none" />
                   {img.image_url.trim() && (
                     <img src={img.image_url} alt="" className="rounded-lg max-h-24 object-cover mt-1" />
@@ -243,14 +243,14 @@ function NewFamilyStoryPage() {
                 <div className="flex flex-col gap-1 flex-shrink-0 pt-1">
                   {img.image_url.trim() && coverImageUrl !== img.image_url && (
                     <button onClick={() => setCoverImageUrl(img.image_url)}
-                      className="text-[9px] font-medium text-primary-dark bg-primary/10 px-2 py-1 rounded hover:bg-primary/20 transition-colors whitespace-nowrap">
+                      className="text-xs font-medium text-primary-dark dark:text-primary bg-primary/10 px-2 py-1 rounded hover:bg-primary/20 transition-colors whitespace-nowrap">
                       Set as cover
                     </button>
                   )}
                   {coverImageUrl === img.image_url && (
-                    <span className="text-[9px] font-bold text-primary-dark bg-primary/10 px-2 py-1 rounded">Cover</span>
+                    <span className="text-xs font-bold text-primary-dark dark:text-primary bg-primary/10 px-2 py-1 rounded">Cover</span>
                   )}
-                  <button onClick={() => {
+                  <button aria-label="Remove this picture" onClick={() => {
                     if (coverImageUrl === img.image_url) setCoverImageUrl("")
                     setImages(images.filter((_, j) => j !== i))
                   }} className="p-1 text-sage-400 hover:text-red-500">
@@ -260,7 +260,7 @@ function NewFamilyStoryPage() {
               </div>
             ))}
             <button onClick={() => setImages([...images, { image_url: "", caption: "" }])}
-              className="text-xs text-primary-dark hover:text-primary flex items-center gap-1">
+              className="text-xs text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary flex items-center gap-1">
               <Plus className="h-3 w-3" /> Add image
             </button>
           </div>

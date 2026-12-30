@@ -208,17 +208,17 @@ function StoryPage() {
               {isContentLoading && (
                 <div className="flex flex-col items-center py-10">
                   <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                  <p className="text-sage-300 dark:text-dark-text-muted text-xs mt-3">Loading story...</p>
+                  <p className="text-sage-400 dark:text-dark-text-muted text-xs mt-3">Loading story...</p>
                 </div>
               )}
 
               {!isContentLoading && !story && (
                 <div className="parchment-card rounded-xl p-8 text-center">
-                  <BookOpen className="h-10 w-10 text-sage-300 dark:text-dark-text-muted mx-auto mb-3" />
+                  <BookOpen className="h-10 w-10 text-sage-400 dark:text-dark-text-muted mx-auto mb-3" />
                   <p className="text-sage-400 dark:text-dark-text-muted text-sm font-medium">
                     No published story yet
                   </p>
-                  <p className="text-sage-300 dark:text-dark-text-muted text-xs mt-1">
+                  <p className="text-sage-400 dark:text-dark-text-muted text-xs mt-1">
                     {canEdit
                       ? "Click \"Edit Story\" to begin writing this person's life story."
                       : "A life story has not been written for this person yet."}
@@ -258,7 +258,7 @@ function StoryPage() {
                   <DiscussionPanel storyId={story.id} personId={personId} />
                 ) : (
                   <div className="px-5 py-10 text-center">
-                    <p className="text-sage-300 dark:text-dark-text-muted text-sm">
+                    <p className="text-sage-400 dark:text-dark-text-muted text-sm">
                       Discussion will be available once a story is published.
                     </p>
                   </div>

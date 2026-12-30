@@ -362,7 +362,7 @@ export function AncestryMap({
               </p>
             )}
             {tooltipInfo.migration.reason && (
-              <p className="text-primary-dark text-xs mt-0.5">{tooltipInfo.migration.reason}</p>
+              <p className="text-primary-dark dark:text-primary text-xs mt-0.5">{tooltipInfo.migration.reason}</p>
             )}
           </div>
         </div>

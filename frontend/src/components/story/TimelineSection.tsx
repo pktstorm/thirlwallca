@@ -72,7 +72,7 @@ export function TimelineSection({ events, isLoading }: TimelineSectionProps) {
         </h3>
         <div className="flex flex-col items-center py-10">
           <div className="w-8 h-8 border-2 border-primary dark:border-primary border-t-transparent rounded-full animate-spin" />
-          <p className="text-sage-300 dark:text-dark-text-muted text-xs mt-3">Loading timeline...</p>
+          <p className="text-sage-400 dark:text-dark-text-muted text-xs mt-3">Loading timeline...</p>
         </div>
       </section>
     )
@@ -86,11 +86,11 @@ export function TimelineSection({ events, isLoading }: TimelineSectionProps) {
           Life Timeline
         </h3>
         <div className="parchment-card rounded-xl p-8 text-center">
-          <Clock className="h-10 w-10 text-sage-300 dark:text-dark-text-muted mx-auto mb-3" />
+          <Clock className="h-10 w-10 text-sage-400 dark:text-dark-text-muted mx-auto mb-3" />
           <p className="text-sage-400 dark:text-dark-text-muted text-sm font-medium">
             No timeline events recorded yet
           </p>
-          <p className="text-sage-300 dark:text-dark-text-muted text-xs mt-1">
+          <p className="text-sage-400 dark:text-dark-text-muted text-xs mt-1">
             Life events will appear here as they are added.
           </p>
         </div>
@@ -178,7 +178,7 @@ export function TimelineSection({ events, isLoading }: TimelineSectionProps) {
                 {/* Year label on opposite side */}
                 {year && (
                   <div
-                    className={`absolute top-3.5 text-xs font-bold text-sage-300 dark:text-dark-text-muted ${
+                    className={`absolute top-3.5 text-xs font-bold text-sage-400 dark:text-dark-text-muted ${
                       isLeft
                         ? "right-[calc(50%-1.5rem)] mr-4 hidden sm:block text-right"
                         : "left-[calc(50%-1.5rem)] ml-4 hidden sm:block text-left"

@@ -63,6 +63,8 @@ docker/            Docker Compose for local PostgreSQL
 - Saving anything refreshes everything on screen, and a failed mutation shows the API's message: both happen in `lib/queryClient.ts`, so pages don't list what to invalidate. Set `meta: { showsError: true }` when a page shows the error itself
 - Loaders used by more than one page live with their query key in `lib/personQueries.ts`
 - Use `LoadState` for "loading" and "couldn't load", never an endless spinner. Dates go through `lib/dates.ts`; `new Date("1946-01-01")` is the day before in Canada
+- Text is never smaller than `text-xs` (12px; ESLint checks). Grey text is `text-sage-400` or darker, never `sage-300`; `e2e/a11y.spec.ts` checks contrast, names for screen readers and fit on a phone for every page, so add new pages there
+- Icon-only buttons need an `aria-label`. Hide things until hover only with `pointer-fine:`, so touch screens still show them
 - Backend follows: domain/models → http/handlers/ → services/
 - API endpoints prefixed with `/api/v1/`
 - Auth via Cognito JWT in Authorization header; DB role is source of truth (not Cognito claim)
@@ -81,7 +83,7 @@ docker/            Docker Compose for local PostgreSQL
 
 ## Color Palette
 - Primary: `#30e86e`, Primary-dark: `#1a5c30`, Primary-darker: `#112116`
-- Sage scale: 50 `#f4f7f5` → 800 `#3d5244`
+- Sage scale: 50 `#f4f7f5` → 800 `#3d5244`; 400–600 turn light in dark mode (`index.css`)
 - Earth: 800 `#3a3228`, 900 `#241f19`
 - Parchment: `#fdfbf7`
 - Dark mode: surface `#1a2e20`, card `#1f3527`, border `rgba(48,232,110,0.15)`

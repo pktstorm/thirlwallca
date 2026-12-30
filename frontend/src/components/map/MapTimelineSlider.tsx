@@ -111,7 +111,7 @@ export function MapTimelineSlider({ minYear, maxYear }: MapTimelineSliderProps) 
       {/* Play/Pause button */}
       <button
         onClick={togglePlayback}
-        className="p-1.5 rounded-lg hover:bg-sage-100 dark:hover:bg-dark-surface text-sage-400 dark:text-dark-text-muted hover:text-primary-dark transition-colors shrink-0"
+        className="p-1.5 rounded-lg hover:bg-sage-100 dark:hover:bg-dark-surface text-sage-400 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary transition-colors shrink-0"
         aria-label={isPlaying ? "Pause" : "Play timeline"}
         title={isPlaying ? "Pause" : "Play through time"}
       >
@@ -162,7 +162,7 @@ export function MapTimelineSlider({ minYear, maxYear }: MapTimelineSliderProps) 
         ) : (
           <>
             <span className="text-sm font-semibold text-earth-900 dark:text-dark-text tabular-nums">{localFrom}</span>
-            <span className="text-sage-300 dark:text-dark-text-muted">&ndash;</span>
+            <span className="text-sage-400 dark:text-dark-text-muted">&ndash;</span>
             <span className="text-sm font-semibold text-earth-900 dark:text-dark-text tabular-nums">{localTo}</span>
           </>
         )}

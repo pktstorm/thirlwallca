@@ -18,7 +18,11 @@
   --color-sage-100: #e3ebe5;
   --color-sage-200: #c5d6cb;
   --color-sage-300: #9dbba8;
-  --color-sage-400: #8da399;
+  /* 400 and up are for text: at least 4.5:1 on white and sage-50. Flipped in dark mode below */
+  --color-sage-400: #587264;
+  --color-sage-500: #4c6858;
+  --color-sage-600: #445b4d;
+  --color-sage-700: #40574a;
   --color-sage-800: #3d5244;
   --color-earth-800: #3a3228;
   --color-earth-900: #241f19;
@@ -112,7 +116,7 @@
   --secondary: #e3ebe5;
   --secondary-foreground: #241f19;
   --muted: #f4f7f5;
-  --muted-foreground: #8da399;
+  --muted-foreground: #587264;
   --accent: #f4f7f5;
   --accent-foreground: #241f19;
   --destructive: oklch(0.577 0.245 27.325);
@@ -135,6 +139,9 @@
 }
 
 .dark {
+  --color-sage-400: #9dbba8;
+  --color-sage-500: #b4ccbd;
+  --color-sage-600: #c5d6cb;
   --background: #112116;
   --foreground: #e3ebe5;
   --card: #1f3527;

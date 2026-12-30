@@ -264,7 +264,7 @@ function MapPage() {
       {isError && !isLoading && (
         <div className="h-full w-full flex items-center justify-center">
           <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-sm px-6 py-4 max-w-md text-center">
-            <p className="text-red-600 dark:text-red-400 font-medium mb-1">Failed to load map data</p>
+            <p className="text-red-700 dark:text-red-400 font-medium mb-1">Failed to load map data</p>
             <p className="text-sage-400 dark:text-dark-text-muted text-sm">
               {migrationsErrorObj instanceof Error ? migrationsErrorObj.message : "Unknown error"}
             </p>
@@ -276,7 +276,7 @@ function MapPage() {
       {!isLoading && !isError && !hasData && (
         <div className="h-full w-full flex items-center justify-center">
           <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-sm px-8 py-6 max-w-md text-center">
-            <MapPin className="h-10 w-10 text-sage-300 dark:text-dark-text-muted mx-auto mb-3" />
+            <MapPin className="h-10 w-10 text-sage-400 dark:text-dark-text-muted mx-auto mb-3" />
             <p className="text-earth-900 dark:text-dark-text font-medium mb-1">No locations recorded</p>
             <p className="text-sage-400 dark:text-dark-text-muted text-sm">
               Add birth places, death places, or residences to family members to see them on the map.

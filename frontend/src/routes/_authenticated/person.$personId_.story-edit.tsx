@@ -102,14 +102,14 @@ function AutoSaveIndicator({ status }: { status: SaveStatus }) {
       )}
       {status === "saved" && (
         <>
-          <Check className="h-3.5 w-3.5 text-primary" />
-          <span className="text-primary-dark">Saved</span>
+          <Check className="h-3.5 w-3.5 text-primary-dark dark:text-primary" />
+          <span className="text-primary-dark dark:text-primary">Saved</span>
         </>
       )}
       {status === "error" && (
         <>
-          <AlertCircle className="h-3.5 w-3.5 text-red-500" />
-          <span className="text-red-500">Save failed</span>
+          <AlertCircle className="h-3.5 w-3.5 text-red-700 dark:text-red-400" />
+          <span className="text-red-700 dark:text-red-400">Save failed</span>
         </>
       )}
     </div>
@@ -403,7 +403,7 @@ function StoryEditorPage() {
         <Link
           to="/person/$personId"
           params={{ personId }}
-          className="inline-flex items-center gap-2 text-sage-400 dark:text-dark-text-muted hover:text-primary-dark transition-colors text-sm font-medium"
+          className="inline-flex items-center gap-2 text-sage-400 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary transition-colors text-sm font-medium"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to {personName}
@@ -411,15 +411,15 @@ function StoryEditorPage() {
 
         {/* Title */}
         <div className="space-y-2">
-          <input
+          <input aria-label="Story title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Story title..."
-            className="w-full text-4xl font-serif font-bold text-earth-900 dark:text-dark-text placeholder-sage-300 dark:placeholder-dark-text-muted bg-transparent border-0 border-b-2 border-sage-200 dark:border-dark-border focus:border-primary focus:outline-none pb-3 transition-colors"
+            className="w-full text-4xl font-serif font-bold text-earth-900 dark:text-dark-text placeholder-sage-400 dark:placeholder-dark-text-muted bg-transparent border-0 border-b-2 border-sage-200 dark:border-dark-border focus:border-primary focus:outline-none pb-3 transition-colors"
           />
           {!(title ?? "").trim() && formInitialized && (
-            <p className="text-red-500 text-xs font-medium">
+            <p className="text-red-700 dark:text-red-400 text-xs font-medium">
               Title is required
             </p>
           )}
@@ -427,27 +427,27 @@ function StoryEditorPage() {
 
         {/* Subtitle */}
         <div>
-          <input
+          <input aria-label="Optional subtitle"
             type="text"
             value={subtitle}
             onChange={(e) => setSubtitle(e.target.value)}
             placeholder="Optional subtitle..."
-            className="w-full text-xl font-serif text-earth-800 dark:text-dark-text placeholder-sage-300 dark:placeholder-dark-text-muted bg-transparent border-0 border-b border-sage-200 dark:border-dark-border focus:border-primary focus:outline-none pb-2 transition-colors"
+            className="w-full text-xl font-serif text-earth-800 dark:text-dark-text placeholder-sage-400 dark:placeholder-dark-text-muted bg-transparent border-0 border-b border-sage-200 dark:border-dark-border focus:border-primary focus:outline-none pb-2 transition-colors"
           />
         </div>
 
         {/* Cover Image URL */}
         <div className="space-y-3">
-          <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sage-400 dark:text-dark-text-muted">
+          <label htmlFor="person-person-id-story-edit-cover-image" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sage-400 dark:text-dark-text-muted">
             <Image className="h-4 w-4" />
             Cover Image
           </label>
-          <input
+          <input id="person-person-id-story-edit-cover-image"
             type="text"
             value={coverImageUrl}
             onChange={(e) => setCoverImageUrl(e.target.value)}
             placeholder="https://example.com/image.jpg"
-            className="w-full bg-white dark:bg-dark-surface border border-sage-200 dark:border-dark-border rounded-lg px-4 py-3 text-sm text-earth-900 dark:text-dark-text placeholder-sage-300 dark:placeholder-dark-text-muted focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-all"
+            className="w-full bg-white dark:bg-dark-surface border border-sage-200 dark:border-dark-border rounded-lg px-4 py-3 text-sm text-earth-900 dark:text-dark-text placeholder-sage-400 dark:placeholder-dark-text-muted focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-all"
           />
           {coverImageUrl && (
             <div className="relative rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm bg-white dark:bg-dark-card">
@@ -468,14 +468,14 @@ function StoryEditorPage() {
 
         {/* Content textarea */}
         <div className="space-y-3">
-          <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sage-400 dark:text-dark-text-muted">
+          <label htmlFor="person-person-id-story-edit-story-content" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sage-400 dark:text-dark-text-muted">
             Story Content
           </label>
-          <textarea
+          <textarea id="person-person-id-story-edit-story-content"
             value={contentText}
             onChange={(e) => setContentText(e.target.value)}
             placeholder="Write the story here..."
-            className="w-full min-h-[250px] sm:min-h-[400px] bg-parchment dark:bg-dark-surface border border-sage-200 dark:border-dark-border rounded-xl px-4 sm:px-6 py-5 text-base font-serif text-earth-900 dark:text-dark-text leading-relaxed placeholder-sage-300 dark:placeholder-dark-text-muted focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none resize-y transition-all"
+            className="w-full min-h-[250px] sm:min-h-[400px] bg-parchment dark:bg-dark-surface border border-sage-200 dark:border-dark-border rounded-xl px-4 sm:px-6 py-5 text-base font-serif text-earth-900 dark:text-dark-text leading-relaxed placeholder-sage-400 dark:placeholder-dark-text-muted focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none resize-y transition-all"
           />
           <p className="text-xs text-sage-400 dark:text-dark-text-muted">
             Rich text editing with Plate.js is coming soon. For now, plain text
@@ -493,7 +493,7 @@ function StoryEditorPage() {
               When published, this story will be visible to all family members.
             </p>
           </div>
-          <button
+          <button aria-label="Show this story to the family"
             type="button"
             role="switch"
             aria-checked={published}

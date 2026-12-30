@@ -27,16 +27,16 @@ function getInitials(firstName: string, lastName: string): string {
 
 function genderBg(gender: string): string {
   switch (gender) {
-    case "female": return "bg-pink-100 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400"
-    case "male": return "bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400"
+    case "female": return "bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300"
+    case "male": return "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
     default: return "bg-sage-100 dark:bg-dark-surface text-sage-600 dark:text-dark-text-muted"
   }
 }
 
 function MiniNode({ person, isCurrent, size = "md" }: { person: Person; isCurrent?: boolean; size?: "sm" | "md" }) {
   const w = size === "sm" ? "w-12 h-12" : "w-14 h-14"
-  const textSize = size === "sm" ? "text-[9px]" : "text-[10px]"
-  const avatarSize = size === "sm" ? "w-7 h-7 text-[10px]" : "w-8 h-8 text-xs"
+  const textSize = size === "sm" ? "text-xs" : "text-xs"
+  const avatarSize = size === "sm" ? "w-7 h-7 text-xs" : "w-8 h-8 text-xs"
 
   return (
     <Link
@@ -58,7 +58,7 @@ function MiniNode({ person, isCurrent, size = "md" }: { person: Person; isCurren
         )}
       </div>
       <span className={`${textSize} font-medium text-center leading-tight max-w-24 truncate ${
-        isCurrent ? "text-primary-dark dark:text-primary" : "text-earth-900 dark:text-dark-text group-hover:text-primary-dark"
+        isCurrent ? "text-primary-dark dark:text-primary" : "text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary"
       }`}>
         {person.firstName} {person.lastName}
       </span>
@@ -143,7 +143,7 @@ export function FamilyMiniTree({ personId, person, grouped, canEdit, onAddRelati
         <p className="text-sage-400 dark:text-dark-text-muted text-sm mb-3">No family connections recorded yet.</p>
         {canEdit && (
           <button onClick={onAddRelationship}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-dark hover:text-primary transition-colors">
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">
             <Plus className="h-3.5 w-3.5" /> Add Relationship
           </button>
         )}
@@ -176,7 +176,7 @@ export function FamilyMiniTree({ personId, person, grouped, canEdit, onAddRelati
 
             {group.spouse ? (
               <div className="flex items-center gap-2">
-                <span className="text-[9px] text-sage-300 dark:text-dark-text-muted/50">with</span>
+                <span className="text-xs text-sage-400 dark:text-dark-text-muted">with</span>
                 <div className="flex items-center gap-0.5">
                   <Heart className="h-3 w-3 text-pink-300" />
                 </div>
@@ -185,14 +185,14 @@ export function FamilyMiniTree({ personId, person, grouped, canEdit, onAddRelati
                   const spouseRel = grouped.spouses.find((s) => s.person.id === group.spouse!.id)
                   return spouseRel ? (
                     <button onClick={() => setEditingRel(spouseRel)}
-                      className="p-1 text-sage-300 hover:text-primary-dark transition-colors" title="Edit marriage details">
+                      className="p-1 text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors" title="Edit marriage details">
                       <Edit className="h-3 w-3" />
                     </button>
                   ) : null
                 })()}
               </div>
             ) : hasSpouses ? (
-              <p className="text-[9px] text-sage-300 dark:text-dark-text-muted/50 italic">From a previous relationship</p>
+              <p className="text-xs text-sage-400 dark:text-dark-text-muted italic">From a previous relationship</p>
             ) : null}
 
             <div className="w-px h-2 bg-sage-200 dark:bg-dark-border" />
@@ -218,7 +218,7 @@ export function FamilyMiniTree({ personId, person, grouped, canEdit, onAddRelati
               <MiniNode person={spouseEntry.person} size="sm" />
               {canEdit && (
                 <button onClick={() => setEditingRel(spouseEntry)}
-                  className="p-1 text-sage-300 hover:text-primary-dark transition-colors" title="Edit marriage details">
+                  className="p-1 text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors" title="Edit marriage details">
                   <Edit className="h-3 w-3" />
                 </button>
               )}
@@ -229,7 +229,7 @@ export function FamilyMiniTree({ personId, person, grouped, canEdit, onAddRelati
       {canEdit && (
         <div className="flex justify-center mt-4 pt-3 border-t border-sage-100 dark:border-dark-border">
           <button onClick={onAddRelationship}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-dark dark:text-primary hover:text-primary transition-colors">
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">
             <Plus className="h-3.5 w-3.5" /> Add Relationship
           </button>
         </div>

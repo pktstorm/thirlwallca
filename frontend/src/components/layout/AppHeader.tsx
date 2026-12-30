@@ -39,9 +39,10 @@ export function AppHeader({ hideSearch = false }: { hideSearch?: boolean } = {})
   return (
     <header className="absolute top-0 left-0 w-full z-40 pointer-events-none px-3 sm:px-4 py-2 sm:py-3 flex justify-between items-start">
       {/* Left: Logo + menu */}
-      <div className="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-white/80 dark:bg-dark-card/80 backdrop-blur-md p-2 pr-3 sm:pr-4 rounded-xl shadow-sm border border-sage-200 dark:border-dark-border">
+      <div className="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md p-2 pr-3 sm:pr-4 rounded-xl shadow-sm border border-sage-200 dark:border-dark-border">
         <button
           onClick={toggleSidebar}
+          aria-label="Open menu"
           className="p-2 hover:bg-sage-100 dark:hover:bg-dark-surface rounded-lg text-earth-800 dark:text-dark-text"
         >
           <Menu className="h-5 w-5" />
@@ -58,13 +59,14 @@ export function AppHeader({ hideSearch = false }: { hideSearch?: boolean } = {})
       {!hideSearch && (
         <div className="pointer-events-auto absolute left-1/2 -translate-x-1/2 top-3 w-full max-w-lg px-4 hidden sm:block">
           <form onSubmit={handleSearch} className="relative group">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-sage-300 dark:text-dark-text-muted group-focus-within:text-primary" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 h-4 w-4 text-sage-400 dark:text-dark-text-muted group-focus-within:text-primary-dark dark:group-focus-within:text-primary" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search ancestors..."
-              className="block w-full pl-10 pr-4 py-2.5 border-0 bg-white/90 dark:bg-dark-card/90 backdrop-blur-md rounded-full shadow-lg text-earth-900 dark:text-dark-text placeholder-sage-300 dark:placeholder-dark-text-muted ring-1 ring-sage-200 dark:ring-dark-border focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+              placeholder="Search the family..."
+              aria-label="Search the family"
+              className="block w-full pl-10 pr-4 py-2.5 border-0 bg-white/95 dark:bg-dark-card/95 rounded-full shadow-lg text-earth-900 dark:text-dark-text placeholder-sage-400 dark:placeholder-dark-text-muted ring-1 ring-sage-200 dark:ring-dark-border focus:ring-2 focus:ring-primary focus:outline-none text-sm"
             />
           </form>
         </div>
@@ -74,7 +76,7 @@ export function AppHeader({ hideSearch = false }: { hideSearch?: boolean } = {})
       <div className="pointer-events-auto relative flex items-center gap-1.5 sm:gap-2">
         <button
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/80 dark:bg-dark-surface backdrop-blur-md flex items-center justify-center shadow-lg hover:bg-sage-100 dark:hover:bg-sage-800 transition-colors text-earth-800 dark:text-dark-text"
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 dark:bg-dark-surface backdrop-blur-md flex items-center justify-center shadow-lg hover:bg-sage-100 dark:hover:bg-sage-800 transition-colors text-earth-800 dark:text-dark-text"
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
         >
           {theme === "dark" ? (
@@ -85,7 +87,9 @@ export function AppHeader({ hideSearch = false }: { hideSearch?: boolean } = {})
         </button>
         <button
           onClick={() => setShowUserMenu(!showUserMenu)}
-          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-primary text-earth-900 flex items-center justify-center shadow-lg hover:bg-primary-dark transition-colors font-bold text-xs sm:text-sm"
+          aria-label={`${initials}, your account`}
+          aria-expanded={showUserMenu}
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-primary text-earth-900 flex items-center justify-center shadow-lg hover:bg-primary-dark hover:text-white transition-colors font-bold text-xs sm:text-sm"
         >
           {initials}
         </button>

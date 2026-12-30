@@ -91,6 +91,11 @@ export function getWorldEvents(from: number, to: number, limit: number): { year:
   return Array.from({ length: limit }, (_, i) => inRange[Math.floor(i * step + step / 2)]!)
 }
 
+/** Names keep their capitals: "the Titanic sank", "Queen Victoria died". */
+function inSentence(event: string): string {
+  return event.replace(/^(The|Women)\b/, (word) => word.toLowerCase())
+}
+
 /**
  * Find the closest historical event to a given year.
  */
@@ -112,13 +117,13 @@ export function getHistoricalContext(year: number): string | null {
   if (!closest || minDiff > 10) return null
 
   if (closest.year === year) {
-    return `The same year ${closest.event.toLowerCase()}.`
+    return `The same year ${inSentence(closest.event)}.`
   } else if (closest.year < year) {
     const diff = year - closest.year
-    return `${diff} year${diff > 1 ? "s" : ""} after ${closest.event.toLowerCase()}.`
+    return `${diff} year${diff > 1 ? "s" : ""} after ${inSentence(closest.event)}.`
   } else {
     const diff = closest.year - year
-    return `${diff} year${diff > 1 ? "s" : ""} before ${closest.event.toLowerCase()}.`
+    return `${diff} year${diff > 1 ? "s" : ""} before ${inSentence(closest.event)}.`
   }
 }
 

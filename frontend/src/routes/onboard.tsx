@@ -56,8 +56,8 @@ function PasswordStrength({ password }: { password: string }) {
         {checks.map((c) => (
           <span
             key={c.label}
-            className={`text-[10px] flex items-center gap-0.5 ${
-              c.met ? "text-primary-dark dark:text-primary" : "text-gray-400 dark:text-dark-text-muted"
+            className={`text-xs flex items-center gap-0.5 ${
+              c.met ? "text-primary-dark dark:text-primary" : "text-gray-500 dark:text-dark-text-muted"
             }`}
           >
             {c.met ? <Check className="h-2.5 w-2.5" /> : <span className="w-2.5" />}
@@ -217,7 +217,7 @@ function OnboardPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-sage-50 dark:bg-bg-dark">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <Loader2 className="h-8 w-8 animate-spin text-primary-dark dark:text-primary" />
           <p className="text-sm text-sage-400 dark:text-dark-text-muted">Validating your link...</p>
         </div>
       </div>
@@ -284,7 +284,7 @@ function OnboardPage() {
                 Create your password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -294,10 +294,10 @@ function OnboardPage() {
                   placeholder=""
                   className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 pl-10 pr-10 text-sm text-gray-900 dark:text-dark-text placeholder:text-gray-400 focus:border-primary-dark focus:outline-none focus:ring-2 focus:ring-primary-dark/20"
                 />
-                <button
+                <button aria-label={showPassword ? "Hide password" : "Show password"}
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-dark-text transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600 dark:hover:text-dark-text transition-colors"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -311,7 +311,7 @@ function OnboardPage() {
                 Confirm password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                 <input
                   id="confirmPassword"
                   type={showConfirm ? "text" : "password"}
@@ -325,16 +325,16 @@ function OnboardPage() {
                       : "border-gray-200 dark:border-dark-border focus:border-primary-dark"
                   }`}
                 />
-                <button
+                <button aria-label={showConfirm ? "Hide password" : "Show password"}
                   type="button"
                   onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-dark-text transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600 dark:hover:text-dark-text transition-colors"
                 >
                   {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               {confirmPassword && !passwordsMatch && (
-                <p className="mt-1 text-xs text-red-500">Passwords don't match.</p>
+                <p className="mt-1 text-xs text-red-700 dark:text-red-400">Passwords don't match.</p>
               )}
             </div>
 
@@ -343,19 +343,19 @@ function OnboardPage() {
               <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-dark-text-muted">
                 Which person are you on the family tree?
               </label>
-              <p className="mb-2 text-xs text-gray-400 dark:text-dark-text-muted">
+              <p className="mb-2 text-xs text-gray-500 dark:text-dark-text-muted">
                 Optional — you can set this later from your profile.
               </p>
 
               {selectedPerson ? (
                 <div className="flex items-center gap-3 bg-primary/5 border border-primary/20 rounded-lg px-3 py-2.5">
-                  <Check className="h-4 w-4 text-primary-dark flex-shrink-0" />
+                  <Check className="h-4 w-4 text-primary-dark dark:text-primary flex-shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-gray-900 dark:text-dark-text">
                       {selectedPerson.first_name} {selectedPerson.last_name}
                     </p>
                     {selectedPerson.birth_date && (
-                      <p className="text-xs text-gray-400">b. {selectedPerson.birth_date.split("-")[0]}</p>
+                      <p className="text-xs text-gray-500">b. {selectedPerson.birth_date.split("-")[0]}</p>
                     )}
                   </div>
                   <button
@@ -364,15 +364,15 @@ function OnboardPage() {
                       setSelectedPerson(null)
                       setPersonQuery(info ? `${info.first_name} ${info.last_name}` : "")
                     }}
-                    className="text-xs text-gray-400 hover:text-red-500 transition-colors"
+                    className="text-xs text-gray-500 hover:text-red-500 transition-colors"
                   >
                     Change
                   </button>
                 </div>
               ) : (
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <input
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                  <input aria-label="Search by name"
                     type="text"
                     value={personQuery}
                     onChange={(e) => setPersonQuery(e.target.value)}
@@ -380,7 +380,7 @@ function OnboardPage() {
                     className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 pl-10 pr-4 text-sm text-gray-900 dark:text-dark-text placeholder:text-gray-400 focus:border-primary-dark focus:outline-none focus:ring-2 focus:ring-primary-dark/20"
                   />
                   {searchingPersons && (
-                    <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-gray-400" />
+                    <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-gray-500" />
                   )}
 
                   {personResults.length > 0 && (
@@ -399,7 +399,7 @@ function OnboardPage() {
                               {p.first_name} {p.last_name}
                             </span>
                             {p.birth_date && (
-                              <span className="ml-2 text-xs text-gray-400">
+                              <span className="ml-2 text-xs text-gray-500">
                                 b. {p.birth_date.split("-")[0]}
                               </span>
                             )}

@@ -20,8 +20,8 @@ interface Tradition {
   cover_image_url: string | null
   origin_person_id: string | null
   origin_person_name: string | null
-  author_name: string
-  person_names: string[]
+  author_name: string | null
+  persons: { person_id: string; first_name: string; last_name: string }[]
   created_at: string
 }
 
@@ -64,13 +64,13 @@ function AddTraditionForm({ onClose }: { onClose: () => void }) {
     <div className="bg-white dark:bg-dark-card rounded-2xl border border-primary/30 p-6 shadow-sm space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="font-bold text-earth-900 dark:text-dark-text">Add New</h3>
-        <button onClick={onClose} className="p-1 text-sage-400 hover:text-earth-900 transition-colors"><X className="h-4 w-4" /></button>
+        <button aria-label="Close" onClick={onClose} className="p-1 text-sage-400 hover:text-earth-900 transition-colors"><X className="h-4 w-4" /></button>
       </div>
 
-      <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" required
+      <input aria-label="Title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" required
         className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
 
-      <select value={category} onChange={(e) => setCategory(e.target.value)}
+      <select aria-label="Kind of tradition" value={category} onChange={(e) => setCategory(e.target.value)}
         className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20">
         <option value="recipe">Recipe</option>
         <option value="tradition">Tradition</option>
@@ -78,7 +78,7 @@ function AddTraditionForm({ onClose }: { onClose: () => void }) {
         <option value="saying">Saying</option>
       </select>
 
-      <textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="Share the details... For recipes, include ingredients and instructions."
+      <textarea aria-label="Share the details... For recipes, include ingredients and instructions." value={content} onChange={(e) => setContent(e.target.value)} placeholder="Share the details... For recipes, include ingredients and instructions."
         rows={6}
         className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20 resize-none" />
 
@@ -121,15 +121,15 @@ function TraditionsPage() {
       <div className="max-w-3xl mx-auto px-4 pt-20 pb-20 sm:pt-24 sm:pb-12">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-4">
-            <UtensilsCrossed className="h-7 w-7 text-primary-dark" />
+            <UtensilsCrossed className="h-7 w-7 text-primary-dark dark:text-primary" />
           </div>
           <h1 className="text-3xl font-bold text-earth-900 dark:text-dark-text">Recipes & Traditions</h1>
           <p className="text-sage-400 dark:text-dark-text-muted mt-2">Family recipes, customs, and sayings passed down through generations.</p>
         </div>
 
         {/* Category filter + add button */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex gap-1 bg-white/80 dark:bg-dark-card/80 rounded-xl border border-sage-200 dark:border-dark-border p-1">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1 bg-white/80 dark:bg-dark-card/80 rounded-xl border border-sage-200 dark:border-dark-border p-1">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat.value}
@@ -171,15 +171,15 @@ function TraditionsPage() {
                   className="w-full flex items-center gap-3 p-4 text-left hover:bg-sage-50 dark:hover:bg-dark-surface transition-colors"
                 >
                   <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <Icon className="h-5 w-5 text-primary-dark" />
+                    <Icon className="h-5 w-5 text-primary-dark dark:text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-earth-900 dark:text-dark-text text-sm">{t.title}</p>
                     <p className="text-xs text-sage-400 dark:text-dark-text-muted mt-0.5">
-                      {t.category} {t.origin_person_name ? `\u2022 from ${t.origin_person_name}` : ""} \u2022 by {t.author_name}
+                      {[t.category, t.origin_person_name && `from ${t.origin_person_name}`, t.author_name && `shared by ${t.author_name}`].filter(Boolean).join(" • ")}
                     </p>
                   </div>
-                  <ChevronDown className={cn("h-4 w-4 text-sage-300 transition-transform", isExpanded && "rotate-180")} />
+                  <ChevronDown className={cn("h-4 w-4 text-sage-400 transition-transform", isExpanded && "rotate-180")} />
                 </button>
 
                 {isExpanded && (
@@ -187,10 +187,10 @@ function TraditionsPage() {
                     <div className="pt-4 text-sm text-earth-800 dark:text-dark-text leading-relaxed whitespace-pre-wrap">
                       {t.content}
                     </div>
-                    {t.person_names.length > 0 && (
+                    {t.persons.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-1.5">
-                        {t.person_names.map((name, i) => (
-                          <span key={i} className="text-[10px] font-medium bg-sage-50 dark:bg-dark-surface px-2 py-0.5 rounded-full text-sage-600 dark:text-dark-text-muted">{name}</span>
+                        {t.persons.map((p) => (
+                          <span key={p.person_id} className="text-xs font-medium bg-sage-50 dark:bg-dark-surface px-2 py-0.5 rounded-full text-sage-600 dark:text-dark-text-muted">{p.first_name} {p.last_name}</span>
                         ))}
                       </div>
                     )}
@@ -202,9 +202,9 @@ function TraditionsPage() {
 
           {traditions?.length === 0 && (
             <div className="text-center py-12 bg-white/80 dark:bg-dark-card/80 rounded-2xl border border-sage-200 dark:border-dark-border">
-              <UtensilsCrossed className="h-10 w-10 text-sage-300 mx-auto mb-3" />
+              <UtensilsCrossed className="h-10 w-10 text-sage-400 mx-auto mb-3" />
               <p className="text-sage-400 text-sm">No {categoryFilter !== "all" ? categoryFilter + "s" : "traditions"} yet.</p>
-              <p className="text-sage-300 text-xs mt-1">Be the first to share a family recipe or tradition!</p>
+              <p className="text-sage-400 text-xs mt-1">Be the first to share a family recipe or tradition!</p>
             </div>
           )}
         </div>

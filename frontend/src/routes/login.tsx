@@ -115,7 +115,7 @@ function LoginPage() {
                 Email address
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                 <input
                   id="email"
                   type="email"
@@ -137,7 +137,7 @@ function LoginPage() {
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -150,7 +150,7 @@ function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-dark-text transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600 dark:hover:text-dark-text transition-colors"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? (
@@ -186,7 +186,7 @@ function LoginPage() {
           {/* Divider */}
           <div className="mt-6 flex items-center gap-3">
             <div className="h-px flex-1 bg-gray-200 dark:bg-dark-border" />
-            <span className="text-xs text-gray-400 dark:text-dark-text-muted">or</span>
+            <span className="text-xs text-gray-500 dark:text-dark-text-muted">or</span>
             <div className="h-px flex-1 bg-gray-200 dark:bg-dark-border" />
           </div>
 
@@ -199,7 +199,7 @@ function LoginPage() {
           </Link>
 
           {/* Bottom text */}
-          <p className="mt-6 text-center text-xs text-gray-400 dark:text-dark-text-muted">
+          <p className="mt-6 text-center text-xs text-gray-500 dark:text-dark-text-muted">
             This is a private family site.
           </p>
         </div>

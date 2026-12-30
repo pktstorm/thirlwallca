@@ -65,7 +65,7 @@ export function EditRelationshipModal({ open, onClose, relationship, otherPerson
           <h2 className="text-lg font-bold text-earth-900 dark:text-dark-text">
             {isSpouse ? "Edit Marriage" : "Edit Relationship"}
           </h2>
-          <button onClick={onClose} className="p-1 text-sage-400 hover:text-earth-900 transition-colors">
+          <button aria-label="Close" onClick={onClose} className="p-1 text-sage-400 hover:text-earth-900 transition-colors">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -81,23 +81,23 @@ export function EditRelationshipModal({ open, onClose, relationship, otherPerson
             <>
               {/* Marriage date */}
               <div>
-                <label className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1">Marriage Date</label>
-                <input type="date" value={marriageDate} onChange={(e) => setMarriageDate(e.target.value)}
+                <label htmlFor="edit-relationship-modal-marriage-date" className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1">Marriage Date</label>
+                <input id="edit-relationship-modal-marriage-date" type="date" value={marriageDate} onChange={(e) => setMarriageDate(e.target.value)}
                   className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
               </div>
 
               {/* Marriage place */}
               <div>
-                <label className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1">Marriage Place</label>
-                <input type="text" value={marriagePlace} onChange={(e) => setMarriagePlace(e.target.value)}
+                <label htmlFor="edit-relationship-modal-marriage-place" className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1">Marriage Place</label>
+                <input id="edit-relationship-modal-marriage-place" type="text" value={marriagePlace} onChange={(e) => setMarriagePlace(e.target.value)}
                   placeholder="e.g., St. Mary's Church, London"
                   className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
               </div>
 
               {/* Divorce date */}
               <div>
-                <label className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1">Divorce Date <span className="text-sage-300 font-normal">(if applicable)</span></label>
-                <input type="date" value={divorceDate} onChange={(e) => setDivorceDate(e.target.value)}
+                <label htmlFor="edit-relationship-modal-divorce-date-if-applicable" className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1">Divorce Date <span className="text-sage-400 font-normal">(if applicable)</span></label>
+                <input id="edit-relationship-modal-divorce-date-if-applicable" type="date" value={divorceDate} onChange={(e) => setDivorceDate(e.target.value)}
                   className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
               </div>
             </>
@@ -105,8 +105,8 @@ export function EditRelationshipModal({ open, onClose, relationship, otherPerson
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1">Notes</label>
-            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
+            <label htmlFor="edit-relationship-modal-notes" className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1">Notes</label>
+            <textarea id="edit-relationship-modal-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
               placeholder="Any additional notes..."
               className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20 resize-none" />
           </div>
@@ -125,7 +125,7 @@ export function EditRelationshipModal({ open, onClose, relationship, otherPerson
             </div>
           ) : (
             <button onClick={() => setConfirmDelete(true)}
-              className="flex items-center gap-1 text-xs text-red-500 hover:text-red-600 transition-colors">
+              className="flex items-center gap-1 text-xs text-red-700 dark:text-red-400 hover:text-red-600 transition-colors">
               <Trash2 className="h-3 w-3" /> Remove Relationship
             </button>
           )}

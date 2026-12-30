@@ -73,7 +73,7 @@ function AuthenticatedLayout() {
       <NavSidebar />
       {/* Onboarding banner for users not yet linked to a person */}
       {user && !user.linkedPersonId && !onTree && !dismissedLinkBanner && (
-        <div className="fixed top-0 left-0 right-0 z-50 bg-primary/10 dark:bg-primary/5 border-b border-primary/20 dark:border-primary/10 px-4 py-2.5 flex items-center justify-center gap-3">
+        <div className="flex items-center justify-center gap-3 border-b border-primary/20 bg-sage-100 px-4 py-2.5 dark:border-primary/10 dark:bg-dark-surface">
           <UserPlus className="h-4 w-4 text-primary-dark dark:text-primary shrink-0" />
           <p className="text-sm text-earth-800 dark:text-dark-text">
             Find yourself in the family tree and click{" "}
@@ -82,13 +82,17 @@ function AuthenticatedLayout() {
           </p>
           <button
             onClick={handleDismissBanner}
+            aria-label="Hide this message"
             className="p-1 rounded-lg text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text hover:bg-sage-100 dark:hover:bg-dark-surface transition-colors shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
       )}
-      <Outlet />
+      {/* Page headers are positioned against this, so they start below the banner */}
+      <div className="relative">
+        <Outlet />
+      </div>
       <MobileBottomNav />
     </>
   )

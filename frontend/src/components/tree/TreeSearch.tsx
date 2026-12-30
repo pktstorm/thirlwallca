@@ -30,9 +30,9 @@ function getInitials(first: string, last: string): string {
 function genderColor(gender: string): string {
   switch (gender) {
     case "male":
-      return "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+      return "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
     case "female":
-      return "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400"
+      return "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-300"
     default:
       return "bg-sage-100 text-sage-600 dark:bg-dark-surface dark:text-dark-text-muted"
   }
@@ -251,8 +251,8 @@ export function TreeSearch({ treeNodes }: TreeSearchProps) {
       {/* Search input */}
       <div className={`${mobileExpanded ? "fixed inset-x-3 top-16 z-50" : "hidden sm:block"}`}>
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-sage-400 dark:text-dark-text-muted pointer-events-none" />
-          <input
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-sage-400 dark:text-dark-text-muted pointer-events-none z-10" />
+          <input aria-label="Search the tree"
             ref={inputRef}
             type="text"
             value={query}
@@ -265,10 +265,10 @@ export function TreeSearch({ treeNodes }: TreeSearchProps) {
             }}
             onKeyDown={handleKeyDown}
             placeholder="Search the tree..."
-            className="w-full sm:w-64 pl-9 pr-16 py-2 rounded-xl bg-white/90 dark:bg-dark-card/90 backdrop-blur-sm border border-sage-200 dark:border-dark-border shadow-sm dark:shadow-black/20 text-sm text-earth-900 dark:text-dark-text placeholder:text-sage-300 dark:placeholder:text-dark-text-muted/50 focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
+            className="w-full sm:w-64 pl-9 pr-16 py-2 rounded-xl bg-white/90 dark:bg-dark-card/90 backdrop-blur-sm border border-sage-200 dark:border-dark-border shadow-sm dark:shadow-black/20 text-sm text-earth-900 dark:text-dark-text placeholder:text-sage-400 dark:placeholder:text-dark-text-muted focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
           />
           {query ? (
-            <button
+            <button aria-label="Clear search"
               onClick={() => {
                 setQuery("")
                 setIsOpen(false)
@@ -279,7 +279,7 @@ export function TreeSearch({ treeNodes }: TreeSearchProps) {
               <X className="h-3.5 w-3.5" />
             </button>
           ) : (
-            <kbd className="hidden sm:inline absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-sage-300 dark:text-dark-text-muted/50 font-mono bg-sage-50 dark:bg-dark-surface px-1.5 py-0.5 rounded border border-sage-200 dark:border-dark-border">
+            <kbd className="hidden sm:inline absolute right-3 top-1/2 -translate-y-1/2 text-xs text-sage-400 dark:text-dark-text-muted font-mono bg-sage-50 dark:bg-dark-surface px-1.5 py-0.5 rounded border border-sage-200 dark:border-dark-border">
               {navigator.platform.includes("Mac") ? "\u2318K" : "Ctrl+K"}
             </kbd>
           )}
@@ -292,7 +292,7 @@ export function TreeSearch({ treeNodes }: TreeSearchProps) {
             className="absolute z-50 mt-1 w-full max-h-72 overflow-y-auto rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card shadow-lg dark:shadow-black/30"
           >
             {allMatches.length === 0 && (
-              <li className="px-4 py-3 text-sm text-sage-300 dark:text-dark-text-muted text-center">
+              <li className="px-4 py-3 text-sm text-sage-400 dark:text-dark-text-muted text-center">
                 No matches found
               </li>
             )}
@@ -331,7 +331,7 @@ export function TreeSearch({ treeNodes }: TreeSearchProps) {
 
                     {/* "Not in view" badge for remote matches */}
                     {isRemote && (
-                      <span className="flex items-center gap-1 text-[10px] font-medium text-sage-300 dark:text-dark-text-muted bg-sage-50 dark:bg-dark-surface px-2 py-0.5 rounded-full flex-shrink-0">
+                      <span className="flex items-center gap-1 text-xs font-medium text-sage-400 dark:text-dark-text-muted bg-sage-50 dark:bg-dark-surface px-2 py-0.5 rounded-full flex-shrink-0">
                         <ExternalLink className="h-2.5 w-2.5" />
                         Not in view
                       </span>

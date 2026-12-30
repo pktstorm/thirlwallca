@@ -28,5 +28,13 @@ export default async function seed() {
   const from = await post("/locations", { name: "Hexham", latitude: 54.97, longitude: -2.1, country: "England" })
   const to = await post("/locations", { name: "Ottawa", latitude: 45.42, longitude: -75.7, country: "Canada" })
   await post("/migrations", { person_id: father, from_location_id: from, to_location_id: to, year: 1925 })
+
+  await post("/events", { title: "Summer reunion", description: "Bring a dish.", event_date: "2030-07-01", location_text: "Hexham" })
+  await post("/family-stories", { title: "From Hexham to Ottawa", content: "They sailed in the spring." })
+  await post("/questions", { title: "Who is in the wedding photo?", body: "Taken about 1925." })
+  await post("/research", { title: "Arthur's birth record", body: "Not in the parish register.", status: "open" })
+  await post("/traditions", { title: "Christmas pudding", category: "recipe", content: "Stir on the last Sunday before Advent." })
+  await post("/memories", { person_id: child, body: "Clara always had a story." })
+  await post("/timeline-events", { person_id: child, title: "Started school", event_date: "1935-09-01" })
   await api.dispose()
 }

@@ -165,7 +165,7 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-sage-200 dark:border-dark-border">
           <h2 className="text-lg font-bold text-earth-900 dark:text-dark-text">Add a photo or file</h2>
-          <button onClick={onClose} className="p-1 text-sage-400 hover:text-earth-900 transition-colors">
+          <button aria-label="Close" onClick={onClose} className="p-1 text-sage-400 hover:text-earth-900 transition-colors">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -179,13 +179,13 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
           {!file ? (
             <button onClick={() => fileInputRef.current?.click()}
               className="w-full border-2 border-dashed border-sage-200 dark:border-dark-border rounded-xl p-8 text-center hover:border-primary/40 transition-colors">
-              <Upload className="h-8 w-8 text-sage-300 mx-auto mb-2" />
+              <Upload className="h-8 w-8 text-sage-400 mx-auto mb-2" />
               <p className="text-sm text-sage-400">Click to select a photo or document</p>
             </button>
           ) : (
             <div className="relative">
               {preview && <img src={preview} alt="Preview" className="w-full max-h-48 object-contain rounded-lg border border-sage-200" />}
-              <button onClick={resetForm} className="absolute top-2 right-2 p-1 bg-black/50 rounded-full text-white hover:bg-black/70">
+              <button aria-label="Choose a different file" onClick={resetForm} className="absolute top-2 right-2 p-1 bg-black/50 rounded-full text-white hover:bg-black/70">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -194,32 +194,32 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
 
           {/* Title */}
           <div>
-            <label className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1">Title</label>
-            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Photo title or description"
+            <label htmlFor="media-upload-modal-title" className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1">Title</label>
+            <input id="media-upload-modal-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Photo title or description"
               className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
           </div>
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1 flex items-center gap-1">
+            <label htmlFor="media-upload-modal-notes" className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1 flex items-center gap-1">
               <FileText className="h-3 w-3" /> Notes
             </label>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2}
+            <textarea id="media-upload-modal-notes" value={description} onChange={(e) => setDescription(e.target.value)} rows={2}
               placeholder="Any additional notes about this photo..."
               className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20 resize-none" />
           </div>
 
           {/* Date taken */}
           <div>
-            <label className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1 flex items-center gap-1">
+            <label htmlFor="media-upload-modal-date-taken" className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1 flex items-center gap-1">
               <Calendar className="h-3 w-3" /> Date Taken
             </label>
             <div className="flex items-center gap-2">
-              <input type="date" value={dateTaken} onChange={(e) => setDateTaken(e.target.value)}
+              <input id="media-upload-modal-date-taken" type="date" value={dateTaken} onChange={(e) => setDateTaken(e.target.value)}
                 className="flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
               <label className="flex items-center gap-1.5 text-xs text-sage-400">
                 <input type="checkbox" checked={dateApprox} onChange={(e) => setDateApprox(e.target.checked)}
-                  className="rounded border-sage-300 text-primary-dark" />
+                  className="rounded border-sage-300 text-primary-dark dark:text-primary" />
                 Approx
               </label>
             </div>
@@ -227,15 +227,15 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
 
           {/* Location */}
           <div>
-            <label className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1 flex items-center gap-1">
+            <label htmlFor="media-upload-modal-location" className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1 flex items-center gap-1">
               <MapPin className="h-3 w-3" /> Location
             </label>
             <div className="grid grid-cols-3 gap-2">
-              <input type="text" value={locationCity} onChange={(e) => setLocationCity(e.target.value)} placeholder="City"
+              <input id="media-upload-modal-location" type="text" value={locationCity} onChange={(e) => setLocationCity(e.target.value)} placeholder="City"
                 className="rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none" />
-              <input type="text" value={locationRegion} onChange={(e) => setLocationRegion(e.target.value)} placeholder="Region"
+              <input aria-label="Region" type="text" value={locationRegion} onChange={(e) => setLocationRegion(e.target.value)} placeholder="Region"
                 className="rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none" />
-              <input type="text" value={locationCountry} onChange={(e) => setLocationCountry(e.target.value)} placeholder="Country"
+              <input aria-label="Country" type="text" value={locationCountry} onChange={(e) => setLocationCountry(e.target.value)} placeholder="Country"
                 className="rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none" />
             </div>
           </div>
@@ -246,9 +246,9 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
             {taggedPersons && taggedPersons.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {taggedPersons.map((p) => (
-                  <span key={p.id} className="flex items-center gap-1 bg-primary/10 text-primary-dark text-xs font-medium px-2 py-0.5 rounded-full">
+                  <span key={p.id} className="flex items-center gap-1 bg-primary/10 text-primary-dark dark:text-primary text-xs font-medium px-2 py-0.5 rounded-full">
                     {p.first_name} {p.last_name}
-                    <button onClick={() => setPersonIds(personIds.filter((id) => id !== p.id))} className="hover:text-red-500">
+                    <button aria-label={`Remove ${p.first_name}`} onClick={() => setPersonIds(personIds.filter((id) => id !== p.id))} className="hover:text-red-500">
                       <X className="h-3 w-3" />
                     </button>
                   </span>
@@ -257,7 +257,7 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
             )}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-sage-400" />
-              <input type="text" value={personSearch} onChange={(e) => setPersonSearch(e.target.value)} placeholder="Search to tag people..."
+              <input aria-label="Search to tag people" type="text" value={personSearch} onChange={(e) => setPersonSearch(e.target.value)} placeholder="Search to tag people..."
                 className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
             </div>
             {searchResults && searchResults.filter((p) => !personIds.includes(p.id)).length > 0 && (
@@ -269,11 +269,11 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
                   return (
                     <button key={p.id} onClick={() => { setPersonIds([...personIds, p.id]); setPersonSearch("") }}
                       className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-sage-50 dark:hover:bg-dark-surface">
-                      <Plus className="h-3 w-3 text-primary flex-shrink-0" />
+                      <Plus className="h-3 w-3 text-primary-dark dark:text-primary flex-shrink-0" />
                       <div className="min-w-0">
                         <p className="text-sm text-earth-900 dark:text-dark-text">{p.first_name} {p.last_name}</p>
                         {(dateHint || p.birth_place_text) && (
-                          <p className="text-[10px] text-sage-400 truncate">{[dateHint, p.birth_place_text].filter(Boolean).join(" \u2022 ")}</p>
+                          <p className="text-xs text-sage-400 truncate">{[dateHint, p.birth_place_text].filter(Boolean).join(" \u2022 ")}</p>
                         )}
                       </div>
                     </button>

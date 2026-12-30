@@ -20,9 +20,9 @@ function getInitials(firstName: string, lastName: string): string {
 function getInitialsBgColor(gender: Person["gender"]): string {
   switch (gender) {
     case "male":
-      return "bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300"
+      return "bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300"
     case "female":
-      return "bg-pink-100 dark:bg-pink-900/40 text-pink-600 dark:text-pink-300"
+      return "bg-pink-100 dark:bg-pink-900/40 text-pink-700 dark:text-pink-300"
     default:
       return "bg-sage-100 dark:bg-dark-surface text-sage-600 dark:text-dark-text-muted"
   }
@@ -110,13 +110,13 @@ export function StoryHero({
             </h1>
 
             {person.maidenName && (
-              <p className="text-sage-300 dark:text-dark-text-muted text-lg italic -mt-3">
+              <p className="text-sage-200 text-lg italic -mt-3">
                 n&eacute;e {person.maidenName}
               </p>
             )}
 
             {/* Born / Died bar */}
-            <div className="flex items-center gap-6 text-lg text-white/60 border-l-4 border-primary pl-4">
+            <div className="flex items-center gap-6 text-lg text-white/80 border-l-4 border-primary pl-4">
               <div>
                 <span className="block text-xs uppercase tracking-widest text-primary font-bold">
                   Born
@@ -135,7 +135,7 @@ export function StoryHero({
               {person.occupation && (
                 <>
                   <div className="h-8 w-px bg-white/10" />
-                  <div className="italic text-base text-white/50">
+                  <div className="italic text-base text-white/80">
                     {person.occupation}
                   </div>
                 </>
@@ -156,7 +156,7 @@ export function StoryHero({
                   {storyTitle}
                 </h2>
                 {storySubtitle && (
-                  <p className="text-sage-300 dark:text-dark-text-muted text-sm mt-1">
+                  <p className="text-sage-200 text-sm mt-1">
                     {storySubtitle}
                   </p>
                 )}

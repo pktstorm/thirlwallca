@@ -80,7 +80,7 @@ function OverviewPill({ person, isDirectLine, isFocused, isCurrentUser, compact 
     )}>
       <div className={cn(
         "rounded-full flex items-center justify-center font-bold flex-shrink-0",
-        compact ? "w-4 h-4 text-[6px]" : "w-5 h-5 text-[8px]",
+        compact ? "w-4 h-4 text-[8px]" : "w-5 h-5 text-[8px]",
         genderBg(person.gender),
       )}>
         {getInitials(person.first_name, person.last_name)}
@@ -88,13 +88,13 @@ function OverviewPill({ person, isDirectLine, isFocused, isCurrentUser, compact 
       <div className="min-w-0 flex-1">
         <p className={cn(
           "leading-tight truncate",
-          compact ? "text-[9px]" : "text-[10px]",
+          compact ? "text-[10px]" : "text-[10px]",
           isDirectLine ? "text-earth-900 dark:text-dark-text font-semibold" : "text-sage-400 dark:text-dark-text-muted",
           isCurrentUser && "text-sage-800 dark:text-sage-300",
         )}>
           {displayName}
         </p>
-        <p className="text-[8px] text-sage-300 dark:text-dark-text-muted/60 leading-tight">{dateStr}</p>
+        <p className="text-[10px] text-sage-400 dark:text-dark-text-muted leading-tight">{dateStr}</p>
       </div>
     </div>
   )
@@ -155,7 +155,7 @@ function OverviewView({ data }: { data: CoupleNodeData }) {
                 compact={compact}
               />
               <div
-                className="absolute -top-2 -right-2 z-10 flex items-center gap-0.5 bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-[9px] font-semibold px-1 py-px rounded-full border border-amber-200 dark:border-amber-800 shadow-sm"
+                className="absolute -top-2 -right-2 z-10 flex items-center gap-0.5 bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-[10px] font-semibold px-1 py-px rounded-full border border-amber-200 dark:border-amber-800 shadow-sm"
                 title={
                   offset > 0
                     ? `Spouse is ${Math.abs(offset)} generation${Math.abs(offset) > 1 ? "s" : ""} younger`
@@ -214,7 +214,7 @@ function DetailPerson({ person, isDirectLine, isFocused, isCurrentUser, compact 
         ) : (
           <div className={cn(
             "rounded-full flex items-center justify-center font-bold",
-            compact ? "w-6 h-6 text-[9px]" : "w-10 h-10 text-sm",
+            compact ? "w-6 h-6 text-[10px]" : "w-10 h-10 text-sm",
             genderBg(person.gender),
             isFocused && "ring-2 ring-primary/30",
             isDirectLine && !isFocused && "ring-1 ring-primary/20",
@@ -248,14 +248,14 @@ function DetailPerson({ person, isDirectLine, isFocused, isCurrentUser, compact 
             {displayName}
           </p>
           {isCurrentUser && (
-            <span className="bg-sage-800 text-white text-[7px] font-bold uppercase tracking-wider px-1 py-px rounded-full flex-shrink-0">
+            <span className="bg-sage-800 text-white text-[8px] font-bold uppercase tracking-wider px-1 py-px rounded-full flex-shrink-0">
               You
             </span>
           )}
         </div>
         <p className={cn(
-          "text-[9px] leading-tight",
-          isDirectLine ? "text-sage-400 dark:text-dark-text-muted" : "text-sage-300 dark:text-dark-text-muted/50",
+          "text-[10px] leading-tight",
+          isDirectLine ? "text-sage-400 dark:text-dark-text-muted" : "text-sage-400 dark:text-dark-text-muted",
         )}>
           {dateStr}
         </p>
@@ -280,7 +280,7 @@ function DetailView({ data }: { data: CoupleNodeData }) {
           ? "bg-white dark:bg-dark-card border-sage-200 dark:border-dark-border border-l-[3px] border-l-primary"
           : "bg-white dark:bg-dark-card border-sage-200 dark:border-dark-border",
       !isDirectLine && !isFocused && "opacity-50 hover:opacity-80",
-      "hover:shadow-md dark:hover:shadow-black/20 hover:border-sage-300 dark:hover:border-dark-text-muted/30",
+      "hover:shadow-md dark:hover:shadow-black/20 hover:border-sage-300 dark:hover:border-dark-text-muted",
     )}>
       <DetailPerson
         person={data.primary}
@@ -328,7 +328,7 @@ function DetailView({ data }: { data: CoupleNodeData }) {
                 compact={compact}
               />
               <div
-                className="absolute -top-2 -right-2 z-10 flex items-center gap-0.5 bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-[9px] font-semibold px-1 py-px rounded-full border border-amber-200 dark:border-amber-800 shadow-sm"
+                className="absolute -top-2 -right-2 z-10 flex items-center gap-0.5 bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-[10px] font-semibold px-1 py-px rounded-full border border-amber-200 dark:border-amber-800 shadow-sm"
                 title={
                   offset > 0
                     ? `Spouse is ${Math.abs(offset)} generation${Math.abs(offset) > 1 ? "s" : ""} younger`

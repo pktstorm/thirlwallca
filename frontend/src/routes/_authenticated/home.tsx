@@ -51,10 +51,10 @@ interface DashboardData {
 
 function StatPill({ icon, value, label, to }: { icon: React.ReactNode; value: number | string; label: string; to: string }) {
   return (
-    <Link to={to as any} className="flex flex-col items-center gap-1 bg-white/90 dark:bg-dark-card/90 rounded-xl border border-sage-200 dark:border-dark-border px-4 py-3 min-w-[80px] hover:border-primary/40 hover:shadow-md transition-all group">
+    <Link to={to as any} className="flex flex-col items-center gap-1 bg-white/90 dark:bg-dark-card/90 rounded-xl border border-sage-200 dark:border-dark-border shrink-0 px-4 py-3 min-w-[80px] sm:shrink hover:border-primary/40 hover:shadow-md transition-all group">
       <div className="text-primary-dark dark:text-primary group-hover:scale-110 transition-transform">{icon}</div>
       <p className="text-xl sm:text-2xl font-bold text-earth-900 dark:text-dark-text leading-none" aria-label={`${value} ${label}`}>{value}</p>
-      <p className="text-[10px] sm:text-xs text-sage-400 dark:text-dark-text-muted font-medium uppercase tracking-wider">{label}</p>
+      <p className="text-xs sm:text-xs text-sage-400 dark:text-dark-text-muted font-medium uppercase tracking-wider">{label}</p>
     </Link>
   )
 }
@@ -66,10 +66,10 @@ function ExploreCard({ icon, title, description, to }: { icon: React.ReactNode; 
         {icon}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-earth-900 dark:text-dark-text group-hover:text-primary-dark transition-colors">{title}</p>
+        <p className="text-sm font-semibold text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors">{title}</p>
         <p className="text-xs text-sage-400 dark:text-dark-text-muted mt-0.5 leading-relaxed">{description}</p>
       </div>
-      <ChevronRight className="h-4 w-4 text-sage-300 group-hover:text-primary flex-shrink-0 mt-1 transition-colors" />
+      <ChevronRight className="h-4 w-4 text-sage-400 group-hover:text-primary-dark dark:group-hover:text-primary flex-shrink-0 mt-1 transition-colors" />
     </Link>
   )
 }
@@ -134,7 +134,7 @@ function HomePage() {
 
           {/* Stats row — scrollable on mobile */}
           {stats && (
-            <div className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1 sm:grid sm:grid-cols-5 sm:overflow-visible" role="list" aria-label="Family statistics">
+            <div className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1 sm:grid sm:grid-cols-5 sm:overflow-visible">
               <StatPill icon={<Users className="h-5 w-5" />} value={stats.total_persons} label="People" to="/search" />
               <StatPill icon={<TreePine className="h-5 w-5" />} value={stats.total_generations} label="Generations" to="/tree" />
               <StatPill icon={<Globe className="h-5 w-5" />} value={stats.countries_lived_in} label="Countries" to="/map" />
@@ -156,7 +156,7 @@ function HomePage() {
               {dashboard.on_this_day.length > 0 && (
                 <section aria-label="On this day in family history">
                   <h2 className="flex items-center gap-2 text-base font-bold text-earth-900 dark:text-dark-text mb-3">
-                    <Calendar className="h-4 w-4 text-primary" />
+                    <Calendar className="h-4 w-4 text-primary-dark dark:text-primary" />
                     On This Day
                   </h2>
                   <div className="space-y-2">
@@ -167,7 +167,7 @@ function HomePage() {
                         : item.type === "marriage"
                           ? "bg-pink-50 dark:bg-pink-900/10 border-pink-200/60 dark:border-pink-800/30"
                           : "bg-sage-50 dark:bg-dark-surface/50 border-sage-200/60 dark:border-dark-border/50"
-                      const iconColor = item.type === "birth" ? "text-blue-600 dark:text-blue-400" : item.type === "marriage" ? "text-pink-600 dark:text-pink-400" : "text-sage-500 dark:text-sage-400"
+                      const iconColor = item.type === "birth" ? "text-blue-700 dark:text-blue-300" : item.type === "marriage" ? "text-pink-700 dark:text-pink-300" : "text-sage-500 dark:text-sage-400"
 
                       const inner = (
                         <div className={cn("flex items-center gap-3 border rounded-xl px-4 py-3 transition-all", colors, item.person_id && "hover:shadow-md cursor-pointer")}>
@@ -178,7 +178,7 @@ function HomePage() {
                             {item.type === "death" && <> passed away on this day{item.year ? ` in ${item.year}` : ""}</>}
                             {item.type === "marriage" && <> married on this day{item.year ? ` in ${item.year}` : ""}</>}
                           </p>
-                          {item.person_id && <ArrowRight className="h-3.5 w-3.5 text-sage-300 flex-shrink-0" aria-hidden="true" />}
+                          {item.person_id && <ArrowRight className="h-3.5 w-3.5 text-sage-400 flex-shrink-0" aria-hidden="true" />}
                         </div>
                       )
 
@@ -196,7 +196,7 @@ function HomePage() {
               {branch && branch.members.length > 0 && (
                 <section aria-label="Your immediate family">
                   <h2 className="flex items-center gap-2 text-base font-bold text-earth-900 dark:text-dark-text mb-3">
-                    <GitBranch className="h-4 w-4 text-primary" />
+                    <GitBranch className="h-4 w-4 text-primary-dark dark:text-primary" />
                     Your Family
                   </h2>
                   <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border p-4">
@@ -211,13 +211,13 @@ function HomePage() {
                           {m.profile_photo_url ? (
                             <img src={m.profile_photo_url} alt="" className="w-8 h-8 rounded-full object-cover border border-sage-200 dark:border-dark-border flex-shrink-0" />
                           ) : (
-                            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary-dark flex-shrink-0">
+                            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary-dark dark:text-primary flex-shrink-0">
                               {m.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-earth-900 dark:text-dark-text truncate group-hover:text-primary-dark transition-colors">{m.name}</p>
-                            <p className="text-[10px] text-sage-400 dark:text-dark-text-muted capitalize">{m.relationship}</p>
+                            <p className="text-sm font-medium text-earth-900 dark:text-dark-text truncate group-hover:text-primary-dark dark:group-hover:text-primary transition-colors">{m.name}</p>
+                            <p className="text-xs text-sage-400 dark:text-dark-text-muted capitalize">{m.relationship}</p>
                           </div>
                         </Link>
                       ))}
@@ -226,7 +226,7 @@ function HomePage() {
                       <Link
                         to="/person/$personId"
                         params={{ personId: linkedPersonId! }}
-                        className="text-xs font-medium text-primary-dark dark:text-primary hover:text-primary transition-colors flex items-center gap-1"
+                        className="text-xs font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors flex items-center gap-1"
                       >
                         View your full profile <ArrowRight className="h-3 w-3" />
                       </Link>
@@ -238,15 +238,15 @@ function HomePage() {
               {/* Explore — feature cards */}
               <section aria-label="Explore your family history">
                 <h2 className="flex items-center gap-2 text-base font-bold text-earth-900 dark:text-dark-text mb-3">
-                  <Search className="h-4 w-4 text-primary" />
+                  <Search className="h-4 w-4 text-primary-dark dark:text-primary" />
                   Explore
                 </h2>
                 <div className="space-y-2">
-                  <ExploreCard icon={<TreePine className="h-5 w-5 text-primary-dark" />} title="Family Tree" description="Navigate your complete family tree with interactive visualization" to="/tree" />
-                  <ExploreCard icon={<Globe className="h-5 w-5 text-primary-dark" />} title="Migration Map" description="See where your family has lived across the world through history" to="/map" />
-                  <ExploreCard icon={<GitBranch className="h-5 w-5 text-primary-dark" />} title="How Are We Related?" description="Discover the connection between any two family members" to="/related" />
-                  <ExploreCard icon={<BarChart3 className="h-5 w-5 text-primary-dark" />} title="Family Statistics" description="Name patterns, lifespans, and geographic distribution" to="/stats" />
-                  <ExploreCard icon={<UtensilsCrossed className="h-5 w-5 text-primary-dark" />} title="Recipes & Traditions" description="Family recipes, customs, and sayings passed down through generations" to="/traditions" />
+                  <ExploreCard icon={<TreePine className="h-5 w-5 text-primary-dark dark:text-primary" />} title="Family Tree" description="Navigate your complete family tree with interactive visualization" to="/tree" />
+                  <ExploreCard icon={<Globe className="h-5 w-5 text-primary-dark dark:text-primary" />} title="Migration Map" description="See where your family has lived across the world through history" to="/map" />
+                  <ExploreCard icon={<GitBranch className="h-5 w-5 text-primary-dark dark:text-primary" />} title="How Are We Related?" description="Discover the connection between any two family members" to="/related" />
+                  <ExploreCard icon={<BarChart3 className="h-5 w-5 text-primary-dark dark:text-primary" />} title="Family Statistics" description="Name patterns, lifespans, and geographic distribution" to="/stats" />
+                  <ExploreCard icon={<UtensilsCrossed className="h-5 w-5 text-primary-dark dark:text-primary" />} title="Recipes & Traditions" description="Family recipes, customs, and sayings passed down through generations" to="/traditions" />
                 </div>
               </section>
             </div>
@@ -258,7 +258,7 @@ function HomePage() {
               {user?.role === "admin" && adminStats && (
                 <section aria-label="Administration overview" className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border p-4">
                   <h3 className="flex items-center gap-2 text-sm font-bold text-earth-900 dark:text-dark-text mb-3">
-                    <Shield className="h-4 w-4 text-primary" />
+                    <Shield className="h-4 w-4 text-primary-dark dark:text-primary" />
                     Admin
                   </h3>
                   <div className="space-y-2">
@@ -269,7 +269,7 @@ function HomePage() {
                       </div>
                       <span className={cn(
                         "text-xs font-bold px-2 py-0.5 rounded-full",
-                        adminStats.pending_signups > 0 ? "bg-primary/15 text-primary-dark" : "bg-sage-100 dark:bg-dark-border text-sage-400"
+                        adminStats.pending_signups > 0 ? "bg-primary/15 text-primary-dark dark:text-primary" : "bg-sage-100 dark:bg-dark-border text-sage-500"
                       )}>
                         {adminStats.pending_signups}
                       </span>
@@ -279,14 +279,14 @@ function HomePage() {
                         <Users className="h-4 w-4 text-sage-400" />
                         <span className="text-sm text-earth-900 dark:text-dark-text">Total Users</span>
                       </div>
-                      <span className="text-xs font-bold bg-sage-100 dark:bg-dark-border text-sage-400 px-2 py-0.5 rounded-full">{adminStats.total_users}</span>
+                      <span className="text-xs font-bold bg-sage-100 dark:bg-dark-border text-sage-500 px-2 py-0.5 rounded-full">{adminStats.total_users}</span>
                     </Link>
                     <Link to="/admin" className="flex items-center justify-between bg-sage-50 dark:bg-dark-surface rounded-lg px-3 py-2.5 hover:bg-sage-100 dark:hover:bg-dark-card transition-colors">
                       <div className="flex items-center gap-2">
                         <Clock className="h-4 w-4 text-sage-400" />
                         <span className="text-sm text-earth-900 dark:text-dark-text">Recent Actions</span>
                       </div>
-                      <span className="text-xs font-bold bg-sage-100 dark:bg-dark-border text-sage-400 px-2 py-0.5 rounded-full">{adminStats.recent_audit_count}</span>
+                      <span className="text-xs font-bold bg-sage-100 dark:bg-dark-border text-sage-500 px-2 py-0.5 rounded-full">{adminStats.recent_audit_count}</span>
                     </Link>
                   </div>
                 </section>
@@ -295,7 +295,7 @@ function HomePage() {
               {user?.role === "editor" && (
                 <section aria-label="Contribute to the family archive" className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border p-4">
                   <h3 className="flex items-center gap-2 text-sm font-bold text-earth-900 dark:text-dark-text mb-3">
-                    <Edit className="h-4 w-4 text-primary" />
+                    <Edit className="h-4 w-4 text-primary-dark dark:text-primary" />
                     Contribute
                   </h3>
                   <div className="space-y-2">
@@ -315,7 +315,7 @@ function HomePage() {
               {user?.role === "viewer" && (
                 <section aria-label="Discover your heritage" className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border p-4">
                   <h3 className="flex items-center gap-2 text-sm font-bold text-earth-900 dark:text-dark-text mb-3">
-                    <Sparkles className="h-4 w-4 text-primary" />
+                    <Sparkles className="h-4 w-4 text-primary-dark dark:text-primary" />
                     Discover
                   </h3>
                   <p className="text-xs text-sage-400 dark:text-dark-text-muted mb-3">Explore your heritage and connect with your family history.</p>
@@ -334,7 +334,7 @@ function HomePage() {
               {dashboard.recent_activity.length > 0 && (
                 <section aria-label="Recent family activity" className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border p-4">
                   <h3 className="flex items-center gap-2 text-sm font-bold text-earth-900 dark:text-dark-text mb-3">
-                    <Clock className="h-4 w-4 text-primary" />
+                    <Clock className="h-4 w-4 text-primary-dark dark:text-primary" />
                     Recent Activity
                   </h3>
                   <div className="space-y-0">
@@ -342,10 +342,10 @@ function HomePage() {
                       const Icon = item.type === "story" ? BookOpen : item.type === "media" ? Image : item.type === "person" ? Users : Edit
                       return (
                         <div key={item.id + i} className="flex items-start gap-2.5 py-2 border-b border-sage-50 dark:border-dark-border/30 last:border-0">
-                          <Icon className="h-3.5 w-3.5 text-sage-300 dark:text-dark-text-muted flex-shrink-0 mt-0.5" aria-hidden="true" />
+                          <Icon className="h-3.5 w-3.5 text-sage-400 dark:text-dark-text-muted flex-shrink-0 mt-0.5" aria-hidden="true" />
                           <div className="flex-1 min-w-0">
                             <p className="text-xs text-earth-800 dark:text-dark-text leading-relaxed truncate">{item.label}</p>
-                            <time className="text-[10px] text-sage-300 dark:text-dark-text-muted/60" dateTime={item.created_at}>{timeAgo(item.created_at)}</time>
+                            <time className="text-xs text-sage-400 dark:text-dark-text-muted" dateTime={item.created_at}>{timeAgo(item.created_at)}</time>
                           </div>
                         </div>
                       )

@@ -90,10 +90,10 @@ function GenerationLabelNode({ data }: { data: { label: string; targetY: number 
         setCenter(0, data.targetY, { zoom, duration: 400 })
       }}
       className={[
-        "min-h-[40px] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] select-none whitespace-nowrap rounded transition-colors cursor-pointer",
+        "min-h-[40px] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] select-none whitespace-nowrap rounded transition-colors cursor-pointer",
         active
           ? "bg-primary/10 text-primary-dark dark:text-primary"
-          : "text-sage-300/60 dark:text-dark-text-muted/30 hover:bg-sage-50 dark:hover:bg-dark-surface",
+          : "text-sage-400 dark:text-dark-text-muted hover:bg-sage-50 dark:hover:bg-dark-surface",
       ].join(" ")}
     >
       {data.label}

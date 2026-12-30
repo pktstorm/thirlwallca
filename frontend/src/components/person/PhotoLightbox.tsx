@@ -41,7 +41,7 @@ export function PhotoLightbox({ items, currentIndex, onClose, onNavigate }: Phot
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90" onClick={onClose}>
       {/* Close button */}
-      <button
+      <button aria-label="Close"
         onClick={onClose}
         className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10"
       >
@@ -55,7 +55,7 @@ export function PhotoLightbox({ items, currentIndex, onClose, onNavigate }: Phot
 
       {/* Prev button */}
       {items.length > 1 && (
-        <button
+        <button aria-label="Previous photo"
           onClick={(e) => { e.stopPropagation(); handlePrev() }}
           className="absolute left-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10"
         >
@@ -73,7 +73,7 @@ export function PhotoLightbox({ items, currentIndex, onClose, onNavigate }: Phot
 
       {/* Next button */}
       {items.length > 1 && (
-        <button
+        <button aria-label="Next photo"
           onClick={(e) => { e.stopPropagation(); handleNext() }}
           className="absolute right-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10"
         >
