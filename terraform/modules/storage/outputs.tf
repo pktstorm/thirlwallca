@@ -17,3 +17,7 @@ output "media_bucket_arn" {
 output "media_bucket_regional_domain" {
   value = aws_s3_bucket.media.bucket_regional_domain_name
 }
+
+output "versioned_media_bucket_name" {
+  value = aws_s3_bucket_versioning.media.bucket
+}

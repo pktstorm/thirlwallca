@@ -1,0 +1,15 @@
+[Unit]
+Description=Thirlwall.ca database backup
+After=network-online.target postgresql.service
+Wants=network-online.target
+StartLimitIntervalSec=6h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/thirlwall-backup.env
+ExecStart=/usr/local/sbin/thirlwall-backup
+PrivateTmp=true
+Nice=10
+Restart=on-failure
+RestartSec=15min

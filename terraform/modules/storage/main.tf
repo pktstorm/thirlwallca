@@ -60,8 +60,17 @@ resource "aws_s3_bucket_cors_configuration" "media" {
   }
 }
 
-resource "aws_s3_bucket_lifecycle_configuration" "media" {
+# Deleting or replacing a photo keeps the old copy for 90 days
+resource "aws_s3_bucket_versioning" "media" {
   bucket = aws_s3_bucket.media.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "media" {
+  bucket = aws_s3_bucket_versioning.media.bucket
 
   rule {
     id     = "cleanup-multipart"
@@ -71,6 +80,17 @@ resource "aws_s3_bucket_lifecycle_configuration" "media" {
 
     abort_incomplete_multipart_upload {
       days_after_initiation = 7
+    }
+  }
+
+  rule {
+    id     = "old-versions"
+    status = "Enabled"
+
+    filter {}
+
+    noncurrent_version_expiration {
+      noncurrent_days = 90
     }
   }
 }
