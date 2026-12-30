@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react"
 import { X, TreePine, Loader2, CheckCircle, Plus, Trash2 } from "lucide-react"
 import { api } from "../../lib/api"
+import { toPlace } from "../../lib/place"
 import { PersonSuggestions } from "./PersonSuggestions"
 
 interface ExistingPerson {
@@ -341,14 +342,7 @@ export function AddMemberModal({
         nicknames: form.nicknames.trim() || null,
       }
 
-      // Structured birth place
-      if (form.birthCity.trim()) {
-        personPayload.birth_place = {
-          city: form.birthCity.trim(),
-          region: form.birthRegion.trim() || null,
-          country: form.birthCountry.trim() || null,
-        }
-      }
+      personPayload.birth_place = toPlace(form.birthCity, form.birthRegion, form.birthCountry)
 
       const personRes = await api.post("/persons", personPayload)
       const newPersonId: string = personRes.data.id

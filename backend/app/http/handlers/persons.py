@@ -1,12 +1,12 @@
 import uuid
 import boto3
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.deps import get_db
 from app.auth.cognito import get_current_user
-from app.domain.models import Person, Location, Media, MediaPerson, User
+from app.domain.models import FamilyTradition, Person, Location, Media, MediaPerson, User
 from app.domain.enums import MediaType, MediaStatus
 from app.http.schemas.person import (
     PersonCreate,
@@ -69,6 +69,7 @@ async def _build_person_response(person: Person, db: AsyncSession) -> dict:
         "military_service": person.military_service,
         "burial_location": person.burial_location,
         "notes": person.notes,
+        "birth_notes": person.birth_notes,
         "created_at": person.created_at,
         "updated_at": person.updated_at,
     }
@@ -104,6 +105,12 @@ async def _resolve_places(data, person: Person, db: AsyncSession):
         person.death_location_id = loc.id
         person.death_place_text = format_place_text(dp.city, dp.region, dp.country)
 
+    # An explicit null means "remove this place", in both forms
+    for event in ("birth", "death"):
+        if f"{event}_place" in update_data and update_data[f"{event}_place"] is None:
+            setattr(person, f"{event}_location_id", None)
+            setattr(person, f"{event}_place_text", None)
+
     # Apply remaining fields (exclude non-DB fields)
     exclude_fields = {"birth_place", "death_place"}
     for key, value in update_data.items():
@@ -113,9 +120,9 @@ async def _resolve_places(data, person: Person, db: AsyncSession):
 
 @router.get("", response_model=list[PersonResponse])
 async def list_persons(
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(
         select(Person).order_by(Person.last_name, Person.first_name).offset(skip).limit(limit)
@@ -127,7 +134,7 @@ async def list_persons(
 async def create_person(
     data: PersonCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     dump = data.model_dump(exclude={"birth_place", "death_place"})
     person = Person(**dump)
@@ -146,7 +153,7 @@ async def create_person(
 @router.get("/{person_id}", response_model=PersonResponse)
 async def get_person(
     person_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Person).where(Person.id == person_id))
     person = result.scalar_one_or_none()
@@ -159,7 +166,7 @@ async def update_person(
     person_id: uuid.UUID,
     data: PersonUpdate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Person).where(Person.id == person_id))
     person = result.scalar_one_or_none()
@@ -179,7 +186,7 @@ async def update_person(
 async def delete_person(
     person_id: uuid.UUID,
     current_user: User = Depends(require_role(UserRole.ADMIN, UserRole.EDITOR)),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     if current_user.linked_person_id == person_id:
         raise HTTPException(
@@ -191,18 +198,25 @@ async def delete_person(
     if not person:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person not found")
     person_label = f"{person.preferred_name or person.first_name} {person.last_name}"
+    account = (await db.execute(select(User).where(User.linked_person_id == person_id))).scalars().first()
+    if account:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"{account.display_name}'s account is linked to this person, so they can't be deleted.",
+        )
+    await db.execute(
+        update(FamilyTradition).where(FamilyTradition.origin_person_id == person_id).values(origin_person_id=None)
+    )
     await db.delete(person)
 
     await log_audit(db, user=current_user, action="delete", entity_type="person",
                     entity_id=person_id, entity_label=person_label)
 
-    await db.commit()
-
 
 @router.get("/{person_id}/summary")
 async def get_person_summary(
     person_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Generate an auto-summary of a person's life from their data."""
     from app.domain.models import PersonResidence, Relationship, Story, StoryPerson, TimelineEvent, Media, MediaPerson
@@ -313,7 +327,7 @@ async def profile_photo_upload_url(
     person_id: uuid.UUID,
     data: ProfilePhotoUploadRequest,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Generate a presigned S3 PUT URL for profile photo upload."""
     result = await db.execute(select(Person).where(Person.id == person_id))
@@ -347,7 +361,7 @@ async def profile_photo_confirm(
     person_id: uuid.UUID,
     data: ProfilePhotoConfirmRequest,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Confirm profile photo upload: create Media record, tag person, set profile URL."""
     result = await db.execute(select(Person).where(Person.id == person_id))
@@ -375,6 +389,9 @@ async def profile_photo_confirm(
 
     # Set profile photo URL
     person.profile_photo_url = f"/media/{data.s3_key}"
+    await log_audit(db, user=current_user, action="update", entity_type="person", entity_id=person.id,
+                    entity_label=f"{person.preferred_name or person.first_name} {person.last_name}",
+                    details={"field": "profile_photo"})
     await db.flush()
     await db.refresh(person)
 
@@ -388,8 +405,7 @@ async def get_person_orbit(
     descendant_depth: int = 3,
     include_siblings: bool = False,
     include_spouses: bool = False,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ) -> OrbitResponse:
     try:
         result = await build_orbit(
@@ -405,18 +421,4 @@ async def get_person_orbit(
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
-    await log_audit(
-        db,
-        user=current_user,
-        action="view_orbit",
-        entity_type="person",
-        entity_id=person_id,
-        details={
-            "ancestor_depth": ancestor_depth,
-            "descendant_depth": descendant_depth,
-            "include_siblings": include_siblings,
-            "include_spouses": include_spouses,
-        },
-    )
-    await db.commit()
     return result

@@ -62,7 +62,7 @@ def _relationship_to_edge(rel: Relationship) -> TreeEdge:
 
 @router.get("", response_model=TreeResponse)
 async def get_full_tree(
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get the full family tree as nodes and edges for React Flow."""
     persons_result = await db.execute(
@@ -82,7 +82,7 @@ async def get_full_tree(
 async def get_relationship_path(
     from_id: uuid.UUID,
     to_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Find the relationship path between two persons and describe it in natural language."""
     path = await find_relationship_path(db, from_id, to_id)
@@ -132,7 +132,7 @@ async def get_relationship_path(
 async def get_subtree(
     person_id: uuid.UUID,
     depth: int = Query(3, ge=1, le=10),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get a subtree centered on a person with configurable depth using a recursive CTE."""
     # Verify the person exists
@@ -186,7 +186,7 @@ async def get_subtree(
 async def expand_node(
     person_id: uuid.UUID,
     direction: str = Query("both", regex="^(up|down|both)$"),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Expand one level around a person in a given direction.
 
@@ -288,7 +288,7 @@ async def expand_node(
 @router.get("/{person_id}/ancestors", response_model=TreeResponse)
 async def get_ancestors(
     person_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get all ancestors of a person using a recursive CTE (follows parent_child relationships upward)."""
     person_result = await db.execute(select(Person).where(Person.id == person_id))
@@ -331,7 +331,7 @@ async def get_ancestors(
 @router.get("/{person_id}/descendants", response_model=TreeResponse)
 async def get_descendants(
     person_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get all descendants of a person using a recursive CTE (follows parent_child relationships downward)."""
     person_result = await db.execute(select(Person).where(Person.id == person_id))

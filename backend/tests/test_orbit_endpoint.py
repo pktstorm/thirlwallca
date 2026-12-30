@@ -258,19 +258,18 @@ async def test_orbit_endpoint_clamps_depth(db, async_client, auth_headers):
     assert resp.status_code == 200
 
 
+
 @pytest.mark.anyio
-async def test_orbit_endpoint_writes_audit_log(db, async_client, auth_headers):
-    """Verify a row is added to audit_logs when the endpoint is hit."""
-    from app.domain.models import Person, AuditLog
-    from app.domain.enums import Gender
-    from sqlalchemy import select
+async def test_cousins_who_married_are_not_a_loop(add, client_for):
+    from app.domain.enums import UserRole
+    from app.domain.models import Relationship
+    from .test_access_control import person, user
 
-    p = Person(id=uuid4(), first_name="A", last_name="B", gender=Gender.MALE, is_living=True)
-    db.add(p)
-    await db.commit()
-
-    resp = await async_client.get(f"/api/v1/persons/{p.id}/orbit", headers=auth_headers)
-    assert resp.status_code == 200
-
-    rows = (await db.execute(select(AuditLog).where(AuditLog.action == "view_orbit"))).scalars().all()
-    assert len(rows) >= 1
+    child, mum, dad, gran, grandad, shared = [await add(person(n)) for n in ("C", "M", "D", "G", "H", "S")]
+    for younger, older in [(child, mum), (child, dad), (mum, gran), (dad, grandad), (gran, shared), (grandad, shared)]:
+        await add(Relationship(person_id=younger.id, related_person_id=older.id, relationship="parent_child"))
+    async with client_for(await add(user(UserRole.VIEWER))) as client:
+        up = await client.get(f"/persons/{child.id}/orbit")
+        down = await client.get(f"/persons/{shared.id}/orbit")
+    assert [p["id"] for p in up.json()["ancestors_by_generation"][2]] == [str(shared.id)] * 2
+    assert down.status_code == 200

@@ -260,7 +260,7 @@ async def get_me(current_user: User = Depends(get_current_user)):
 async def link_person(
     body: LinkPersonRequest,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Link the current user to a person on the family tree."""
     # Verify the person exists
@@ -294,7 +294,7 @@ async def link_person(
 @router.delete("/me/linked-person", response_model=UserResponse)
 async def unlink_person(
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Unlink the current user from their linked person."""
     if current_user.linked_person_id is None:

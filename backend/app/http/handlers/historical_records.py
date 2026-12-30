@@ -58,9 +58,9 @@ class HistoricalRecordResponse(BaseModel):
 @router.get("", response_model=list[HistoricalRecordResponse])
 async def list_historical_records(
     person_id: uuid.UUID = Query(..., description="Person to list records for"),
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = (
         select(HistoricalRecord)
@@ -76,7 +76,7 @@ async def list_historical_records(
 @router.post("", response_model=HistoricalRecordResponse, status_code=status.HTTP_201_CREATED)
 async def create_historical_record(
     data: HistoricalRecordCreate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     record = HistoricalRecord(**data.model_dump())
     db.add(record)
@@ -89,7 +89,7 @@ async def create_historical_record(
 async def update_historical_record(
     record_id: uuid.UUID,
     data: HistoricalRecordUpdate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(HistoricalRecord).where(HistoricalRecord.id == record_id))
     record = result.scalar_one_or_none()
@@ -107,7 +107,7 @@ async def update_historical_record(
 @router.delete("/{record_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_historical_record(
     record_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(HistoricalRecord).where(HistoricalRecord.id == record_id))
     record = result.scalar_one_or_none()

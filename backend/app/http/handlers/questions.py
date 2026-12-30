@@ -79,9 +79,9 @@ class QuestionDetailResponse(BaseModel):
 async def list_questions(
     person_id: Optional[uuid.UUID] = Query(None),
     is_resolved: Optional[bool] = Query(None),
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = select(FamilyQuestion)
     if person_id is not None:
@@ -134,7 +134,7 @@ async def list_questions(
 @router.get("/{question_id}", response_model=QuestionDetailResponse)
 async def get_question(
     question_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(FamilyQuestion).where(FamilyQuestion.id == question_id))
     question = result.scalar_one_or_none()
@@ -185,7 +185,7 @@ async def get_question(
 async def create_question(
     data: QuestionCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     question = FamilyQuestion(**data.model_dump(), author_id=current_user.id)
     db.add(question)
@@ -215,7 +215,7 @@ async def create_answer(
     question_id: uuid.UUID,
     data: AnswerCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     # Verify question exists
     q_result = await db.execute(select(FamilyQuestion).where(FamilyQuestion.id == question_id))
@@ -245,7 +245,7 @@ async def create_answer(
 async def toggle_resolved(
     question_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(FamilyQuestion).where(FamilyQuestion.id == question_id))
     question = result.scalar_one_or_none()
@@ -285,7 +285,7 @@ async def toggle_resolved(
 async def delete_question(
     question_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(FamilyQuestion).where(FamilyQuestion.id == question_id))
     question = result.scalar_one_or_none()

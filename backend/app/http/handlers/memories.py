@@ -44,9 +44,9 @@ class MemoryResponse(BaseModel):
 @router.get("", response_model=list[MemoryResponse])
 async def list_memories(
     person_id: uuid.UUID = Query(..., description="Person to list memories for"),
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = (
         select(Memory)
@@ -86,7 +86,7 @@ async def list_memories(
 async def create_memory(
     data: MemoryCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     memory = Memory(**data.model_dump(), author_id=current_user.id)
     db.add(memory)
@@ -113,7 +113,7 @@ async def create_memory(
 async def delete_memory(
     memory_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Memory).where(Memory.id == memory_id))
     memory = result.scalar_one_or_none()

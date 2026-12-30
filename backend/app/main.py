@@ -2,6 +2,7 @@ from fastapi import Depends, FastAPI
 from app.auth.cognito import get_current_user
 from app.auth.rbac import editors_write, editors_write_or_own, require_role
 from app.domain.enums import UserRole
+from app.http.errors import setup_error_handlers
 from app.middleware.cors import setup_cors
 from app.http.handlers import (
     health,
@@ -17,7 +18,6 @@ from app.http.handlers import (
     comments,
     migrations,
     timeline_events,
-    users,
     search,
     person_residences,
     person_alternate_names,
@@ -57,6 +57,8 @@ def create_app() -> FastAPI:
 
     setup_cors(app)
 
+    setup_error_handlers(app)
+
     from app.middleware.error_capture import ErrorCaptureMiddleware
     app.add_middleware(ErrorCaptureMiddleware)
 
@@ -75,7 +77,6 @@ def create_app() -> FastAPI:
     app.include_router(comments.router, prefix="/api/v1/comments", tags=["comments"], dependencies=signed_in)
     app.include_router(migrations.router, prefix="/api/v1/migrations", tags=["migrations"], dependencies=editors)
     app.include_router(timeline_events.router, prefix="/api/v1/timeline-events", tags=["timeline-events"], dependencies=editors)
-    app.include_router(users.router, prefix="/api/v1/users", tags=["users"], dependencies=admin_only)
     app.include_router(search.router, prefix="/api/v1/search", tags=["search"], dependencies=signed_in)
     app.include_router(person_residences.router, prefix="/api/v1/persons", tags=["person-residences"], dependencies=own_profile)
     app.include_router(person_alternate_names.router, prefix="/api/v1/persons", tags=["person-alternate-names"], dependencies=own_profile)

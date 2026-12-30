@@ -21,8 +21,8 @@ router = APIRouter()
 class EventCreate(BaseModel):
     title: str
     description: str | None = None
-    event_date: str | None = None
-    end_date: str | None = None
+    event_date: date | None = None
+    end_date: date | None = None
     location_text: str | None = None
     cover_image_url: str | None = None
     category: str = "reunion"
@@ -34,8 +34,8 @@ class EventCreate(BaseModel):
 class EventUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
-    event_date: str | None = None
-    end_date: str | None = None
+    event_date: date | None = None
+    end_date: date | None = None
     location_text: str | None = None
     cover_image_url: str | None = None
     category: str | None = None
@@ -142,7 +142,7 @@ async def list_events(
     past_only: bool = Query(False),
     category: str | None = Query(None),
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = select(FamilyEvent).where(FamilyEvent.published.is_(True))
     if upcoming_only:
@@ -165,8 +165,8 @@ async def list_events(
 
 @router.get("/upcoming")
 async def get_upcoming_events(
-    limit: int = Query(3),
-    db: AsyncSession = Depends(get_db),
+    limit: int = Query(3, ge=1, le=20),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get next N upcoming events (for dashboard widget)."""
     result = await db.execute(
@@ -195,12 +195,14 @@ async def get_upcoming_events(
 
 @router.get("/{event_id}")
 async def get_event(
-    event_id: str,
+    event_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(FamilyEvent).where(FamilyEvent.id == event_id))
     event = result.scalar_one_or_none()
+    if event and not event.published and event.organizer_id != current_user.id and current_user.role not in EDITORS:
+        event = None
     if not event:
         raise HTTPException(status_code=404, detail="Event not found.")
 
@@ -234,12 +236,12 @@ async def get_event(
 async def create_event(
     body: EventCreate,
     current_user: User = Depends(require_role(*EDITORS)),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     event = FamilyEvent(
         title=body.title, description=body.description,
-        event_date=date.fromisoformat(body.event_date) if body.event_date else None,
-        end_date=date.fromisoformat(body.end_date) if body.end_date else None,
+        event_date=body.event_date,
+        end_date=body.end_date,
         location_text=body.location_text, cover_image_url=body.cover_image_url,
         category=body.category, is_recurring=body.is_recurring,
         recurrence_note=body.recurrence_note, organizer_id=current_user.id,
@@ -253,36 +255,18 @@ async def create_event(
 
 @router.put("/{event_id}")
 async def update_event(
-    event_id: str,
+    event_id: uuid.UUID,
     body: EventUpdate,
     current_user: User = Depends(require_role(*EDITORS)),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(FamilyEvent).where(FamilyEvent.id == event_id))
     event = result.scalar_one_or_none()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found.")
 
-    if body.title is not None:
-        event.title = body.title
-    if body.description is not None:
-        event.description = body.description
-    if body.event_date is not None:
-        event.event_date = date.fromisoformat(body.event_date) if body.event_date else None
-    if body.end_date is not None:
-        event.end_date = date.fromisoformat(body.end_date) if body.end_date else None
-    if body.location_text is not None:
-        event.location_text = body.location_text
-    if body.cover_image_url is not None:
-        event.cover_image_url = body.cover_image_url
-    if body.category is not None:
-        event.category = body.category
-    if body.is_recurring is not None:
-        event.is_recurring = body.is_recurring
-    if body.recurrence_note is not None:
-        event.recurrence_note = body.recurrence_note
-    if body.published is not None:
-        event.published = body.published
+    for key, value in body.model_dump(exclude_unset=True).items():
+        setattr(event, key, value)
 
     await db.flush()
     await db.refresh(event)
@@ -291,9 +275,9 @@ async def update_event(
 
 @router.delete("/{event_id}", status_code=204)
 async def delete_event(
-    event_id: str,
+    event_id: uuid.UUID,
     current_user: User = Depends(require_role(*EDITORS)),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(FamilyEvent).where(FamilyEvent.id == event_id))
     event = result.scalar_one_or_none()
@@ -304,10 +288,10 @@ async def delete_event(
 
 @router.post("/{event_id}/rsvp")
 async def rsvp_event(
-    event_id: str,
+    event_id: uuid.UUID,
     body: RsvpBody,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     if body.status not in ("attending", "maybe", "not_attending"):
         raise HTTPException(status_code=400, detail="Invalid status.")
@@ -325,7 +309,7 @@ async def rsvp_event(
         rsvp.note = body.note
     else:
         rsvp = FamilyEventRsvp(
-            event_id=uuid.UUID(event_id), user_id=current_user.id,
+            event_id=event_id, user_id=current_user.id,
             status=body.status, note=body.note,
         )
         db.add(rsvp)
@@ -336,13 +320,13 @@ async def rsvp_event(
 
 @router.post("/{event_id}/photos")
 async def add_event_photo(
-    event_id: str,
+    event_id: uuid.UUID,
     body: PhotoBody,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     photo = FamilyEventPhoto(
-        event_id=uuid.UUID(event_id), image_url=body.image_url,
+        event_id=event_id, image_url=body.image_url,
         s3_key=body.s3_key, caption=body.caption,
         uploaded_by=current_user.id,
     )
@@ -353,13 +337,13 @@ async def add_event_photo(
 
 @router.post("/{event_id}/comments")
 async def add_event_comment(
-    event_id: str,
+    event_id: uuid.UUID,
     body: CommentBody,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     comment = FamilyEventComment(
-        event_id=uuid.UUID(event_id), author_id=current_user.id, body=body.body,
+        event_id=event_id, author_id=current_user.id, body=body.body,
     )
     db.add(comment)
     await db.flush()

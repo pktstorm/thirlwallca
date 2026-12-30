@@ -1,5 +1,7 @@
 """Smart person suggestions for duplicate detection when adding new family members."""
 
+import uuid
+
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy import select, or_
@@ -30,9 +32,9 @@ async def get_person_suggestions(
     first_name: str = Query("", min_length=0),
     last_name: str = Query("", min_length=0),
     birth_year: int | None = Query(None),
-    exclude_id: str | None = Query(None),
+    exclude_id: uuid.UUID | None = Query(None),
     limit: int = Query(5, ge=1, le=20),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Find existing persons that might match a new person being added.
 

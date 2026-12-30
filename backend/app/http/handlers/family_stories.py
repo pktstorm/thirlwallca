@@ -2,13 +2,15 @@
 
 import re
 import uuid
+from collections.abc import Sequence
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.cognito import get_current_user
+from app.auth.rbac import EDITORS, published_or_own
 from app.deps import get_db
 from app.domain.models import FamilyStory, FamilyStoryPerson, FamilyStoryImage, Person, User
 
@@ -24,9 +26,9 @@ class FamilyStoryCreate(BaseModel):
     cover_image_url: str | None = None
     category: str = "history"
     external_url: str | None = None
-    location_id: str | None = None
+    location_id: uuid.UUID | None = None
     published: bool = False
-    person_ids: list[str] = []
+    person_ids: list[uuid.UUID] = []
     images: list[dict] = []  # [{image_url, caption, sort_order}]
 
 
@@ -38,7 +40,7 @@ class FamilyStoryUpdate(BaseModel):
     category: str | None = None
     external_url: str | None = None
     published: bool | None = None
-    person_ids: list[str] | None = None
+    person_ids: list[uuid.UUID] | None = None
     images: list[dict] | None = None
 
 
@@ -141,17 +143,44 @@ async def _build_response(story: FamilyStory, db: AsyncSession) -> dict:
     }
 
 
+async def _list_items(stories: Sequence[FamilyStory], db: AsyncSession) -> list[FamilyStoryListItem]:
+    ids = [s.id for s in stories]
+
+    async def count(model) -> dict[uuid.UUID, int]:
+        rows = await db.execute(select(model.story_id, func.count()).where(model.story_id.in_(ids)).group_by(model.story_id))
+        return dict(rows.tuples().all())
+
+    authors = dict((await db.execute(
+        select(User.id, User.display_name).where(User.id.in_({s.author_id for s in stories}))
+    )).tuples().all())
+    people, images = await count(FamilyStoryPerson), await count(FamilyStoryImage)
+    return [
+        FamilyStoryListItem(
+            id=str(s.id), title=s.title, subtitle=s.subtitle, slug=s.slug,
+            cover_image_url=s.cover_image_url, category=s.category, published=s.published,
+            author_name=authors.get(s.author_id, "Unknown"),
+            person_count=people.get(s.id, 0), image_count=images.get(s.id, 0), created_at=str(s.created_at),
+        )
+        for s in stories
+    ]
+
+
 # --- Endpoints ---
 
 @router.get("", response_model=list[FamilyStoryListItem])
 async def list_family_stories(
     category: str | None = Query(None),
     published_only: bool = Query(True),
-    person_id: str | None = Query(None),
-    db: AsyncSession = Depends(get_db),
+    person_id: uuid.UUID | None = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """List family stories, optionally filtered by category or linked person."""
-    stmt = select(FamilyStory).order_by(FamilyStory.created_at.desc())
+    stmt = (
+        select(FamilyStory)
+        .where(published_or_own(FamilyStory, current_user))
+        .order_by(FamilyStory.created_at.desc())
+    )
 
     if published_only:
         stmt = stmt.where(FamilyStory.published.is_(True))
@@ -169,34 +198,14 @@ async def list_family_stories(
         linked_ids = {row[0] for row in linked.all()}
         stories = [s for s in stories if s.id in linked_ids]
 
-    items = []
-    for s in stories:
-        author_result = await db.execute(select(User.display_name).where(User.id == s.author_id))
-        author_name = author_result.scalar() or "Unknown"
-
-        person_count_result = await db.execute(
-            select(FamilyStoryPerson.person_id).where(FamilyStoryPerson.story_id == s.id)
-        )
-        image_count_result = await db.execute(
-            select(FamilyStoryImage.id).where(FamilyStoryImage.story_id == s.id)
-        )
-
-        items.append(FamilyStoryListItem(
-            id=str(s.id), title=s.title, subtitle=s.subtitle, slug=s.slug,
-            cover_image_url=s.cover_image_url, category=s.category,
-            published=s.published, author_name=author_name,
-            person_count=len(person_count_result.all()),
-            image_count=len(image_count_result.all()),
-            created_at=str(s.created_at),
-        ))
-
-    return items
+    return await _list_items(stories, db)
 
 
 @router.get("/{story_id}", response_model=FamilyStoryResponse)
 async def get_family_story(
     story_id: str,
-    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get a single family story with all details."""
     story = None
@@ -210,7 +219,8 @@ async def get_family_story(
     if not story:
         result = await db.execute(select(FamilyStory).where(FamilyStory.slug == story_id))
         story = result.scalar_one_or_none()
-    if not story:
+    hidden = story and not story.published and story.author_id != current_user.id and current_user.role not in EDITORS
+    if not story or hidden:
         raise HTTPException(status_code=404, detail="Story not found.")
     return await _build_response(story, db)
 
@@ -219,7 +229,7 @@ async def get_family_story(
 async def create_family_story(
     body: FamilyStoryCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Create a new family story."""
     slug = _slugify(body.title)
@@ -236,7 +246,7 @@ async def create_family_story(
         cover_image_url=body.cover_image_url,
         category=body.category,
         external_url=body.external_url,
-        location_id=uuid.UUID(body.location_id) if body.location_id else None,
+        location_id=body.location_id,
         published=body.published,
         author_id=current_user.id,
     )
@@ -245,7 +255,7 @@ async def create_family_story(
 
     # Link persons
     for pid in body.person_ids:
-        db.add(FamilyStoryPerson(story_id=story.id, person_id=uuid.UUID(pid)))
+        db.add(FamilyStoryPerson(story_id=story.id, person_id=pid))
 
     # Add images
     for i, img in enumerate(body.images):
@@ -264,10 +274,10 @@ async def create_family_story(
 
 @router.put("/{story_id}", response_model=FamilyStoryResponse)
 async def update_family_story(
-    story_id: str,
+    story_id: uuid.UUID,
     body: FamilyStoryUpdate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Update a family story."""
     result = await db.execute(select(FamilyStory).where(FamilyStory.id == story_id))
@@ -292,18 +302,12 @@ async def update_family_story(
 
     # Update person links
     if body.person_ids is not None:
-        await db.execute(
-            select(FamilyStoryPerson).where(FamilyStoryPerson.story_id == story.id)
-        )
-        # Delete existing
-        from sqlalchemy import delete
         await db.execute(delete(FamilyStoryPerson).where(FamilyStoryPerson.story_id == story.id))
         for pid in body.person_ids:
-            db.add(FamilyStoryPerson(story_id=story.id, person_id=uuid.UUID(pid)))
+            db.add(FamilyStoryPerson(story_id=story.id, person_id=pid))
 
     # Update images
     if body.images is not None:
-        from sqlalchemy import delete
         await db.execute(delete(FamilyStoryImage).where(FamilyStoryImage.story_id == story.id))
         for i, img in enumerate(body.images):
             db.add(FamilyStoryImage(
@@ -321,9 +325,9 @@ async def update_family_story(
 
 @router.delete("/{story_id}", status_code=204)
 async def delete_family_story(
-    story_id: str,
+    story_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Delete a family story."""
     result = await db.execute(select(FamilyStory).where(FamilyStory.id == story_id))
@@ -335,8 +339,8 @@ async def delete_family_story(
 
 @router.get("/person/{person_id}/stories", response_model=list[FamilyStoryListItem])
 async def get_stories_for_person(
-    person_id: str,
-    db: AsyncSession = Depends(get_db),
+    person_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get all published family stories that mention a specific person."""
     linked = await db.execute(
@@ -353,14 +357,4 @@ async def get_stories_for_person(
     )
     stories = result.scalars().all()
 
-    items = []
-    for s in stories:
-        author_result = await db.execute(select(User.display_name).where(User.id == s.author_id))
-        items.append(FamilyStoryListItem(
-            id=str(s.id), title=s.title, subtitle=s.subtitle, slug=s.slug,
-            cover_image_url=s.cover_image_url, category=s.category,
-            published=s.published, author_name=author_result.scalar() or "Unknown",
-            person_count=0, image_count=0, created_at=str(s.created_at),
-        ))
-
-    return items
+    return await _list_items(stories, db)

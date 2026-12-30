@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 
 from sqlalchemy import select, text
@@ -143,8 +143,8 @@ async def _resolve_location(
     else:
         query = query.where(Location.country.is_(None))
 
-    result = await db.execute(query)
-    location = result.scalar_one_or_none()
+    # Older data can hold the same place more than once
+    location = (await db.execute(query.order_by(Location.created_at).limit(1))).scalars().first()
 
     if location:
         summary.locations_reused += 1
@@ -199,20 +199,15 @@ def _match_person(
     if gedcom.xref_id and gedcom.xref_id in xref_lookup:
         return xref_lookup[gedcom.xref_id]
 
-    # Priority 2: Fallback to name + birth year match
-    birth_year = gedcom.birth_date.value.year if gedcom.birth_date and gedcom.birth_date.value else None
-
-    key = (gedcom.first_name.lower(), gedcom.last_name.lower(), birth_year)
-    match = name_lookup.get(key)
-    if match:
-        return match
-
-    # If GEDCOM has no birth year, try matching with None
-    if birth_year is None:
-        key_none = (gedcom.first_name.lower(), gedcom.last_name.lower(), None)
-        return name_lookup.get(key_none)
-
-    return None
+    # Priority 2: same name and birth year. Without a year it could be a parent
+    # and child who share a name, so those are always added separately.
+    if not (gedcom.birth_date and gedcom.birth_date.value):
+        return None
+    match = name_lookup.get((gedcom.first_name.lower(), gedcom.last_name.lower(), gedcom.birth_date.value.year))
+    # Someone already known by a different GEDCOM ID is a different person
+    if match and match.gedcom_xref and gedcom.xref_id and match.gedcom_xref != gedcom.xref_id:
+        return None
+    return match
 
 
 # ---------------------------------------------------------------------------
@@ -441,89 +436,88 @@ async def import_gedcom(
     xref_to_uuid: dict[str, uuid.UUID] = {}
 
     for xref_id, gedcom_person in data.persons.items():
+        counts = replace(summary, errors=[])
         try:
-            match = _match_person(name_lookup, xref_lookup, gedcom_person)
+            # A savepoint each, so one bad record can't undo the others
+            async with db.begin_nested():
+                match = _match_person(name_lookup, xref_lookup, gedcom_person)
 
-            if match:
-                updated = await _merge_person(match, gedcom_person, db, summary)
-                if updated:
-                    summary.persons_updated += 1
+                if match:
+                    updated = await _merge_person(match, gedcom_person, db, summary)
+                    if updated:
+                        summary.persons_updated += 1
+                    else:
+                        summary.persons_skipped += 1
+                    xref_to_uuid[xref_id] = match.id
                 else:
-                    summary.persons_skipped += 1
-                xref_to_uuid[xref_id] = match.id
-            else:
-                person = await _create_person(gedcom_person, db, summary, user_id)
-                xref_to_uuid[xref_id] = person.id
-                summary.persons_created += 1
+                    person = await _create_person(gedcom_person, db, summary, user_id)
+                    xref_to_uuid[xref_id] = person.id
+                    summary.persons_created += 1
 
-                # Add to lookups so subsequent GEDCOM persons can match
-                birth_year = person.birth_date.year if person.birth_date else None
-                key = (person.first_name.lower(), person.last_name.lower(), birth_year)
-                name_lookup[key] = person
-                if person.gedcom_xref:
-                    xref_lookup[person.gedcom_xref] = person
-
-            # Create alternate names (nicknames) with dedup (Issue #11)
-            person_uuid = xref_to_uuid[xref_id]
-            for aka in gedcom_person.aka_names:
-                # Check for existing to prevent duplicates on re-import
-                existing_aka = await db.execute(
-                    text(
-                        "SELECT id FROM person_alternate_names "
-                        "WHERE person_id = :person_id AND full_name = :full_name AND name_type = 'nickname'"
-                    ),
-                    {"person_id": str(person_uuid), "full_name": aka},
-                )
-                if existing_aka.scalar_one_or_none() is None:
-                    await db.execute(
+                # Create alternate names (nicknames) with dedup (Issue #11)
+                person_uuid = xref_to_uuid[xref_id]
+                for aka in gedcom_person.aka_names:
+                    # Check for existing to prevent duplicates on re-import
+                    existing_aka = await db.execute(
                         text(
-                            "INSERT INTO person_alternate_names "
-                            "(id, person_id, name_type, first_name, last_name, full_name, created_at) "
-                            "VALUES (gen_random_uuid(), :person_id, :name_type, :first_name, :last_name, :full_name, now())"
+                            "SELECT id FROM person_alternate_names "
+                            "WHERE person_id = :person_id AND full_name = :full_name AND name_type = 'nickname'"
                         ),
-                        {
-                            "person_id": str(person_uuid),
-                            "name_type": "nickname",
-                            "first_name": _parse_aka_first(aka),
-                            "last_name": _parse_aka_last(aka),
-                            "full_name": aka,
-                        },
+                        {"person_id": str(person_uuid), "full_name": aka},
                     )
-                    summary.alternate_names_created += 1
+                    if existing_aka.first() is None:
+                        await db.execute(
+                            text(
+                                "INSERT INTO person_alternate_names "
+                                "(id, person_id, name_type, first_name, last_name, full_name, created_at) "
+                                "VALUES (gen_random_uuid(), :person_id, :name_type, :first_name, :last_name, :full_name, now())"
+                            ),
+                            {
+                                "person_id": str(person_uuid),
+                                "name_type": "nickname",
+                                "first_name": _parse_aka_first(aka),
+                                "last_name": _parse_aka_last(aka),
+                                "full_name": aka,
+                            },
+                        )
+                        summary.alternate_names_created += 1
 
-            # Create residences with dedup (Issue #11 pattern)
-            for place, res_date in gedcom_person.residences:
-                if not place:
-                    continue
+                # Create residences with dedup (Issue #11 pattern)
+                for place, res_date in gedcom_person.residences:
+                    if not place:
+                        continue
 
-                residence = PersonResidence(
-                    person_id=person_uuid,
-                    is_current=True,
-                )
-
-                if place.city:
-                    loc_id, place_text = await _resolve_location(db, place, summary)
-                    if loc_id:
-                        residence.location_id = loc_id
-                    residence.place_text = place_text
-                else:
-                    residence.place_text = place.raw
-
-                if res_date and res_date.value:
-                    residence.from_date = res_date.value
-
-                # Check for existing residence to prevent duplicates on re-import
-                existing_res = await db.execute(
-                    select(PersonResidence).where(
-                        PersonResidence.person_id == person_uuid,
-                        PersonResidence.place_text == residence.place_text,
+                    residence = PersonResidence(
+                        person_id=person_uuid,
+                        is_current=True,
                     )
-                )
-                if existing_res.scalar_one_or_none() is None:
-                    db.add(residence)
-                    summary.residences_created += 1
+
+                    if place.city:
+                        loc_id, place_text = await _resolve_location(db, place, summary)
+                        if loc_id:
+                            residence.location_id = loc_id
+                        residence.place_text = place_text
+                    else:
+                        residence.place_text = place.raw
+
+                    if res_date and res_date.value:
+                        residence.from_date = res_date.value
+
+                    # Check for existing residence to prevent duplicates on re-import
+                    existing_res = await db.execute(
+                        select(PersonResidence).where(
+                            PersonResidence.person_id == person_uuid,
+                            PersonResidence.place_text == residence.place_text,
+                        )
+                    )
+                    if existing_res.first() is None:
+                        db.add(residence)
+                        summary.residences_created += 1
 
         except Exception as e:
+            # What was counted for this record has just been undone
+            summary = replace(counts, errors=summary.errors)
+            xref_to_uuid.pop(xref_id, None)
             error_msg = f"Error processing {xref_id} ({gedcom_person.first_name} {gedcom_person.last_name}): {e}"
             logger.warning(error_msg)
             summary.errors.append(error_msg)
@@ -532,67 +526,72 @@ async def import_gedcom(
 
     # --- Phase 3: Create relationships from families ---
     for xref_id, family in data.families.items():
+        counts = replace(summary, errors=[])
         try:
-            husb_uuid = xref_to_uuid.get(family.husband_id) if family.husband_id else None
-            wife_uuid = xref_to_uuid.get(family.wife_id) if family.wife_id else None
+            # A savepoint each, so one bad record can't undo the others
+            async with db.begin_nested():
+                husb_uuid = xref_to_uuid.get(family.husband_id) if family.husband_id else None
+                wife_uuid = xref_to_uuid.get(family.wife_id) if family.wife_id else None
 
-            marriage_dt = family.marriage_date.value if family.marriage_date else None
-            divorce_dt = family.divorce_date.value if family.divorce_date else None
+                marriage_dt = family.marriage_date.value if family.marriage_date else None
+                divorce_dt = family.divorce_date.value if family.divorce_date else None
 
-            # Resolve marriage place (Issues #1, #20, #23)
-            marriage_place_text = None
-            marriage_location_id = None
-            if family.marriage_place:
-                loc_id, place_text = await _resolve_location(db, family.marriage_place, summary)
-                marriage_place_text = place_text
-                marriage_location_id = loc_id
-            # Prepend venue text if present (Issue #20)
-            if family.marriage_venue_text:
-                if marriage_place_text:
-                    marriage_place_text = f"{family.marriage_venue_text}, {marriage_place_text}"
-                else:
-                    marriage_place_text = family.marriage_venue_text
+                # Resolve marriage place (Issues #1, #20, #23)
+                marriage_place_text = None
+                marriage_location_id = None
+                if family.marriage_place:
+                    loc_id, place_text = await _resolve_location(db, family.marriage_place, summary)
+                    marriage_place_text = place_text
+                    marriage_location_id = loc_id
+                # Prepend venue text if present (Issue #20)
+                if family.marriage_venue_text:
+                    if marriage_place_text:
+                        marriage_place_text = f"{family.marriage_venue_text}, {marriage_place_text}"
+                    else:
+                        marriage_place_text = family.marriage_venue_text
 
-            # Spouse relationship
-            if husb_uuid and wife_uuid:
-                await _create_relationship_safe(
-                    db,
-                    person_id=husb_uuid,
-                    related_person_id=wife_uuid,
-                    rel_type="spouse",
-                    summary=summary,
-                    marriage_date=marriage_dt,
-                    divorce_date=divorce_dt,
-                    marriage_place_text=marriage_place_text,
-                    marriage_location_id=marriage_location_id,
-                )
-
-            # Parent-child relationships
-            # Convention: person_id = child, related_person_id = parent
-            for child_xref in family.child_ids:
-                child_uuid = xref_to_uuid.get(child_xref)
-                if not child_uuid:
-                    continue
-
-                if husb_uuid:
+                # Spouse relationship
+                if husb_uuid and wife_uuid:
                     await _create_relationship_safe(
                         db,
-                        person_id=child_uuid,
-                        related_person_id=husb_uuid,
-                        rel_type="parent_child",
-                        summary=summary,
-                    )
-
-                if wife_uuid:
-                    await _create_relationship_safe(
-                        db,
-                        person_id=child_uuid,
+                        person_id=husb_uuid,
                         related_person_id=wife_uuid,
-                        rel_type="parent_child",
+                        rel_type="spouse",
                         summary=summary,
+                        marriage_date=marriage_dt,
+                        divorce_date=divorce_dt,
+                        marriage_place_text=marriage_place_text,
+                        marriage_location_id=marriage_location_id,
                     )
+
+                # Parent-child relationships
+                # Convention: person_id = child, related_person_id = parent
+                for child_xref in family.child_ids:
+                    child_uuid = xref_to_uuid.get(child_xref)
+                    if not child_uuid:
+                        continue
+
+                    if husb_uuid:
+                        await _create_relationship_safe(
+                            db,
+                            person_id=child_uuid,
+                            related_person_id=husb_uuid,
+                            rel_type="parent_child",
+                            summary=summary,
+                        )
+
+                    if wife_uuid:
+                        await _create_relationship_safe(
+                            db,
+                            person_id=child_uuid,
+                            related_person_id=wife_uuid,
+                            rel_type="parent_child",
+                            summary=summary,
+                        )
 
         except Exception as e:
+            # What was counted for this record has just been undone
+            summary = replace(counts, errors=summary.errors)
             error_msg = f"Error processing family {xref_id}: {e}"
             logger.warning(error_msg)
             summary.errors.append(error_msg)

@@ -27,9 +27,9 @@ async def list_media(
     needs_tags: bool | None = Query(None, description="Filter for untagged items"),
     needs_title: bool | None = Query(None, description="Filter for untitled items"),
     needs_description: bool | None = Query(None, description="Filter for items without notes"),
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = select(Media)
     if media_type:
@@ -58,7 +58,7 @@ async def list_media(
 async def create_media(
     data: MediaCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     media = Media(**data.model_dump(), uploaded_by=current_user.id)
     db.add(media)
@@ -70,7 +70,7 @@ async def create_media(
 @router.get("/{media_id}", response_model=MediaResponse)
 async def get_media(
     media_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Media).where(Media.id == media_id))
     media = result.scalar_one_or_none()
@@ -83,7 +83,7 @@ async def get_media(
 async def update_media(
     media_id: uuid.UUID,
     data: MediaUpdate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Media).where(Media.id == media_id))
     media = result.scalar_one_or_none()
@@ -100,7 +100,7 @@ async def update_media(
 @router.delete("/{media_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_media(
     media_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(Media).where(Media.id == media_id))
     media = result.scalar_one_or_none()
@@ -112,7 +112,7 @@ async def delete_media(
 @router.get("/{media_id}/tags")
 async def list_media_tags(
     media_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """List all persons tagged in a media item."""
     from app.domain.models import Person
@@ -131,7 +131,7 @@ async def list_media_tags(
 async def tag_person_in_media(
     media_id: uuid.UUID,
     data: MediaTagRequest,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Tag a person in a media item."""
     # Verify media exists
@@ -160,7 +160,7 @@ async def tag_person_in_media(
 async def untag_person_from_media(
     media_id: uuid.UUID,
     person_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Remove a person tag from a media item."""
     result = await db.execute(
@@ -198,7 +198,7 @@ async def generate_upload_url(
 async def rotate_media(
     media_id: uuid.UUID,
     degrees: int = Query(90, description="Rotation degrees: 90, 180, or 270"),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Permanently rotate an image in S3 by the given degrees clockwise."""
     import io

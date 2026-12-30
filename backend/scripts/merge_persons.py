@@ -15,23 +15,27 @@ import logging
 import sys
 import uuid
 
-from sqlalchemy import text
+from sqlalchemy import and_, delete, select, text, update
+from sqlalchemy.exc import IntegrityError
 
 from app.deps import async_session
+from app.domain.models import Base, Person
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-# All tables with person_id foreign keys (besides relationships which needs special handling)
-PERSON_FK_TABLES = [
-    ("person_residences", "person_id"),
-    ("person_alternate_names", "person_id"),
-    ("migrations", "person_id"),
-    ("timeline_events", "person_id"),
-    ("media_persons", "person_id"),
-    ("story_persons", "person_id"),
-    ("comments", "person_id"),
+# Everything else that points at a person, read from the models so that a table
+# added later can't be forgotten and lost with the duplicate.
+PERSON_REFERENCES = [
+    (table, column)
+    for table in Base.metadata.tables.values()
+    if table.name not in ("relationships", "users")
+    for column in table.columns
+    if any(key.column.table is Person.__table__ for key in column.foreign_keys)
 ]
+
+# Fields that describe the record itself rather than the person
+NOT_COPIED = {"id", "created_by", "created_at", "updated_at", "gedcom_xref"}
 
 
 async def main(keeper_id: str, duplicate_id: str, dry_run: bool = False) -> None:
@@ -56,12 +60,7 @@ async def main(keeper_id: str, duplicate_id: str, dry_run: bool = False) -> None
             )
 
         # --- Fill empty fields on keeper from duplicate ---
-        fill_cols = [
-            "middle_name", "maiden_name", "suffix", "gender",
-            "birth_date", "birth_date_approx", "birth_location_id",
-            "death_date", "death_date_approx", "death_location_id",
-            "burial_location", "is_living",
-        ]
+        fill_cols = [c.name for c in Person.__table__.columns if c.name not in NOT_COPIED]
         row = await db.execute(
             text(f"SELECT {', '.join(fill_cols)} FROM persons WHERE id = :id"),
             {"id": keeper_uuid},
@@ -93,6 +92,15 @@ async def main(keeper_id: str, duplicate_id: str, dry_run: bool = False) -> None
             logger.info("Updated %d fields on keeper", len(updates))
 
         # --- Move relationships ---
+        # A link between the two copies would become a link to themselves
+        if not dry_run:
+            await db.execute(
+                text("""
+                    DELETE FROM relationships
+                    WHERE (person_id = :a AND related_person_id = :b) OR (person_id = :b AND related_person_id = :a)
+                """),
+                {"a": keeper_uuid, "b": dup_uuid},
+            )
         # Handle person_id column (duplicate is the child/person)
         row = await db.execute(
             text("""
@@ -192,27 +200,19 @@ async def main(keeper_id: str, duplicate_id: str, dry_run: bool = False) -> None
                 )
 
         # --- Move other FK references ---
-        for table, col in PERSON_FK_TABLES:
-            row = await db.execute(
-                text(f"SELECT COUNT(*) as cnt FROM {table} WHERE {col} = :dup_id"),
-                {"dup_id": dup_uuid},
-            )
-            count = row.scalar()
-            if count and count > 0:
-                logger.info("  Moving %d row(s) in %s", count, table)
-                if not dry_run:
-                    try:
-                        await db.execute(
-                            text(f"UPDATE {table} SET {col} = :keeper_id WHERE {col} = :dup_id"),
-                            {"keeper_id": keeper_uuid, "dup_id": dup_uuid},
-                        )
-                    except Exception as e:
-                        # Handle unique constraint violations on junction tables
-                        logger.warning("  Conflict updating %s, deleting duplicates: %s", table, e)
-                        await db.execute(
-                            text(f"DELETE FROM {table} WHERE {col} = :dup_id"),
-                            {"dup_id": dup_uuid},
-                        )
+        for table, column in PERSON_REFERENCES:
+            keys = [c for c in table.primary_key.columns]
+            rows = (await db.execute(select(*keys).where(column == dup_uuid))).all()
+            if rows:
+                logger.info("  Moving %d row(s) in %s", len(rows), table.name)
+            for row in rows if not dry_run else []:
+                this_row = and_(*(c == value for c, value in zip(keys, row, strict=True)))
+                try:
+                    async with db.begin_nested():
+                        await db.execute(update(table).where(this_row).values({column.name: keeper_uuid}))
+                except IntegrityError:
+                    logger.info("  Keeper already has this one in %s", table.name)
+                    await db.execute(delete(table).where(this_row))
 
         # --- Add "Sam" as alternate name on keeper if not already present ---
         row = await db.execute(
@@ -240,8 +240,8 @@ async def main(keeper_id: str, duplicate_id: str, dry_run: bool = False) -> None
                 if not dry_run:
                     await db.execute(
                         text("""
-                            INSERT INTO person_alternate_names (id, person_id, first_name, name_type)
-                            VALUES (:id, :person_id, :first_name, 'nickname')
+                            INSERT INTO person_alternate_names (id, person_id, first_name, name_type, created_at)
+                            VALUES (:id, :person_id, :first_name, 'nickname', now())
                         """),
                         {"id": uuid.uuid4(), "person_id": keeper_uuid, "first_name": dup_first},
                     )

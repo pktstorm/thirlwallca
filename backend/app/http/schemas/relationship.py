@@ -2,11 +2,13 @@ import uuid
 from datetime import date, datetime
 from pydantic import BaseModel
 
+from app.domain.enums import RelationshipType
+
 
 class RelationshipCreate(BaseModel):
     person_id: uuid.UUID
     related_person_id: uuid.UUID
-    relationship: str
+    relationship: RelationshipType
     marriage_date: date | None = None
     divorce_date: date | None = None
     marriage_place_text: str | None = None
@@ -14,7 +16,7 @@ class RelationshipCreate(BaseModel):
 
 
 class RelationshipUpdate(BaseModel):
-    relationship: str | None = None
+    relationship: RelationshipType | None = None
     marriage_date: date | None = None
     divorce_date: date | None = None
     marriage_place_text: str | None = None

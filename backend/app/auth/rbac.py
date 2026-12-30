@@ -16,6 +16,7 @@ calling ensure_author for things people write under their own name.
 import uuid
 
 from fastapi import Depends, HTTPException, Request, status
+from sqlalchemy import or_, true
 
 from app.auth.cognito import get_current_user
 from app.domain.enums import UserRole
@@ -59,6 +60,13 @@ async def editors_write_or_own(
     if own is not None and request.path_params.get("person_id") == str(own):
         return current_user
     return await editors_write(request, current_user)
+
+
+def published_or_own(model, user: User):
+    """SQL condition: drafts are only for their author and for editors."""
+    if user.role in EDITORS:
+        return true()
+    return or_(model.published.is_(True), model.author_id == user.id)
 
 
 def ensure_author(author_id: uuid.UUID | None, user: User, *also: UserRole) -> None:

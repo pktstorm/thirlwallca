@@ -17,9 +17,9 @@ router = APIRouter()
 @router.get("", response_model=list[TimelineEventResponse])
 async def list_timeline_events(
     person_id: uuid.UUID | None = Query(None),
-    skip: int = 0,
-    limit: int = 50,
-    db: AsyncSession = Depends(get_db),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=1000),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     stmt = select(TimelineEvent)
     if person_id:
@@ -32,7 +32,7 @@ async def list_timeline_events(
 @router.post("", response_model=TimelineEventResponse, status_code=status.HTTP_201_CREATED)
 async def create_timeline_event(
     data: TimelineEventCreate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     event = TimelineEvent(**data.model_dump())
     db.add(event)
@@ -44,7 +44,7 @@ async def create_timeline_event(
 @router.get("/{event_id}", response_model=TimelineEventResponse)
 async def get_timeline_event(
     event_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(TimelineEvent).where(TimelineEvent.id == event_id))
     event = result.scalar_one_or_none()
@@ -57,7 +57,7 @@ async def get_timeline_event(
 async def update_timeline_event(
     event_id: uuid.UUID,
     data: TimelineEventUpdate,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(TimelineEvent).where(TimelineEvent.id == event_id))
     event = result.scalar_one_or_none()
@@ -74,7 +74,7 @@ async def update_timeline_event(
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_timeline_event(
     event_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     result = await db.execute(select(TimelineEvent).where(TimelineEvent.id == event_id))
     event = result.scalar_one_or_none()
@@ -86,7 +86,7 @@ async def delete_timeline_event(
 @router.post("/reorder", status_code=status.HTTP_200_OK)
 async def reorder_timeline_events(
     data: TimelineEventReorder,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Reorder timeline events by accepting a list of {id, sort_order} pairs."""
     for item in data.items:
