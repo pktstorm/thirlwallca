@@ -121,7 +121,7 @@ export function PersonCard({ person }: PersonCardProps) {
             <Link
               to="/person/$personId"
               params={{ personId: person.id }}
-              className="text-lg font-bold text-earth-900 dark:text-dark-text group-hover:text-primary transition-colors line-clamp-1"
+              className="text-lg font-bold text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors line-clamp-1"
             >
               {fullName}
             </Link>
@@ -132,12 +132,12 @@ export function PersonCard({ person }: PersonCardProps) {
 
             {/* Relationship badge */}
             {relationshipPath?.found && relationshipPath.label !== "self" && (
-              <span className="inline-flex items-center gap-1 bg-primary/10 text-primary-dark text-[10px] font-bold px-2 py-0.5 rounded-full mt-1">
+              <span className="inline-flex items-center gap-1 bg-primary/10 text-primary-dark dark:text-primary text-xs font-bold px-2 py-0.5 rounded-full mt-1">
                 {relationshipPath.description}
               </span>
             )}
             {linkedPersonId === person.id && (
-              <span className="inline-flex items-center gap-1 bg-sage-800 text-white text-[10px] font-bold px-2 py-0.5 rounded-full mt-1">
+              <span className="inline-flex items-center gap-1 bg-sage-800 text-white text-xs font-bold px-2 py-0.5 rounded-full mt-1">
                 You
               </span>
             )}
@@ -147,7 +147,7 @@ export function PersonCard({ person }: PersonCardProps) {
         {/* Occupation */}
         {person.occupation && (
           <div className="mt-2 flex items-center gap-2 text-sm text-sage-800 dark:text-dark-text">
-            <Briefcase className="h-3.5 w-3.5 text-sage-300 shrink-0" />
+            <Briefcase className="h-3.5 w-3.5 text-sage-400 shrink-0" />
             <span className="truncate">{person.occupation}</span>
           </div>
         )}
@@ -185,14 +185,14 @@ export function PersonCard({ person }: PersonCardProps) {
           <Link
             to="/tree/$personId"
             params={{ personId: person.id }}
-            className="text-xs font-medium text-sage-400 hover:text-primary-dark transition-colors flex items-center gap-1"
+            className="text-xs font-medium text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors flex items-center gap-1"
             title="Show on Tree"
           >
             <TreePine className="h-3.5 w-3.5" />
           </Link>
           <Link
             to="/map"
-            className="text-xs font-medium text-sage-400 hover:text-primary-dark transition-colors flex items-center gap-1"
+            className="text-xs font-medium text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors flex items-center gap-1"
             title="Show on Map"
           >
             <MapPinIcon className="h-3.5 w-3.5" />
@@ -201,7 +201,7 @@ export function PersonCard({ person }: PersonCardProps) {
         <Link
           to="/person/$personId"
           params={{ personId: person.id }}
-          className="text-sm font-medium text-primary hover:text-primary-dark transition-colors flex items-center gap-1"
+          className="text-sm font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors flex items-center gap-1"
         >
           View Profile
           <ArrowRight className="h-4 w-4" />

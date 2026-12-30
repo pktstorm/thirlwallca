@@ -121,7 +121,7 @@ function ChangePasswordPage() {
                     New password
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                     <input
                       id="new-password"
                       type="password"
@@ -142,7 +142,7 @@ function ChangePasswordPage() {
                     Confirm password
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                     <input
                       id="confirm-password"
                       type="password"
@@ -161,7 +161,7 @@ function ChangePasswordPage() {
                     className={
                       newPassword.length >= 8
                         ? "text-primary-dark dark:text-primary"
-                        : "text-gray-400 dark:text-dark-text-muted"
+                        : "text-gray-500 dark:text-dark-text-muted"
                     }
                   >
                     {newPassword.length >= 8 ? "\u2713" : "\u2022"} At least 8
@@ -171,7 +171,7 @@ function ChangePasswordPage() {
                     className={
                       /[a-z]/.test(newPassword)
                         ? "text-primary-dark dark:text-primary"
-                        : "text-gray-400 dark:text-dark-text-muted"
+                        : "text-gray-500 dark:text-dark-text-muted"
                     }
                   >
                     {/[a-z]/.test(newPassword) ? "\u2713" : "\u2022"} One
@@ -181,7 +181,7 @@ function ChangePasswordPage() {
                     className={
                       /[A-Z]/.test(newPassword)
                         ? "text-primary-dark dark:text-primary"
-                        : "text-gray-400 dark:text-dark-text-muted"
+                        : "text-gray-500 dark:text-dark-text-muted"
                     }
                   >
                     {/[A-Z]/.test(newPassword) ? "\u2713" : "\u2022"} One
@@ -191,13 +191,13 @@ function ChangePasswordPage() {
                     className={
                       /\d/.test(newPassword)
                         ? "text-primary-dark dark:text-primary"
-                        : "text-gray-400 dark:text-dark-text-muted"
+                        : "text-gray-500 dark:text-dark-text-muted"
                     }
                   >
                     {/\d/.test(newPassword) ? "\u2713" : "\u2022"} One number
                   </p>
                   {confirmPassword && !passwordsMatch && (
-                    <p className="text-red-500">Passwords do not match</p>
+                    <p className="text-red-700 dark:text-red-400">Passwords do not match</p>
                   )}
                 </div>
 

@@ -132,7 +132,7 @@ export function TimeSlider({ minYear, maxYear }: TimeSliderProps) {
         <span className="text-sm font-semibold text-earth-900 dark:text-dark-text tabular-nums">
           {localFrom}
         </span>
-        <span className="text-sage-300 dark:text-dark-text-muted">&ndash;</span>
+        <span className="text-sage-400 dark:text-dark-text-muted">&ndash;</span>
         <span className="text-sm font-semibold text-earth-900 dark:text-dark-text tabular-nums">
           {localTo}
         </span>

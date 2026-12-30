@@ -74,7 +74,7 @@ export function MediaFilterBar({
       <div className="relative">
         <div className="flex items-center gap-2">
           <ArrowUpDown className="h-4 w-4 text-sage-400 dark:text-dark-text-muted" />
-          <select
+          <select aria-label="Sort by"
             value={sortBy}
             onChange={(e) =>
               onSortChange(e.target.value as MediaSortOption)

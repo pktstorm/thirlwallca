@@ -8,7 +8,7 @@ interface MapLayerControlsProps {
 }
 
 const checkboxClass =
-  "rounded border-gray-300 dark:border-dark-border text-primary-dark focus:ring-primary-dark/20 dark:bg-dark-surface"
+  "rounded border-gray-300 dark:border-dark-border text-primary-dark dark:text-primary focus:ring-primary-dark/20 dark:bg-dark-surface"
 
 export function MapLayerControls({
   migrationCount,
@@ -40,7 +40,7 @@ export function MapLayerControls({
           className={checkboxClass}
         />
         <div className="w-5 h-0.5 border-t-2 border-dashed border-primary" />
-        <span className="text-xs text-earth-900 dark:text-dark-text group-hover:text-primary-dark transition-colors flex-1">
+        <span className="text-xs text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors flex-1">
           Migration paths
         </span>
         <span className="text-xs text-sage-400 dark:text-dark-text-muted tabular-nums">
@@ -59,7 +59,7 @@ export function MapLayerControls({
           className={checkboxClass}
         />
         <div className="w-3 h-3 rounded-full bg-blue-500 shrink-0" />
-        <span className="text-xs text-earth-900 dark:text-dark-text group-hover:text-primary-dark transition-colors flex-1">
+        <span className="text-xs text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors flex-1">
           Births
         </span>
         <span className="text-xs text-sage-400 dark:text-dark-text-muted tabular-nums">
@@ -76,7 +76,7 @@ export function MapLayerControls({
           className={checkboxClass}
         />
         <div className="w-3 h-3 rounded-full bg-gray-500 shrink-0" />
-        <span className="text-xs text-earth-900 dark:text-dark-text group-hover:text-primary-dark transition-colors flex-1">
+        <span className="text-xs text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors flex-1">
           Deaths
         </span>
         <span className="text-xs text-sage-400 dark:text-dark-text-muted tabular-nums">
@@ -93,7 +93,7 @@ export function MapLayerControls({
           className={checkboxClass}
         />
         <div className="w-3 h-3 rounded-full bg-amber-500 shrink-0" />
-        <span className="text-xs text-earth-900 dark:text-dark-text group-hover:text-primary-dark transition-colors flex-1">
+        <span className="text-xs text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors flex-1">
           Residences
         </span>
         <span className="text-xs text-sage-400 dark:text-dark-text-muted tabular-nums">

@@ -281,7 +281,7 @@ function EmptyState({ onUpload }: { onUpload?: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center py-20">
       <div className="w-16 h-16 rounded-full bg-sage-100 dark:bg-dark-surface flex items-center justify-center mb-4">
-        <Upload className="h-8 w-8 text-sage-300 dark:text-dark-text-muted" />
+        <Upload className="h-8 w-8 text-sage-400 dark:text-dark-text-muted" />
       </div>
       <h3 className="text-lg font-semibold text-earth-900 dark:text-dark-text mb-1">
         No media yet

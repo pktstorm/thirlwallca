@@ -65,7 +65,7 @@ export function ShareMemory({ personId, personName }: ShareMemoryProps) {
           <MessageSquare className="h-4 w-4" />
           Family Memories
           {memories && memories.length > 0 && (
-            <span className="bg-primary/10 text-primary-dark px-1.5 py-0.5 rounded-full text-[10px] font-bold ml-1">
+            <span className="bg-primary/10 text-primary-dark dark:text-primary px-1.5 py-0.5 rounded-full text-xs font-bold ml-1">
               {memories.length}
             </span>
           )}
@@ -73,7 +73,7 @@ export function ShareMemory({ personId, personName }: ShareMemoryProps) {
         {!showForm && (
           <button
             onClick={() => setShowForm(true)}
-            className="flex items-center gap-1.5 text-xs font-medium text-primary-dark dark:text-primary hover:text-primary transition-colors"
+            className="flex items-center gap-1.5 text-xs font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors"
           >
             <Plus className="h-3.5 w-3.5" />
             Share a Memory
@@ -87,12 +87,12 @@ export function ShareMemory({ personId, personName }: ShareMemoryProps) {
           <p className="text-sm text-earth-900 dark:text-dark-text font-medium">
             Share a memory of {personName}
           </p>
-          <textarea
+          <textarea aria-label={`Your memory of ${personName}`}
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder={`"I remember when ${personName.split(" ")[0]}..."`}
             rows={3}
-            className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2.5 text-sm text-earth-900 dark:text-dark-text placeholder:text-sage-300 focus:outline-none focus:ring-2 focus:ring-primary-dark/20 resize-none"
+            className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2.5 text-sm text-earth-900 dark:text-dark-text placeholder:text-sage-400 focus:outline-none focus:ring-2 focus:ring-primary-dark/20 resize-none"
           />
           <div className="flex justify-end gap-2">
             <button onClick={() => { setShowForm(false); setBody("") }} className="px-3 py-1.5 text-xs text-sage-400 hover:text-earth-900 transition-colors">
@@ -132,7 +132,7 @@ export function ShareMemory({ personId, personName }: ShareMemoryProps) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="text-xs font-semibold text-earth-900 dark:text-dark-text">{m.author_name}</p>
-                    <span className="text-[10px] text-sage-300 dark:text-dark-text-muted">{timeAgo(m.created_at)}</span>
+                    <span className="text-xs text-sage-400 dark:text-dark-text-muted">{timeAgo(m.created_at)}</span>
                   </div>
                   <p className="text-sm text-earth-800 dark:text-dark-text mt-1 leading-relaxed whitespace-pre-wrap">{m.body}</p>
                   {m.photo_s3_key && (
@@ -142,7 +142,8 @@ export function ShareMemory({ personId, personName }: ShareMemoryProps) {
                 {user?.id === m.author_id && (
                   <button
                     onClick={() => deleteMutation.mutate(m.id)}
-                    className="p-1 text-sage-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all flex-shrink-0"
+                    aria-label="Delete this memory"
+                    className="p-1 text-sage-400 hover:text-red-500 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100 pointer-fine:focus-within:opacity-100 transition-all flex-shrink-0"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -155,9 +156,9 @@ export function ShareMemory({ personId, personName }: ShareMemoryProps) {
 
       {!isLoading && memories?.length === 0 && !showForm && (
         <div className="bg-white/70 dark:bg-dark-card/70 border border-sage-200 dark:border-dark-border rounded-xl p-6 text-center">
-          <MessageSquare className="h-8 w-8 text-sage-300 mx-auto mb-2" />
+          <MessageSquare className="h-8 w-8 text-sage-400 mx-auto mb-2" />
           <p className="text-sage-400 text-sm">No memories shared yet.</p>
-          <p className="text-sage-300 text-xs mt-1">Be the first to share a memory of {personName}.</p>
+          <p className="text-sage-400 text-xs mt-1">Be the first to share a memory of {personName}.</p>
         </div>
       )}
     </section>

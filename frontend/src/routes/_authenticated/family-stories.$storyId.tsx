@@ -36,7 +36,7 @@ function FamilyStoryDetailPage() {
       <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
         <AppHeader />
         <div className="flex items-center justify-center h-screen">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <Loader2 className="h-8 w-8 animate-spin text-primary-dark dark:text-primary" />
         </div>
       </div>
     )
@@ -71,8 +71,8 @@ function FamilyStoryDetailPage() {
         <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8">
           <div className="max-w-4xl mx-auto">
             <div className="flex items-center gap-2 mb-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white/70 bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded">{story.category}</span>
-              {!story.published && <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded">Draft</span>}
+              <span className="text-xs font-bold uppercase tracking-wider text-white/70 bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded">{story.category}</span>
+              {!story.published && <span className="text-xs font-bold uppercase tracking-wider text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded">Draft</span>}
             </div>
             <h1 className="text-3xl sm:text-5xl font-bold text-white leading-tight">{story.title}</h1>
             {story.subtitle && <p className="text-lg text-white/70 mt-2">{story.subtitle}</p>}
@@ -118,7 +118,7 @@ function FamilyStoryDetailPage() {
             {story.external_url && (
               <div className="mt-8">
                 <a href={story.external_url} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-sm font-medium text-primary-dark hover:text-primary transition-colors">
+                  className="inline-flex items-center gap-2 text-sm font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">
                   <ExternalLink className="h-4 w-4" />
                   Read more on Wikipedia
                 </a>
@@ -132,7 +132,7 @@ function FamilyStoryDetailPage() {
             {story.person_names.length > 0 && (
               <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border p-4">
                 <h3 className="text-sm font-bold text-earth-900 dark:text-dark-text mb-3 flex items-center gap-2">
-                  <User className="h-4 w-4 text-primary" />
+                  <User className="h-4 w-4 text-primary-dark dark:text-primary" />
                   People in this Story
                 </h3>
                 <div className="space-y-2">
@@ -142,11 +142,11 @@ function FamilyStoryDetailPage() {
                       {p.profile_photo_url ? (
                         <img src={p.profile_photo_url} alt="" className="w-8 h-8 rounded-full object-cover" />
                       ) : (
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary-dark">
+                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary-dark dark:text-primary">
                           {p.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
                         </div>
                       )}
-                      <span className="text-sm text-earth-900 dark:text-dark-text group-hover:text-primary-dark transition-colors">{p.name}</span>
+                      <span className="text-sm text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors">{p.name}</span>
                     </Link>
                   ))}
                 </div>
@@ -156,12 +156,12 @@ function FamilyStoryDetailPage() {
             {/* Actions */}
             <div className="space-y-2">
               <Link to="/family-stories"
-                className="flex items-center gap-2 text-sm text-sage-400 hover:text-primary-dark transition-colors">
+                className="flex items-center gap-2 text-sm text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors">
                 <ArrowLeft className="h-4 w-4" /> Back to all stories
               </Link>
               {canEdit && (
                 <Link to={`/family-stories/new?edit=${story.id}` as any}
-                  className="flex items-center gap-2 text-sm text-primary-dark hover:text-primary transition-colors">
+                  className="flex items-center gap-2 text-sm text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">
                   <Edit className="h-4 w-4" /> Edit this story
                 </Link>
               )}

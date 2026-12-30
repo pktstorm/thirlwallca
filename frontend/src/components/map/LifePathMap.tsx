@@ -147,7 +147,7 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
         <div className="bg-white dark:bg-dark-card rounded-2xl p-8 max-w-sm text-center" onClick={(e) => e.stopPropagation()}>
           {trailData ? (
             <>
-              <MapPin className="h-10 w-10 text-sage-300 mx-auto mb-3" />
+              <MapPin className="h-10 w-10 text-sage-400 mx-auto mb-3" />
               <p className="text-earth-900 dark:text-dark-text">
                 There are no places on record for {personName} yet. Add a birthplace or a home to their profile to see their journey.
               </p>
@@ -155,7 +155,7 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
           ) : (
             <LoadState error={error} onRetry={refetch} what="the map" />
           )}
-          <button onClick={onClose} className="mt-4 text-sm text-primary-dark hover:text-primary">Close</button>
+          <button onClick={onClose} className="mt-4 text-sm text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary">Close</button>
         </div>
       </div>
     )
@@ -171,7 +171,7 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
             {stops.length} locations &bull; {stops[0]?.year ?? "?"} &ndash; {stops[stops.length - 1]?.year ?? "?"}
           </p>
         </div>
-        <button onClick={onClose} className="p-2 text-white/60 hover:text-white transition-colors">
+        <button aria-label="Close" onClick={onClose} className="p-2 text-white/60 hover:text-white transition-colors">
           <X className="h-5 w-5" />
         </button>
       </div>
@@ -201,7 +201,7 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
             const isCurrent = i === currentStep
             return (
               <Marker key={`${stop.location_id}-${i}`} longitude={stop.longitude} latitude={stop.latitude} anchor="center">
-                <button
+                <button aria-label={stop.city ?? "Stop"}
                   onClick={() => setSelectedStop(selectedStop === i ? null : i)}
                   className={cn("rounded-full border-2 border-white shadow-lg transition-all",
                     isCurrent ? "w-5 h-5 scale-125" : "w-3.5 h-3.5")}
@@ -222,7 +222,7 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
               <div className="px-2 py-1.5 min-w-[120px]">
                 <p className="font-bold text-earth-900 text-xs capitalize">{visibleStops[selectedStop]!.place_type}</p>
                 <p className="text-xs text-sage-400">{visibleStops[selectedStop]!.city}{visibleStops[selectedStop]!.country ? `, ${visibleStops[selectedStop]!.country}` : ""}</p>
-                {visibleStops[selectedStop]!.year && <p className="text-xs text-primary-dark font-medium">{visibleStops[selectedStop]!.year}</p>}
+                {visibleStops[selectedStop]!.year && <p className="text-xs text-primary-dark dark:text-primary font-medium">{visibleStops[selectedStop]!.year}</p>}
               </div>
             </Popup>
           )}
@@ -232,11 +232,11 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
       {/* Timeline controls */}
       <div className="bg-black/70 backdrop-blur-sm px-4 py-3">
         <div className="flex items-center gap-3 max-w-2xl mx-auto">
-          <button onClick={isPlaying ? () => setIsPlaying(false) : handlePlay}
+          <button aria-label={isPlaying ? "Pause" : "Play"} onClick={isPlaying ? () => setIsPlaying(false) : handlePlay}
             className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-earth-900 hover:bg-primary-dark hover:text-white transition-colors">
             {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
           </button>
-          <button onClick={handleReset} className="p-2 text-white/60 hover:text-white transition-colors">
+          <button aria-label="Start again" onClick={handleReset} className="p-2 text-white/60 hover:text-white transition-colors">
             <RotateCcw className="h-4 w-4" />
           </button>
 
@@ -261,7 +261,7 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
             {center && (
               <>
                 <p className="text-white text-xs font-medium capitalize">{center.place_type}</p>
-                <p className="text-white/60 text-[10px]">{center.city}{center.year ? `, ${center.year}` : ""}</p>
+                <p className="text-white/60 text-xs">{center.city}{center.year ? `, ${center.year}` : ""}</p>
               </>
             )}
           </div>

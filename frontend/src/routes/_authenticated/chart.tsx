@@ -197,7 +197,7 @@ function ChartPage() {
       {treeViewMode !== "orbital" && isError && !data && (
         <div className="h-full w-full flex items-center justify-center">
           <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-sm dark:shadow-none px-6 py-4 max-w-md text-center">
-            <p className="text-red-600 dark:text-red-400 font-medium mb-1">
+            <p className="text-red-700 dark:text-red-400 font-medium mb-1">
               Failed to load tree
             </p>
             <p className="text-sage-400 dark:text-dark-text-muted text-sm">

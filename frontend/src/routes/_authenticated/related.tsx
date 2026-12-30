@@ -93,7 +93,7 @@ function PersonPicker({
             <p className="font-semibold text-earth-900 dark:text-dark-text text-sm">{selected.first_name} {selected.last_name}</p>
             {selected.birth_date && <p className="text-xs text-sage-400">b. {selected.birth_date.split("-")[0]}</p>}
           </div>
-          <button onClick={onClear} className="p-1 text-sage-400 hover:text-red-500 transition-colors">
+          <button aria-label="Choose someone else" onClick={onClear} className="p-1 text-sage-400 hover:text-red-500 transition-colors">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -103,16 +103,16 @@ function PersonPicker({
 
   return (
     <div className="space-y-1.5 relative">
-      <label className="text-xs font-bold uppercase tracking-wider text-sage-400 dark:text-dark-text-muted">{label}</label>
+      <label htmlFor="related-" className="text-xs font-bold uppercase tracking-wider text-sage-400 dark:text-dark-text-muted">{label}</label>
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-sage-400" />
-        <input
+        <input id="related-"
           type="text"
           value={query}
           onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
           onFocus={() => { if (query.trim().length >= 2) setOpen(true) }}
           placeholder="Search by name..."
-          className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card py-3 pl-10 pr-4 text-sm text-earth-900 dark:text-dark-text placeholder:text-sage-300 focus:border-primary-dark focus:outline-none focus:ring-2 focus:ring-primary-dark/20"
+          className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card py-3 pl-10 pr-4 text-sm text-earth-900 dark:text-dark-text placeholder:text-sage-400 focus:border-primary-dark focus:outline-none focus:ring-2 focus:ring-primary-dark/20"
         />
       </div>
       {open && filtered.length > 0 && (
@@ -182,7 +182,7 @@ function RelatedPage() {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-4">
-            <GitBranch className="h-7 w-7 text-primary-dark" />
+            <GitBranch className="h-7 w-7 text-primary-dark dark:text-primary" />
           </div>
           <h1 className="text-3xl font-bold text-earth-900 dark:text-dark-text">How Are We Related?</h1>
           <p className="text-sage-400 dark:text-dark-text-muted mt-2">
@@ -219,7 +219,7 @@ function RelatedPage() {
         {pathLoading && effectiveA && personB && (
           <div className="mt-8 flex justify-center">
             <div className="flex items-center gap-3">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              <Loader2 className="h-5 w-5 animate-spin text-primary-dark dark:text-primary" />
               <span className="text-sage-400 text-sm">Finding connection...</span>
             </div>
           </div>
@@ -232,7 +232,7 @@ function RelatedPage() {
                 {/* Relationship label */}
                 <div className="text-center">
                   <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 px-6 py-3 rounded-full">
-                    <GitBranch className="h-5 w-5 text-primary-dark" />
+                    <GitBranch className="h-5 w-5 text-primary-dark dark:text-primary" />
                     <span className="text-lg font-bold text-primary-dark dark:text-primary">
                       {relationship.description}
                     </span>
@@ -249,7 +249,7 @@ function RelatedPage() {
                           <div className={cn(
                             "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0",
                             i === 0 || i === relationship.path.length - 1
-                              ? "bg-primary/20 text-primary-dark"
+                              ? "bg-primary/20 text-primary-dark dark:text-primary"
                               : "bg-sage-100 dark:bg-dark-surface text-sage-600 dark:text-dark-text-muted",
                           )}>
                             {i + 1}
@@ -258,18 +258,18 @@ function RelatedPage() {
                             <Link
                               to="/person/$personId"
                               params={{ personId: step.person_id }}
-                              className="text-sm font-medium text-earth-900 dark:text-dark-text hover:text-primary-dark transition-colors"
+                              className="text-sm font-medium text-earth-900 dark:text-dark-text hover:text-primary-dark dark:hover:text-primary transition-colors"
                             >
                               {step.person_name}
                             </Link>
                             {i < relationship.path.length - 1 && (
-                              <p className="text-[10px] text-sage-400 dark:text-dark-text-muted mt-0.5">
+                              <p className="text-xs text-sage-400 dark:text-dark-text-muted mt-0.5">
                                 {step.relationship} ({step.direction})
                               </p>
                             )}
                           </div>
                           {i < relationship.path.length - 1 && (
-                            <ChevronRight className="h-4 w-4 text-sage-300 flex-shrink-0 rotate-90" />
+                            <ChevronRight className="h-4 w-4 text-sage-400 flex-shrink-0 rotate-90" />
                           )}
                         </div>
                       ))}
@@ -279,9 +279,9 @@ function RelatedPage() {
               </>
             ) : (
               <div className="text-center bg-white/80 dark:bg-dark-card/80 rounded-2xl border border-sage-200 dark:border-dark-border p-8">
-                <User className="h-10 w-10 text-sage-300 mx-auto mb-3" />
+                <User className="h-10 w-10 text-sage-400 mx-auto mb-3" />
                 <p className="text-sage-400 dark:text-dark-text-muted font-medium">No connection found</p>
-                <p className="text-sage-300 text-sm mt-1">These two people don't appear to be connected in the family tree.</p>
+                <p className="text-sage-400 text-sm mt-1">These two people don't appear to be connected in the family tree.</p>
               </div>
             )}
           </div>

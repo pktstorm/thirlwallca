@@ -26,13 +26,13 @@ export function CommentInput({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <textarea
+      <textarea aria-label={placeholder}
         value={body}
         onChange={(e) => setBody(e.target.value)}
         placeholder={placeholder}
         autoFocus={autoFocus}
         rows={3}
-        className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 py-3 text-sm text-earth-900 dark:text-dark-text placeholder-sage-300 dark:placeholder-dark-text-muted focus:border-primary dark:focus:border-primary focus:ring-2 focus:ring-primary/20 dark:focus:ring-primary/30 focus:outline-none resize-none transition-colors"
+        className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 py-3 text-sm text-earth-900 dark:text-dark-text placeholder-sage-400 dark:placeholder-dark-text-muted focus:border-primary dark:focus:border-primary focus:ring-2 focus:ring-primary/20 dark:focus:ring-primary/30 focus:outline-none resize-none transition-colors"
       />
       <div className="flex justify-end">
         <button

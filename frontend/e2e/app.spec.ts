@@ -1,65 +1,4 @@
-import { expect, test as base, type Page } from "@playwright/test"
-
-const TILE = Buffer.from(
-  "R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==",
-  "base64",
-)
-
-/** Signs in with a token the development API accepts, and fails on any app error. */
-const test = base.extend<{ problems: string[] }>({
-  problems: [
-    async ({ page, context, baseURL }, use) => {
-      const problems: string[] = []
-      page.on("pageerror", (e) => problems.push(`page error: ${e.message}`))
-      page.on("console", (m) => {
-        if (m.type() === "error") problems.push(`console: ${m.text()}`)
-      })
-      page.on("response", (r) => {
-        if (r.url().includes("/api/") && r.status() >= 400) problems.push(`${r.status()} ${r.url()}`)
-      })
-      // Nothing outside this machine, so other people's sites can't fail the test
-      await context.route(
-        (url) => url.origin !== baseURL && url.protocol.startsWith("http"),
-        (route) =>
-          route.request().resourceType() === "stylesheet"
-            ? route.fulfill({ contentType: "text/css", body: "" })
-            : route.fulfill({
-                contentType: "image/gif",
-                headers: { "access-control-allow-origin": "*" },
-                body: TILE,
-              }),
-      )
-      await use(problems)
-      expect(problems).toEqual([])
-    },
-    { auto: true },
-  ],
-})
-
-const encode = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url")
-const token = (token_use: string) =>
-  `${encode({ alg: "RS256", kid: "e2e" })}.${encode({
-    sub: "dev-user",
-    token_use,
-    client_id: "e2e",
-    username: "dev",
-    iat: 1700000000,
-    exp: 4100000000,
-  })}.c2ln`
-
-async function signIn(page: Page) {
-  await page.addInitScript(
-    ([access, id]) => {
-      const key = "CognitoIdentityServiceProvider.e2e"
-      localStorage.setItem(`${key}.LastAuthUser`, "dev")
-      localStorage.setItem(`${key}.dev.accessToken`, access!)
-      localStorage.setItem(`${key}.dev.idToken`, id!)
-      localStorage.setItem(`${key}.dev.refreshToken`, "e2e")
-      localStorage.setItem(`${key}.dev.clockDrift`, "0")
-    },
-    [token("access"), token("id")],
-  )
-}
+import { API, expect, signIn, test, token } from "./helpers"
 
 test("signed-out visitors are sent to the login page", async ({ page }) => {
   await page.goto("/home")
@@ -145,7 +84,7 @@ test("a page that can't load offers to try again", async ({ page, problems }) =>
 
 test("someone with no relatives isn't stuck loading, and moving between their pages works", async ({ page, request }) => {
   await signIn(page)
-  const made = await request.post("http://127.0.0.1:8000/api/v1/persons", {
+  const made = await request.post(`${API}/persons`, {
     headers: { Authorization: `Bearer ${token("id")}` },
     data: { first_name: "Solo", last_name: "Testperson", birth_date: "1946-01-01" },
   })
@@ -160,4 +99,11 @@ test("someone with no relatives isn't stuck loading, and moving between their pa
   await page.goto(`/person/${id}/story-edit`)
   await page.goBack()
   await expect(page.getByText(/No published story yet/)).toBeVisible()
+})
+
+test("a recipe opens", async ({ page }) => {
+  await signIn(page)
+  await page.goto("/traditions")
+  await page.getByText("Christmas pudding").first().click()
+  await expect(page.getByText("Stir on the last Sunday before Advent.")).toBeVisible()
 })

@@ -172,7 +172,7 @@ export function DiscussionPanel({ storyId, personId }: DiscussionPanelProps) {
         <MessageCircle className="h-5 w-5 text-primary-dark dark:text-primary" />
         <h2 className="text-base font-bold text-earth-900 dark:text-dark-text">Family Discussion</h2>
         {comments.length > 0 && (
-          <span className="ml-auto text-xs font-medium text-sage-300 dark:text-dark-text-muted bg-sage-50 dark:bg-dark-surface px-2 py-0.5 rounded-full">
+          <span className="ml-auto text-xs font-medium text-sage-400 dark:text-dark-text-muted bg-sage-50 dark:bg-dark-surface px-2 py-0.5 rounded-full">
             {comments.length}
           </span>
         )}
@@ -183,7 +183,7 @@ export function DiscussionPanel({ storyId, personId }: DiscussionPanelProps) {
         {commentsLoading && (
           <div className="flex flex-col items-center py-10">
             <div className="w-8 h-8 border-2 border-primary dark:border-primary border-t-transparent rounded-full animate-spin" />
-            <p className="text-sage-300 dark:text-dark-text-muted text-xs mt-3">Loading discussion...</p>
+            <p className="text-sage-400 dark:text-dark-text-muted text-xs mt-3">Loading discussion...</p>
           </div>
         )}
 
@@ -191,7 +191,7 @@ export function DiscussionPanel({ storyId, personId }: DiscussionPanelProps) {
           <div className="text-center py-10">
             <MessageCircle className="h-10 w-10 text-sage-200 dark:text-dark-text-muted mx-auto mb-3" />
             <p className="text-sage-400 dark:text-dark-text-muted text-sm font-medium">No comments yet</p>
-            <p className="text-sage-300 dark:text-dark-text-muted text-xs mt-1">
+            <p className="text-sage-400 dark:text-dark-text-muted text-xs mt-1">
               Be the first to share your thoughts.
             </p>
           </div>

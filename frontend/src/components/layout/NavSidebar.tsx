@@ -145,7 +145,7 @@ export function NavSidebar() {
 
           {/* Discover section */}
           <div className="mt-5 mb-2 px-3">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-sage-300 dark:text-dark-text-muted/50">Discover</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-sage-400 dark:text-dark-text-muted">Discover</p>
           </div>
           <ul className="space-y-1">
             {discoverNavItems.map(({ label, icon, to }) => (
@@ -169,7 +169,7 @@ export function NavSidebar() {
           {user?.role === "admin" && (
             <>
               <div className="mt-5 mb-2 px-3">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-sage-300 dark:text-dark-text-muted/50">Admin</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-sage-400 dark:text-dark-text-muted">Admin</p>
               </div>
               <ul className="space-y-1">
                 <li>
@@ -198,7 +198,7 @@ export function NavSidebar() {
                 {user?.displayName ?? "Loading..."}
               </p>
               <span
-                className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${roleBadgeColor}`}
+                className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-xs font-semibold uppercase tracking-wider ${roleBadgeColor}`}
               >
                 {user?.role ?? "..."}
               </span>

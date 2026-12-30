@@ -128,7 +128,7 @@ export function FamilyTour({ personId, onClose }: FamilyTourProps) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
         <div className="bg-white dark:bg-dark-card rounded-2xl p-8 flex flex-col items-center gap-3">
-          <Sparkles className="h-8 w-8 text-primary animate-pulse" />
+          <Sparkles className="h-8 w-8 text-primary-dark dark:text-primary animate-pulse" />
           <p className="text-sage-400 text-sm">Preparing your family tour...</p>
         </div>
       </div>
@@ -140,7 +140,7 @@ export function FamilyTour({ personId, onClose }: FamilyTourProps) {
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
         <div className="bg-white dark:bg-dark-card rounded-2xl p-8 max-w-sm text-center" onClick={(e) => e.stopPropagation()}>
           <p className="text-sage-400 text-sm">Not enough data to create a tour yet. Add birth/death locations to your ancestors.</p>
-          <button onClick={onClose} className="mt-4 text-sm font-medium text-primary-dark hover:text-primary transition-colors">Close</button>
+          <button onClick={onClose} className="mt-4 text-sm font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">Close</button>
         </div>
       </div>
     )
@@ -152,10 +152,10 @@ export function FamilyTour({ personId, onClose }: FamilyTourProps) {
         {/* Header */}
         <div className="bg-gradient-to-r from-primary-darker to-bg-dark px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
+            <Sparkles className="h-5 w-5 text-primary-dark dark:text-primary" />
             <h2 className="text-white font-bold">Meet Your Family</h2>
           </div>
-          <button onClick={onClose} className="text-white/60 hover:text-white transition-colors">
+          <button aria-label="Close" onClick={onClose} className="text-white/60 hover:text-white transition-colors">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -193,7 +193,7 @@ export function FamilyTour({ personId, onClose }: FamilyTourProps) {
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-earth-900 dark:text-dark-text text-sm group-hover:text-primary-dark transition-colors">
+                  <p className="font-semibold text-earth-900 dark:text-dark-text text-sm group-hover:text-primary-dark dark:group-hover:text-primary transition-colors">
                     {person.name}
                   </p>
                   <p className="text-xs text-sage-400 dark:text-dark-text-muted">
@@ -202,7 +202,7 @@ export function FamilyTour({ personId, onClose }: FamilyTourProps) {
                     {person.isLiving && person.birthYear ? " \u2013 Living" : ""}
                   </p>
                   {person.birthPlace && (
-                    <p className="text-xs text-sage-300 flex items-center gap-1 mt-0.5">
+                    <p className="text-xs text-sage-400 flex items-center gap-1 mt-0.5">
                       <MapPin className="h-3 w-3" /> {person.birthPlace}
                     </p>
                   )}

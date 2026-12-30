@@ -85,7 +85,7 @@ function QuestionsPage() {
       <div className="max-w-3xl mx-auto px-4 pt-20 pb-20 sm:pt-24 sm:pb-12">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-4">
-            <MessageCircle className="h-7 w-7 text-primary-dark" />
+            <MessageCircle className="h-7 w-7 text-primary-dark dark:text-primary" />
           </div>
           <h1 className="text-3xl font-bold text-earth-900 dark:text-dark-text">Ask the Family</h1>
           <p className="text-sage-400 dark:text-dark-text-muted mt-2">Post questions, share what you know, and discover answers together.</p>
@@ -94,7 +94,7 @@ function QuestionsPage() {
         <div className="flex items-center justify-between mb-6">
           <label className="flex items-center gap-2 text-sm text-earth-900 dark:text-dark-text">
             <input type="checkbox" checked={filterResolved} onChange={(e) => setFilterResolved(e.target.checked)}
-              className="rounded border-sage-300 text-primary-dark" />
+              className="rounded border-sage-300 text-primary-dark dark:text-primary" />
             Show answered
           </label>
           <button onClick={() => setShowForm(true)}
@@ -105,9 +105,9 @@ function QuestionsPage() {
 
         {showForm && (
           <div className="bg-white dark:bg-dark-card rounded-xl border border-primary/30 p-5 mb-6 space-y-3">
-            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Your question..."
+            <input aria-label="Your question" type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Your question..."
               className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
-            <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Add more detail (optional)" rows={3}
+            <textarea aria-label="Add more detail (optional)" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Add more detail (optional)" rows={3}
               className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20 resize-none" />
             <div className="flex justify-end gap-2">
               <button onClick={() => setShowForm(false)} className="px-3 py-1.5 text-sm text-sage-400">Cancel</button>
@@ -126,19 +126,19 @@ function QuestionsPage() {
             <div key={q.id} className={cn("bg-white dark:bg-dark-card rounded-xl border overflow-hidden", q.is_resolved ? "border-sage-200 dark:border-dark-border" : "border-primary/20")}>
               <button onClick={() => setExpandedId(expandedId === q.id ? null : q.id)}
                 className="w-full flex items-start gap-3 p-4 text-left hover:bg-sage-50 dark:hover:bg-dark-surface transition-colors">
-                <MessageCircle className={cn("h-4 w-4 flex-shrink-0 mt-1", q.is_resolved ? "text-sage-300" : "text-primary")} />
+                <MessageCircle className={cn("h-4 w-4 flex-shrink-0 mt-1", q.is_resolved ? "text-sage-400" : "text-primary-dark dark:text-primary")} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-earth-900 dark:text-dark-text">{q.title}</p>
-                  <div className="flex items-center gap-2 mt-1 text-[10px] text-sage-400">
+                  <div className="flex items-center gap-2 mt-1 text-xs text-sage-400">
                     <span>{q.author_name}</span>
-                    <span>\u2022</span>
+                    <span>•</span>
                     <span>{timeAgo(q.created_at)}</span>
-                    <span>\u2022</span>
+                    <span>•</span>
                     <span>{q.answer_count} answer{q.answer_count !== 1 ? "s" : ""}</span>
-                    {q.is_resolved && <span className="bg-primary/10 text-primary-dark px-1.5 py-0.5 rounded-full font-bold">Answered</span>}
+                    {q.is_resolved && <span className="bg-primary/10 text-primary-dark dark:text-primary px-1.5 py-0.5 rounded-full font-bold">Answered</span>}
                   </div>
                 </div>
-                <ChevronDown className={cn("h-3.5 w-3.5 text-sage-300 transition-transform", expandedId === q.id && "rotate-180")} />
+                <ChevronDown className={cn("h-3.5 w-3.5 text-sage-400 transition-transform", expandedId === q.id && "rotate-180")} />
               </button>
 
               {expandedId === q.id && (
@@ -150,16 +150,16 @@ function QuestionsPage() {
                       {expandedAnswers.map((a) => (
                         <div key={a.id} className="bg-sage-50 dark:bg-dark-surface rounded-lg p-3">
                           <p className="text-sm text-earth-800 dark:text-dark-text">{a.body}</p>
-                          <p className="text-[10px] text-sage-300 mt-1">{a.author_name} \u2022 {timeAgo(a.created_at)}</p>
+                          <p className="text-xs text-sage-400 mt-1">{a.author_name} • {timeAgo(a.created_at)}</p>
                         </div>
                       ))}
                     </div>
                   )}
 
                   <div className="flex gap-2 pt-2">
-                    <input type="text" value={answerText} onChange={(e) => setAnswerText(e.target.value)} placeholder="Write an answer..."
+                    <input aria-label="Write an answer" type="text" value={answerText} onChange={(e) => setAnswerText(e.target.value)} placeholder="Write an answer..."
                       className="flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
-                    <button onClick={() => answerMutation.mutate(q.id)} disabled={!answerText.trim() || answerMutation.isPending}
+                    <button aria-label="Post answer" onClick={() => answerMutation.mutate(q.id)} disabled={!answerText.trim() || answerMutation.isPending}
                       className="px-3 py-2 bg-primary-dark text-white rounded-lg hover:bg-primary hover:text-earth-900 transition-colors disabled:opacity-50">
                       <Send className="h-4 w-4" />
                     </button>
@@ -167,7 +167,7 @@ function QuestionsPage() {
 
                   {!q.is_resolved && (canEdit || q.author_id === user?.id) && (
                     <button onClick={() => resolveMutation.mutate(q.id)}
-                      className="text-xs text-primary-dark hover:text-primary flex items-center gap-1 transition-colors">
+                      className="text-xs text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary flex items-center gap-1 transition-colors">
                       <Check className="h-3 w-3" /> Mark as answered
                     </button>
                   )}
@@ -178,7 +178,7 @@ function QuestionsPage() {
 
           {questions?.length === 0 && (
             <div className="text-center py-12 bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border">
-              <MessageCircle className="h-10 w-10 text-sage-300 mx-auto mb-3" />
+              <MessageCircle className="h-10 w-10 text-sage-400 mx-auto mb-3" />
               <p className="text-sage-400 text-sm">No questions yet. Be the first to ask!</p>
             </div>
           )}

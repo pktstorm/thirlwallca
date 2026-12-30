@@ -198,7 +198,7 @@ export function OrbitalCanvas({ focusPersonId }: Props) {
   }
 
   if (isLoading) return <div className="p-4 text-sage-500">Loading orbital view…</div>
-  if (error) return <div className="p-4 text-red-500">Failed to load orbital view.</div>
+  if (error) return <div className="p-4 text-red-700 dark:text-red-400">Failed to load orbital view.</div>
   if (!data || !layout) return null
 
   // Combined transform applied to the rings/edges/tiles content. The viewBox is sized to the

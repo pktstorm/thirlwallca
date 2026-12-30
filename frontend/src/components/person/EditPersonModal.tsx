@@ -128,7 +128,7 @@ function personToFormState(person: Person): EditFormState {
 }
 
 const inputClass = (hasError: boolean) =>
-  `w-full rounded-lg border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted/50 focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors ${
+  `w-full rounded-lg border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text dark:placeholder:text-dark-text-muted focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors ${
     hasError ? "border-red-400" : "border-gray-200 dark:border-dark-border"
   }`
 
@@ -136,7 +136,7 @@ const labelClass =
   "block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5"
 
 const checkboxClass =
-  "rounded border-gray-300 dark:border-dark-border text-primary-dark focus:ring-primary-dark/20 dark:bg-dark-surface"
+  "rounded border-gray-300 dark:border-dark-border text-primary-dark dark:text-primary focus:ring-primary-dark/20 dark:bg-dark-surface"
 
 const selectClass =
   "w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
@@ -374,7 +374,7 @@ export function EditPersonModal({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="bg-primary/10 rounded-lg p-2">
-                <Edit className="h-5 w-5 text-primary-dark" />
+                <Edit className="h-5 w-5 text-primary-dark dark:text-primary" />
               </div>
               <div>
                 <SheetTitle className="text-xl font-bold text-earth-900 dark:text-dark-text">
@@ -385,7 +385,7 @@ export function EditPersonModal({
                 </SheetDescription>
               </div>
             </div>
-            <button
+            <button aria-label="Close"
               onClick={onClose}
               className="p-1.5 rounded-lg hover:bg-sage-100 dark:hover:bg-dark-surface text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors"
             >
@@ -405,10 +405,10 @@ export function EditPersonModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className={labelClass}>
-                    First Name <span className="text-red-500">*</span>
+                  <label htmlFor="edit-person-modal-first-name" className={labelClass}>
+                    First Name <span className="text-red-700 dark:text-red-400">*</span>
                   </label>
-                  <input
+                  <input id="edit-person-modal-first-name"
                     type="text"
                     value={form.firstName}
                     onChange={(e) => updateField("firstName", e.target.value)}
@@ -416,31 +416,31 @@ export function EditPersonModal({
                     placeholder="John"
                   />
                   {errors.firstName && (
-                    <p className="mt-1 text-xs text-red-500">
+                    <p className="mt-1 text-xs text-red-700 dark:text-red-400">
                       {errors.firstName}
                     </p>
                   )}
                 </div>
                 <div>
-                  <label className={labelClass}>
+                  <label htmlFor="edit-person-modal-preferred-name-goes-by" className={labelClass}>
                     Preferred Name
-                    <span className="text-sage-300 font-normal ml-1">(goes by)</span>
+                    <span className="text-sage-400 font-normal ml-1">(goes by)</span>
                   </label>
-                  <input
+                  <input id="edit-person-modal-preferred-name-goes-by"
                     type="text"
                     value={form.preferredName}
                     onChange={(e) => updateField("preferredName", e.target.value)}
                     className={inputClass(false)}
                     placeholder="e.g., Lee, Bobby, etc."
                   />
-                  <p className="mt-0.5 text-[10px] text-sage-300">If this person goes by a different name, it will be shown instead of their first name.</p>
+                  <p className="mt-0.5 text-xs text-sage-400">If this person goes by a different name, it will be shown instead of their first name.</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className={labelClass}>Middle Name</label>
-                  <input
+                  <label htmlFor="edit-person-modal-middle-name" className={labelClass}>Middle Name</label>
+                  <input id="edit-person-modal-middle-name"
                     type="text"
                     value={form.middleName}
                     onChange={(e) => updateField("middleName", e.target.value)}
@@ -452,10 +452,10 @@ export function EditPersonModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className={labelClass}>
-                    Last Name <span className="text-red-500">*</span>
+                  <label htmlFor="edit-person-modal-last-name" className={labelClass}>
+                    Last Name <span className="text-red-700 dark:text-red-400">*</span>
                   </label>
-                  <input
+                  <input id="edit-person-modal-last-name"
                     type="text"
                     value={form.lastName}
                     onChange={(e) => updateField("lastName", e.target.value)}
@@ -463,14 +463,14 @@ export function EditPersonModal({
                     placeholder="Thirlwall"
                   />
                   {errors.lastName && (
-                    <p className="mt-1 text-xs text-red-500">
+                    <p className="mt-1 text-xs text-red-700 dark:text-red-400">
                       {errors.lastName}
                     </p>
                   )}
                 </div>
                 <div>
-                  <label className={labelClass}>Maiden Name</label>
-                  <input
+                  <label htmlFor="edit-person-modal-maiden-name" className={labelClass}>Maiden Name</label>
+                  <input id="edit-person-modal-maiden-name"
                     type="text"
                     value={form.maidenName}
                     onChange={(e) => updateField("maidenName", e.target.value)}
@@ -481,8 +481,8 @@ export function EditPersonModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className={labelClass}>Suffix</label>
-                  <input
+                  <label htmlFor="edit-person-modal-suffix" className={labelClass}>Suffix</label>
+                  <input id="edit-person-modal-suffix"
                     type="text"
                     value={form.suffix}
                     onChange={(e) => updateField("suffix", e.target.value)}
@@ -491,8 +491,8 @@ export function EditPersonModal({
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Gender</label>
-                  <select
+                  <label htmlFor="edit-person-modal-gender" className={labelClass}>Gender</label>
+                  <select id="edit-person-modal-gender"
                     value={form.gender}
                     onChange={(e) =>
                       updateField(
@@ -511,8 +511,8 @@ export function EditPersonModal({
               </div>
 
               <div>
-                <label className={labelClass}>Nicknames</label>
-                <input
+                <label htmlFor="edit-person-modal-nicknames" className={labelClass}>Nicknames</label>
+                <input id="edit-person-modal-nicknames"
                   type="text"
                   value={form.nicknames}
                   onChange={(e) => updateField("nicknames", e.target.value)}
@@ -539,8 +539,8 @@ export function EditPersonModal({
               </label>
 
               <div>
-                <label className={labelClass}>Birth Date</label>
-                <input
+                <label htmlFor="edit-person-modal-birth-date" className={labelClass}>Birth Date</label>
+                <input id="edit-person-modal-birth-date"
                   type="date"
                   value={form.birthDate}
                   onChange={(e) => updateField("birthDate", e.target.value)}
@@ -561,8 +561,8 @@ export function EditPersonModal({
 
               {!form.isLiving && (
                 <div>
-                  <label className={labelClass}>Death Date</label>
-                  <input
+                  <label htmlFor="edit-person-modal-death-date" className={labelClass}>Death Date</label>
+                  <input id="edit-person-modal-death-date"
                     type="date"
                     value={form.deathDate}
                     onChange={(e) => updateField("deathDate", e.target.value)}
@@ -590,23 +590,23 @@ export function EditPersonModal({
               <h3 className={sectionHeadingClass}>Places</h3>
 
               <div>
-                <label className={labelClass}>Birth Place</label>
+                <label htmlFor="edit-person-modal-birth-place" className={labelClass}>Birth Place</label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <input
+                  <input id="edit-person-modal-birth-place"
                     type="text"
                     value={form.birthCity}
                     onChange={(e) => updateField("birthCity", e.target.value)}
                     className={inputClass(false)}
                     placeholder="City"
                   />
-                  <input
+                  <input aria-label="State/Province"
                     type="text"
                     value={form.birthRegion}
                     onChange={(e) => updateField("birthRegion", e.target.value)}
                     className={inputClass(false)}
                     placeholder="State/Province"
                   />
-                  <input
+                  <input aria-label="Country"
                     type="text"
                     value={form.birthCountry}
                     onChange={(e) =>
@@ -621,9 +621,9 @@ export function EditPersonModal({
               {!form.isLiving && (
                 <>
                   <div>
-                    <label className={labelClass}>Death Place</label>
+                    <label htmlFor="edit-person-modal-death-place" className={labelClass}>Death Place</label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <input
+                      <input id="edit-person-modal-death-place"
                         type="text"
                         value={form.deathCity}
                         onChange={(e) =>
@@ -632,7 +632,7 @@ export function EditPersonModal({
                         className={inputClass(false)}
                         placeholder="City"
                       />
-                      <input
+                      <input aria-label="State/Province"
                         type="text"
                         value={form.deathRegion}
                         onChange={(e) =>
@@ -641,7 +641,7 @@ export function EditPersonModal({
                         className={inputClass(false)}
                         placeholder="State/Province"
                       />
-                      <input
+                      <input aria-label="Country"
                         type="text"
                         value={form.deathCountry}
                         onChange={(e) =>
@@ -654,8 +654,8 @@ export function EditPersonModal({
                   </div>
 
                   <div>
-                    <label className={labelClass}>Burial Location</label>
-                    <input
+                    <label htmlFor="edit-person-modal-burial-location" className={labelClass}>Burial Location</label>
+                    <input id="edit-person-modal-burial-location"
                       type="text"
                       value={form.burialLocation}
                       onChange={(e) =>
@@ -679,7 +679,7 @@ export function EditPersonModal({
                   <button
                     type="button"
                     onClick={startAddResidence}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-primary-dark hover:text-primary transition-colors"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add Residence
@@ -706,21 +706,21 @@ export function EditPersonModal({
                             </span>
                           )}
                           {r.is_current && (
-                            <span className="text-xs font-semibold text-primary-dark bg-primary/10 px-1.5 py-0.5 rounded">
+                            <span className="text-xs font-semibold text-primary-dark dark:text-primary bg-primary/10 px-1.5 py-0.5 rounded">
                               Current
                             </span>
                           )}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 ml-2 flex-shrink-0">
-                        <button
+                        <button aria-label={`Edit ${r.location?.city ?? r.place_text ?? "this home"}`}
                           type="button"
                           onClick={() => startEditResidence(r)}
                           className="p-1.5 rounded-md hover:bg-sage-200 dark:hover:bg-dark-border text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
-                        <button
+                        <button aria-label={`Delete ${r.location?.city ?? r.place_text ?? "this home"}`}
                           type="button"
                           onClick={() => deleteResidence(r.id)}
                           className="p-1.5 rounded-md hover:bg-red-100 dark:hover:bg-red-900/20 text-sage-400 dark:text-dark-text-muted hover:text-red-600 dark:hover:text-red-400 transition-colors"
@@ -741,21 +741,21 @@ export function EditPersonModal({
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <input
+                    <input aria-label="City"
                       type="text"
                       value={residenceForm.city}
                       onChange={(e) => setResidenceForm((f) => f ? { ...f, city: e.target.value } : f)}
                       className={inputClass(false)}
                       placeholder="City"
                     />
-                    <input
+                    <input aria-label="State/Province"
                       type="text"
                       value={residenceForm.region}
                       onChange={(e) => setResidenceForm((f) => f ? { ...f, region: e.target.value } : f)}
                       className={inputClass(false)}
                       placeholder="State/Province"
                     />
-                    <input
+                    <input aria-label="Country"
                       type="text"
                       value={residenceForm.country}
                       onChange={(e) => setResidenceForm((f) => f ? { ...f, country: e.target.value } : f)}
@@ -766,8 +766,8 @@ export function EditPersonModal({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs text-sage-400 dark:text-dark-text-muted mb-1">From</label>
-                      <input
+                      <label htmlFor="edit-person-modal-from" className="block text-xs text-sage-400 dark:text-dark-text-muted mb-1">From</label>
+                      <input id="edit-person-modal-from"
                         type="date"
                         value={residenceForm.fromDate}
                         onChange={(e) => setResidenceForm((f) => f ? { ...f, fromDate: e.target.value } : f)}
@@ -775,8 +775,8 @@ export function EditPersonModal({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-sage-400 dark:text-dark-text-muted mb-1">To</label>
-                      <input
+                      <label htmlFor="edit-person-modal-to" className="block text-xs text-sage-400 dark:text-dark-text-muted mb-1">To</label>
+                      <input id="edit-person-modal-to"
                         type="date"
                         value={residenceForm.toDate}
                         onChange={(e) => setResidenceForm((f) => f ? { ...f, toDate: e.target.value } : f)}
@@ -797,8 +797,8 @@ export function EditPersonModal({
                   </label>
 
                   <div>
-                    <label className="block text-xs text-sage-400 dark:text-dark-text-muted mb-1">Notes</label>
-                    <textarea
+                    <label htmlFor="edit-person-modal-notes" className="block text-xs text-sage-400 dark:text-dark-text-muted mb-1">Notes</label>
+                    <textarea id="edit-person-modal-notes"
                       value={residenceForm.notes}
                       onChange={(e) => setResidenceForm((f) => f ? { ...f, notes: e.target.value } : f)}
                       className={inputClass(false)}
@@ -849,8 +849,8 @@ export function EditPersonModal({
               <h3 className={sectionHeadingClass}>Details</h3>
 
               <div>
-                <label className={labelClass}>Occupation</label>
-                <input
+                <label htmlFor="edit-person-modal-occupation" className={labelClass}>Occupation</label>
+                <input id="edit-person-modal-occupation"
                   type="text"
                   value={form.occupation}
                   onChange={(e) => updateField("occupation", e.target.value)}
@@ -861,8 +861,8 @@ export function EditPersonModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className={labelClass}>Ethnicity</label>
-                  <input
+                  <label htmlFor="edit-person-modal-ethnicity" className={labelClass}>Ethnicity</label>
+                  <input id="edit-person-modal-ethnicity"
                     type="text"
                     value={form.ethnicity}
                     onChange={(e) => updateField("ethnicity", e.target.value)}
@@ -871,8 +871,8 @@ export function EditPersonModal({
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Religion</label>
-                  <input
+                  <label htmlFor="edit-person-modal-religion" className={labelClass}>Religion</label>
+                  <input id="edit-person-modal-religion"
                     type="text"
                     value={form.religion}
                     onChange={(e) => updateField("religion", e.target.value)}
@@ -884,8 +884,8 @@ export function EditPersonModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className={labelClass}>Education</label>
-                  <input
+                  <label htmlFor="edit-person-modal-education" className={labelClass}>Education</label>
+                  <input id="edit-person-modal-education"
                     type="text"
                     value={form.education}
                     onChange={(e) => updateField("education", e.target.value)}
@@ -894,8 +894,8 @@ export function EditPersonModal({
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Military Service</label>
-                  <input
+                  <label htmlFor="edit-person-modal-military-service" className={labelClass}>Military Service</label>
+                  <input id="edit-person-modal-military-service"
                     type="text"
                     value={form.militaryService}
                     onChange={(e) =>
@@ -909,8 +909,8 @@ export function EditPersonModal({
 
               {!form.isLiving && (
                 <div>
-                  <label className={labelClass}>Cause of Death</label>
-                  <input
+                  <label htmlFor="edit-person-modal-cause-of-death" className={labelClass}>Cause of Death</label>
+                  <input id="edit-person-modal-cause-of-death"
                     type="text"
                     value={form.causeOfDeath}
                     onChange={(e) =>
@@ -929,8 +929,8 @@ export function EditPersonModal({
               <h3 className={sectionHeadingClass}>Bio & Notes</h3>
 
               <div>
-                <label className={labelClass}>Bio</label>
-                <textarea
+                <label htmlFor="edit-person-modal-bio" className={labelClass}>Bio</label>
+                <textarea id="edit-person-modal-bio"
                   value={form.bio}
                   onChange={(e) => updateField("bio", e.target.value)}
                   className={inputClass(false)}
@@ -940,8 +940,8 @@ export function EditPersonModal({
               </div>
 
               <div>
-                <label className={labelClass}>Private Notes</label>
-                <textarea
+                <label htmlFor="edit-person-modal-private-notes" className={labelClass}>Private Notes</label>
+                <textarea id="edit-person-modal-private-notes"
                   value={form.notes}
                   onChange={(e) => updateField("notes", e.target.value)}
                   className={inputClass(false)}

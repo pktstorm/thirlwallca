@@ -41,7 +41,7 @@ export function PersonFilterPanel({ persons }: PersonFilterPanelProps) {
           <Users className="w-4 h-4 text-sage-600 dark:text-dark-text-muted" />
           <span className="text-sm font-medium text-earth-900 dark:text-dark-text">People</span>
           {!isAllSelected && (
-            <span className="bg-primary/20 text-primary-dark text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
+            <span className="bg-primary/20 text-primary-dark dark:text-primary text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
               {selectedCount}
             </span>
           )}
@@ -50,8 +50,8 @@ export function PersonFilterPanel({ persons }: PersonFilterPanelProps) {
 
       {/* Slide-out panel */}
       <div
-        className={`absolute top-16 left-0 bottom-0 z-30 w-80 pointer-events-auto transition-transform duration-300 ease-in-out ${
-          personPanelOpen ? "translate-x-0" : "-translate-x-full"
+        className={`absolute top-16 left-0 bottom-0 z-30 w-80 pointer-events-auto transition-[transform,visibility] duration-300 ease-in-out ${
+          personPanelOpen ? "translate-x-0" : "invisible -translate-x-full"
         }`}
       >
         <div className="h-full bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-r border-sage-200 dark:border-dark-border shadow-xl flex flex-col">
@@ -66,7 +66,7 @@ export function PersonFilterPanel({ persons }: PersonFilterPanelProps) {
                 {isAllSelected ? "All" : `${selectedCount} of ${persons.length}`}
               </span>
             </div>
-            <button
+            <button aria-label="Close"
               onClick={() => setPersonPanelOpen(false)}
               className="p-1.5 rounded-lg hover:bg-sage-100 dark:hover:bg-dark-surface text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors"
             >
@@ -78,12 +78,12 @@ export function PersonFilterPanel({ persons }: PersonFilterPanelProps) {
           <div className="px-4 py-2 border-b border-sage-100 dark:border-dark-border">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-sage-400 dark:text-dark-text-muted" />
-              <input
+              <input aria-label="Search people"
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search people..."
-                className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-surface text-earth-900 dark:text-dark-text placeholder:text-sage-300 dark:placeholder:text-dark-text-muted/50 focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
+                className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-surface text-earth-900 dark:text-dark-text placeholder:text-sage-400 dark:placeholder:text-dark-text-muted focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
               />
             </div>
           </div>
@@ -94,7 +94,7 @@ export function PersonFilterPanel({ persons }: PersonFilterPanelProps) {
               onClick={selectAllPersons}
               className={`text-xs font-medium px-2 py-1 rounded-md transition-colors ${
                 isAllSelected
-                  ? "bg-primary/10 text-primary-dark"
+                  ? "bg-primary/10 text-primary-dark dark:text-primary"
                   : "text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text hover:bg-sage-100 dark:hover:bg-dark-surface"
               }`}
             >
@@ -104,7 +104,7 @@ export function PersonFilterPanel({ persons }: PersonFilterPanelProps) {
               onClick={deselectAllPersons}
               className={`text-xs font-medium px-2 py-1 rounded-md transition-colors ${
                 !isAllSelected && selectedCount === 0
-                  ? "bg-primary/10 text-primary-dark"
+                  ? "bg-primary/10 text-primary-dark dark:text-primary"
                   : "text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text hover:bg-sage-100 dark:hover:bg-dark-surface"
               }`}
             >
@@ -140,7 +140,7 @@ export function PersonFilterPanel({ persons }: PersonFilterPanelProps) {
                         togglePerson(person.id)
                       }
                     }}
-                    className="rounded border-gray-300 dark:border-dark-border text-primary-dark focus:ring-primary-dark/20 dark:bg-dark-surface"
+                    className="rounded border-gray-300 dark:border-dark-border text-primary-dark dark:text-primary focus:ring-primary-dark/20 dark:bg-dark-surface"
                   />
                   <span className="text-sm text-earth-900 dark:text-dark-text truncate">
                     {person.name}

@@ -44,33 +44,33 @@ function NewEventPage() {
 
         <div className="space-y-5">
           <div>
-            <label className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Event Name *</label>
-            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g., 2026 Thirlwall Family Reunion"
+            <label htmlFor="events-new-event-name" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Event Name *</label>
+            <input id="events-new-event-name" type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g., 2026 Thirlwall Family Reunion"
               className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Start Date</label>
-              <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)}
+              <label htmlFor="events-new-start-date" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Start Date</label>
+              <input id="events-new-start-date" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)}
                 className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">End Date</label>
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)}
+              <label htmlFor="events-new-end-date" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">End Date</label>
+              <input id="events-new-end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)}
                 className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Location</label>
-            <input type="text" value={locationText} onChange={(e) => setLocationText(e.target.value)} placeholder="e.g., Brockville, Ontario"
+            <label htmlFor="events-new-location" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Location</label>
+            <input id="events-new-location" type="text" value={locationText} onChange={(e) => setLocationText(e.target.value)} placeholder="e.g., Brockville, Ontario"
               className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Category</label>
-            <select value={category} onChange={(e) => setCategory(e.target.value)}
+            <label htmlFor="events-new-category" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Category</label>
+            <select id="events-new-category" value={category} onChange={(e) => setCategory(e.target.value)}
               className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none">
               <option value="reunion">Reunion</option>
               <option value="wedding">Wedding</option>
@@ -83,18 +83,18 @@ function NewEventPage() {
           <div className="flex items-center gap-4">
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={isRecurring} onChange={(e) => setIsRecurring(e.target.checked)}
-                className="rounded border-sage-300 text-primary-dark" />
+                className="rounded border-sage-300 text-primary-dark dark:text-primary" />
               <span className="text-sm text-earth-900 dark:text-dark-text">Recurring event</span>
             </label>
             {isRecurring && (
-              <input type="text" value={recurrenceNote} onChange={(e) => setRecurrenceNote(e.target.value)}
+              <input aria-label="e.g., Annually in August" type="text" value={recurrenceNote} onChange={(e) => setRecurrenceNote(e.target.value)}
                 placeholder="e.g., Annually in August" className="flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2 text-sm focus:outline-none" />
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Description</label>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={6}
+            <label htmlFor="events-new-description" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Description</label>
+            <textarea id="events-new-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={6}
               placeholder="Details, agenda, logistics, what to bring..."
               className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20 resize-y" />
           </div>

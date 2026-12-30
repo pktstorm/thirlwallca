@@ -60,27 +60,27 @@ export function FilterSidebar({
         className={cn(
           "w-full sm:w-80 bg-white dark:bg-dark-card border-r border-sage-200 dark:border-dark-border h-full overflow-y-auto shrink-0",
           "fixed lg:relative z-50 lg:z-auto inset-y-0 left-0",
-          "transition-transform duration-300 ease-in-out",
-          isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+          "transition-[transform,visibility] duration-300 ease-in-out",
+          isOpen ? "translate-x-0" : "invisible -translate-x-full lg:visible lg:translate-x-0",
         )}
       >
         <div className="p-5">
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2">
-              <SlidersHorizontal className="h-5 w-5 text-primary" />
+              <SlidersHorizontal className="h-5 w-5 text-primary-dark dark:text-primary" />
               <h2 className="text-lg font-bold text-earth-900 dark:text-dark-text">Filters</h2>
             </div>
             <div className="flex items-center gap-2">
               {hasActiveFilters && (
                 <button
                   onClick={onResetFilters}
-                  className="text-xs text-sage-400 dark:text-dark-text-muted hover:text-primary transition-colors"
+                  className="text-xs text-sage-400 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary transition-colors"
                 >
                   Clear all
                 </button>
               )}
-              <button
+              <button aria-label="Close"
                 onClick={onClose}
                 className="p-1 hover:bg-sage-100 dark:hover:bg-dark-surface rounded-lg text-sage-400 dark:text-dark-text-muted lg:hidden"
               >
@@ -105,12 +105,12 @@ export function FilterSidebar({
                       type="checkbox"
                       checked={selectedPlaces.includes(place.name)}
                       onChange={() => onPlaceToggle(place.name)}
-                      className="w-4 h-4 rounded border-sage-300 dark:border-dark-border text-primary focus:ring-primary focus:ring-offset-0 dark:bg-dark-surface"
+                      className="w-4 h-4 rounded border-sage-300 dark:border-dark-border text-primary-dark dark:text-primary focus:ring-primary focus:ring-offset-0 dark:bg-dark-surface"
                     />
-                    <span className="text-sm text-earth-900 dark:text-dark-text group-hover:text-primary transition-colors flex-1">
+                    <span className="text-sm text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors flex-1">
                       {place.name}
                     </span>
-                    <span className="text-xs text-sage-300 dark:text-dark-text-muted bg-sage-50 dark:bg-dark-surface px-1.5 py-0.5 rounded">
+                    <span className="text-xs text-sage-400 dark:text-dark-text-muted bg-sage-50 dark:bg-dark-surface px-1.5 py-0.5 rounded">
                       {place.count}
                     </span>
                   </label>
@@ -126,8 +126,8 @@ export function FilterSidebar({
             </h3>
             <div className="flex items-center gap-3">
               <div className="flex-1">
-                <label className="block text-xs text-sage-400 dark:text-dark-text-muted mb-1">From</label>
-                <input
+                <label htmlFor="filter-sidebar-from" className="block text-xs text-sage-400 dark:text-dark-text-muted mb-1">From</label>
+                <input id="filter-sidebar-from"
                   type="number"
                   placeholder="1700"
                   value={eraFrom ?? ""}
@@ -135,13 +135,13 @@ export function FilterSidebar({
                     const val = e.target.value
                     onEraFromChange(val ? parseInt(val, 10) : null)
                   }}
-                  className="w-full border border-sage-200 dark:border-dark-border rounded-lg px-3 py-2 text-sm text-earth-900 dark:text-dark-text bg-white dark:bg-dark-surface placeholder-sage-300 dark:placeholder-dark-text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                  className="w-full border border-sage-200 dark:border-dark-border rounded-lg px-3 py-2 text-sm text-earth-900 dark:text-dark-text bg-white dark:bg-dark-surface placeholder-sage-400 dark:placeholder-dark-text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
                 />
               </div>
-              <span className="text-sage-300 dark:text-dark-text-muted mt-5">--</span>
+              <span className="text-sage-400 dark:text-dark-text-muted mt-5">--</span>
               <div className="flex-1">
-                <label className="block text-xs text-sage-400 dark:text-dark-text-muted mb-1">To</label>
-                <input
+                <label htmlFor="filter-sidebar-to" className="block text-xs text-sage-400 dark:text-dark-text-muted mb-1">To</label>
+                <input id="filter-sidebar-to"
                   type="number"
                   placeholder="2024"
                   value={eraTo ?? ""}
@@ -149,7 +149,7 @@ export function FilterSidebar({
                     const val = e.target.value
                     onEraToChange(val ? parseInt(val, 10) : null)
                   }}
-                  className="w-full border border-sage-200 dark:border-dark-border rounded-lg px-3 py-2 text-sm text-earth-900 dark:text-dark-text bg-white dark:bg-dark-surface placeholder-sage-300 dark:placeholder-dark-text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                  className="w-full border border-sage-200 dark:border-dark-border rounded-lg px-3 py-2 text-sm text-earth-900 dark:text-dark-text bg-white dark:bg-dark-surface placeholder-sage-400 dark:placeholder-dark-text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
                 />
               </div>
             </div>
@@ -171,7 +171,7 @@ export function FilterSidebar({
                       className={cn(
                         "px-3 py-1.5 rounded-full text-sm font-medium transition-colors",
                         isActive
-                          ? "bg-primary/20 text-primary-dark border border-primary/30"
+                          ? "bg-primary/20 text-primary-dark dark:text-primary border border-primary/30"
                           : "bg-sage-50 dark:bg-dark-surface text-sage-800 dark:text-dark-text border border-sage-200 dark:border-dark-border hover:border-primary/30 hover:bg-primary/10",
                       )}
                     >

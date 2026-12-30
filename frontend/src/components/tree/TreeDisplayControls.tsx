@@ -84,7 +84,7 @@ export function TreeDisplayControls() {
           <span>Use classic layout</span>
           <input type="checkbox" checked={useLegacy} onChange={(e) => setUseLegacy(e.target.checked)} />
         </label>
-        <p className="text-[10px] text-sage-500">Reverts to the previous tree layout. Requires a page reload.</p>
+        <p className="text-xs text-sage-500">Reverts to the previous tree layout. Requires a page reload.</p>
       </section>
       <footer className="px-4 py-3">
         <button className="text-xs text-sage-500 flex items-center gap-1" onClick={() => d.reset()}>

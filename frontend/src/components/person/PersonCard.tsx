@@ -60,11 +60,11 @@ export function PersonCard({
       </div>
       {labelDensity !== "none" && (
         <div className="text-center">
-          <div className={`${size === "compact" ? "text-[10px]" : "text-xs"} font-medium text-earth-900 dark:text-dark-text leading-tight max-w-[80px] truncate`}>
+          <div className={`${size === "compact" ? "text-xs" : "text-xs"} font-medium text-earth-900 dark:text-dark-text leading-tight max-w-[80px] truncate`}>
             {fullName}
           </div>
           {labelDensity === "names-dates" && dateRange && (
-            <div className={`${size === "compact" ? "text-[9px]" : "text-[10px]"} text-sage-500 dark:text-dark-text-muted tabular-nums`}>
+            <div className={`${size === "compact" ? "text-xs" : "text-xs"} text-sage-500 dark:text-dark-text-muted tabular-nums`}>
               {dateRange}
             </div>
           )}

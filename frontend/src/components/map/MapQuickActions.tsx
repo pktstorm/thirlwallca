@@ -49,6 +49,7 @@ export function MapQuickActions({ isLoadingTrail }: MapQuickActionsProps) {
             onClick={() => setMapMode(btn.mode, btn.personId)}
             disabled={btn.disabled}
             title={btn.tooltip}
+            aria-label={btn.label}
             className={cn(
               "flex items-center gap-1.5 px-3 py-2 text-sm font-medium transition-colors",
               i > 0 && "border-l border-sage-200 dark:border-dark-border",

@@ -56,7 +56,7 @@ function StatsPage() {
       <div className="max-w-4xl mx-auto px-4 pt-20 pb-20 sm:pt-24 sm:pb-12">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-4">
-            <BarChart3 className="h-7 w-7 text-primary-dark" />
+            <BarChart3 className="h-7 w-7 text-primary-dark dark:text-primary" />
           </div>
           <h1 className="text-3xl font-bold text-earth-900 dark:text-dark-text">Family Statistics</h1>
           <p className="text-sage-400 dark:text-dark-text-muted mt-2">Patterns and numbers from your family history.</p>
@@ -70,7 +70,7 @@ function StatsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <section className="bg-white/80 dark:bg-dark-card/80 rounded-2xl border border-sage-200 dark:border-dark-border p-6 shadow-sm">
                 <h2 className="flex items-center gap-2 text-sm font-bold text-earth-900 dark:text-dark-text mb-4">
-                  <Users className="h-4 w-4 text-primary" /> Most Common First Names
+                  <Users className="h-4 w-4 text-primary-dark dark:text-primary" /> Most Common First Names
                 </h2>
                 <div className="space-y-2">
                   {stats.name_frequencies.first_names.map((n) => (
@@ -82,7 +82,7 @@ function StatsPage() {
 
               <section className="bg-white/80 dark:bg-dark-card/80 rounded-2xl border border-sage-200 dark:border-dark-border p-6 shadow-sm">
                 <h2 className="flex items-center gap-2 text-sm font-bold text-earth-900 dark:text-dark-text mb-4">
-                  <Users className="h-4 w-4 text-primary" /> Most Common Last Names
+                  <Users className="h-4 w-4 text-primary-dark dark:text-primary" /> Most Common Last Names
                 </h2>
                 <div className="space-y-2">
                   {stats.name_frequencies.last_names.map((n) => (
@@ -96,7 +96,7 @@ function StatsPage() {
             {stats.lifespan_stats.count > 0 && (
               <section className="bg-white/80 dark:bg-dark-card/80 rounded-2xl border border-sage-200 dark:border-dark-border p-6 shadow-sm">
                 <h2 className="flex items-center gap-2 text-sm font-bold text-earth-900 dark:text-dark-text mb-4">
-                  <Clock className="h-4 w-4 text-primary" /> Lifespan
+                  <Clock className="h-4 w-4 text-primary-dark dark:text-primary" /> Lifespan
                 </h2>
                 <div className="grid grid-cols-3 gap-4 text-center">
                   <div>
@@ -112,7 +112,7 @@ function StatsPage() {
                     <p className="text-xs text-sage-400 mt-1">Oldest</p>
                   </div>
                 </div>
-                <p className="text-xs text-sage-300 text-center mt-3">Based on {stats.lifespan_stats.count} deceased family members with known dates.</p>
+                <p className="text-xs text-sage-400 text-center mt-3">Based on {stats.lifespan_stats.count} deceased family members with known dates.</p>
               </section>
             )}
 
@@ -120,7 +120,7 @@ function StatsPage() {
             {stats.geographic_distribution.length > 0 && (
               <section className="bg-white/80 dark:bg-dark-card/80 rounded-2xl border border-sage-200 dark:border-dark-border p-6 shadow-sm">
                 <h2 className="flex items-center gap-2 text-sm font-bold text-earth-900 dark:text-dark-text mb-4">
-                  <Globe className="h-4 w-4 text-primary" /> Where the Family Has Lived
+                  <Globe className="h-4 w-4 text-primary-dark dark:text-primary" /> Where the Family Has Lived
                 </h2>
                 <div className="space-y-2">
                   {stats.geographic_distribution.map((g) => (
@@ -134,7 +134,7 @@ function StatsPage() {
             {stats.generation_counts.length > 0 && (
               <section className="bg-white/80 dark:bg-dark-card/80 rounded-2xl border border-sage-200 dark:border-dark-border p-6 shadow-sm">
                 <h2 className="flex items-center gap-2 text-sm font-bold text-earth-900 dark:text-dark-text mb-4">
-                  <TrendingUp className="h-4 w-4 text-primary" /> Family Growth by Generation
+                  <TrendingUp className="h-4 w-4 text-primary-dark dark:text-primary" /> Family Growth by Generation
                 </h2>
                 <div className="space-y-2">
                   {stats.generation_counts.map((g) => (

@@ -53,17 +53,17 @@ export function PersonCardGrid({
   return (
     <div>
       {/* Results header */}
-      <div className="flex items-center justify-between mb-5">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h2 className="text-xl font-bold text-earth-900 dark:text-dark-text">Search Results</h2>
           {!isLoading && query && (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-primary/20 text-primary-dark">
+            <span className="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-sm font-medium bg-primary/20 text-primary-dark dark:text-primary">
               {totalCount} {totalCount === 1 ? "result" : "results"}
             </span>
           )}
         </div>
 
-        <select
+        <select aria-label="Sort by"
           value={sortBy}
           onChange={(e) => onSortChange(e.target.value as SortOption)}
           className="text-sm border border-sage-200 dark:border-dark-border rounded-lg px-3 py-1.5 text-earth-900 dark:text-dark-text bg-white dark:bg-dark-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
@@ -82,7 +82,7 @@ export function PersonCardGrid({
       {/* Error state */}
       {isError && (
         <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-sm px-6 py-12 text-center">
-          <p className="text-red-600 dark:text-red-400 font-medium mb-1">
+          <p className="text-red-700 dark:text-red-400 font-medium mb-1">
             Failed to load results
           </p>
           <p className="text-sage-400 dark:text-dark-text-muted text-sm">
@@ -95,7 +95,7 @@ export function PersonCardGrid({
       {!isLoading && !isError && !query && (
         <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-sm px-6 py-16 text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-sage-50 dark:bg-dark-surface flex items-center justify-center">
-            <Search className="h-8 w-8 text-sage-300 dark:text-dark-text-muted" />
+            <Search className="h-8 w-8 text-sage-400 dark:text-dark-text-muted" />
           </div>
           <h3 className="text-lg font-bold text-earth-900 dark:text-dark-text mb-2">
             Start Your Search
@@ -111,7 +111,7 @@ export function PersonCardGrid({
       {!isLoading && !isError && query && persons.length === 0 && (
         <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-sm px-6 py-16 text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-sage-50 dark:bg-dark-surface flex items-center justify-center">
-            <Users className="h-8 w-8 text-sage-300 dark:text-dark-text-muted" />
+            <Users className="h-8 w-8 text-sage-400 dark:text-dark-text-muted" />
           </div>
           <h3 className="text-lg font-bold text-earth-900 dark:text-dark-text mb-2">
             No Ancestors Found

@@ -33,7 +33,7 @@ export function TreeViewToggle({ nodeCount, disabled }: TreeViewToggleProps) {
         } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
       >
         <GitBranch className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Branch</span>
+        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Branch</span>
       </button>
       <div className="w-px h-5 bg-sage-200 dark:bg-dark-border" />
       <button
@@ -47,7 +47,7 @@ export function TreeViewToggle({ nodeCount, disabled }: TreeViewToggleProps) {
         } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
       >
         <Orbit className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Orbital</span>
+        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Orbital</span>
       </button>
       <div className="w-px h-5 bg-sage-200 dark:bg-dark-border" />
       <button
@@ -59,7 +59,7 @@ export function TreeViewToggle({ nodeCount, disabled }: TreeViewToggleProps) {
         }`}
       >
         <TreePine className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Full Tree</span>
+        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Full Tree</span>
       </button>
       <div className="w-px h-5 bg-sage-200 dark:bg-dark-border" />
       <span className="px-2.5 py-2 text-xs text-sage-400 dark:text-dark-text-muted tabular-nums">

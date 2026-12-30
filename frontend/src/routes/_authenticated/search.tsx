@@ -310,19 +310,19 @@ function SearchPage() {
                 Find Your Roots
               </h1>
               <form onSubmit={handleSearch} className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-sage-300 dark:text-dark-text-muted" />
-                <input
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-sage-400 dark:text-dark-text-muted" />
+                <input aria-label="Search by name, place, or keyword"
                   type="text"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   placeholder="Search by name, place, or keyword..."
-                  className="block w-full pl-12 pr-4 py-3 border-2 border-sage-200 dark:border-dark-border rounded-lg bg-white dark:bg-dark-surface text-earth-900 dark:text-dark-text placeholder-sage-300 dark:placeholder-dark-text-muted focus:outline-none focus:border-primary transition-colors text-base"
+                  className="block w-full pl-12 pr-4 py-3 border-2 border-sage-200 dark:border-dark-border rounded-lg bg-white dark:bg-dark-surface text-earth-900 dark:text-dark-text placeholder-sage-400 dark:placeholder-dark-text-muted focus:outline-none focus:border-primary transition-colors text-base"
                 />
                 {/* Mobile filter toggle */}
-                <button
+                <button aria-label="Filters"
                   type="button"
                   onClick={() => setFilterSidebarOpen(true)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-sage-400 dark:text-dark-text-muted hover:text-primary lg:hidden"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-sage-400 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary lg:hidden"
                 >
                   <SlidersHorizontal className="h-5 w-5" />
                 </button>
@@ -344,7 +344,7 @@ function SearchPage() {
             {/* Pagination */}
             {!isLoading && sortedResults.length > 0 && (hasNextPage || page > 0) && (
               <div className="flex items-center justify-center gap-2 mt-8">
-                <button
+                <button aria-label="Previous page"
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
                   disabled={page === 0}
                   className="p-2 rounded-lg border border-sage-200 dark:border-dark-border text-sage-800 dark:text-dark-text hover:bg-sage-50 dark:hover:bg-dark-surface disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
@@ -358,7 +358,7 @@ function SearchPage() {
                     onClick={() => setPage(pageNum)}
                     className={
                       pageNum === page
-                        ? "w-9 h-9 rounded-lg text-sm font-medium bg-primary text-white"
+                        ? "w-9 h-9 rounded-lg text-sm font-medium bg-primary text-earth-900"
                         : "w-9 h-9 rounded-lg text-sm font-medium border border-sage-200 dark:border-dark-border text-earth-900 dark:text-dark-text hover:bg-sage-50 dark:hover:bg-dark-surface transition-colors"
                     }
                   >
@@ -366,7 +366,7 @@ function SearchPage() {
                   </button>
                 ))}
 
-                <button
+                <button aria-label="Next page"
                   onClick={() => setPage((p) => p + 1)}
                   disabled={!hasNextPage}
                   className="p-2 rounded-lg border border-sage-200 dark:border-dark-border text-sage-800 dark:text-dark-text hover:bg-sage-50 dark:hover:bg-dark-surface disabled:opacity-40 disabled:cursor-not-allowed transition-colors"

@@ -50,7 +50,7 @@ function DocumentCard({ media }: MediaCardProps) {
           <FileText className="h-3 w-3" />
           Document
         </span>
-        <FileText className="h-12 w-12 text-earth-800/40 dark:text-dark-text-muted/40 mb-3" />
+        <FileText className="h-12 w-12 text-earth-800/40 dark:text-dark-text-muted mb-3" />
         {media.title && (
           <h3 className="text-earth-900 dark:text-dark-text font-semibold text-sm text-center leading-tight line-clamp-2">
             {media.title}
@@ -76,7 +76,7 @@ function VideoCard({ media }: MediaCardProps) {
         />
       ) : (
         <div className="w-full aspect-video bg-sage-100 dark:bg-dark-surface flex items-center justify-center">
-          <Play className="h-8 w-8 text-sage-300 dark:text-dark-text-muted" />
+          <Play className="h-8 w-8 text-sage-400 dark:text-dark-text-muted" />
         </div>
       )}
       {/* Play button overlay */}

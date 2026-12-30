@@ -35,7 +35,9 @@ class TraditionResponse(BaseModel):
     content: str
     cover_image_url: Optional[str] = None
     origin_person_id: Optional[uuid.UUID] = None
+    origin_person_name: Optional[str] = None
     author_id: uuid.UUID
+    author_name: Optional[str] = None
     persons: list[TraditionPersonOut] = []
     created_at: datetime
     updated_at: datetime
@@ -66,7 +68,7 @@ class TraditionUpdate(BaseModel):
 # ---------------------------------------------------------------------------
 
 async def _enrich_traditions(traditions: Sequence[FamilyTradition], db: AsyncSession) -> list[dict]:
-    """Add who each tradition belongs to."""
+    """Add who each tradition belongs to, came from and was shared by."""
     people: dict[uuid.UUID, list[dict]] = defaultdict(list)
     rows = await db.execute(
         select(FamilyTraditionPerson.tradition_id, Person)
@@ -76,6 +78,14 @@ async def _enrich_traditions(traditions: Sequence[FamilyTradition], db: AsyncSes
     for tradition_id, p in rows:
         people[tradition_id].append({"person_id": p.id, "first_name": p.first_name, "last_name": p.last_name})
 
+    origins = {
+        p.id: f"{p.first_name} {p.last_name}"
+        for p in await db.scalars(select(Person).where(Person.id.in_({t.origin_person_id for t in traditions})))
+    }
+    authors = {
+        u.id: u.display_name for u in await db.scalars(select(User).where(User.id.in_({t.author_id for t in traditions})))
+    }
+
     return [
         {
             "id": tradition.id,
@@ -84,7 +94,9 @@ async def _enrich_traditions(traditions: Sequence[FamilyTradition], db: AsyncSes
             "content": tradition.content,
             "cover_image_url": tradition.cover_image_url,
             "origin_person_id": tradition.origin_person_id,
+            "origin_person_name": origins.get(tradition.origin_person_id),
             "author_id": tradition.author_id,
+            "author_name": authors.get(tradition.author_id),
             "persons": people[tradition.id],
             "created_at": tradition.created_at,
             "updated_at": tradition.updated_at,

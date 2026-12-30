@@ -147,7 +147,7 @@ export function FamilyScene({ graph, person, relationTo, onAdd, onThisIsMe }: Fa
                 <Link
                   to="/person/$personId"
                   params={{ personId: id }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-sage-300 px-4 py-2 text-earth-900 transition-colors hover:bg-sage-100 dark:border-dark-text-muted/50 dark:text-dark-text dark:hover:bg-dark-surface"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-sage-300 px-4 py-2 text-earth-900 transition-colors hover:bg-sage-100 dark:border-dark-text-muted dark:text-dark-text dark:hover:bg-dark-surface"
                 >
                   <BookOpen className="h-4 w-4" /> Full profile
                 </Link>
@@ -162,7 +162,7 @@ export function FamilyScene({ graph, person, relationTo, onAdd, onThisIsMe }: Fa
                 {onAdd && (
                   <button
                     onClick={() => onAdd("child")}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-sage-300 px-4 py-2 text-earth-900 transition-colors hover:bg-sage-100 dark:border-dark-text-muted/50 dark:text-dark-text dark:hover:bg-dark-surface"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-sage-300 px-4 py-2 text-earth-900 transition-colors hover:bg-sage-100 dark:border-dark-text-muted dark:text-dark-text dark:hover:bg-dark-surface"
                   >
                     <Plus className="h-4 w-4" /> Add relative
                   </button>

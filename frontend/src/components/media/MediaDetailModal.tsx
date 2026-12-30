@@ -177,7 +177,7 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
       <div className="flex flex-col lg:flex-row w-full h-full" onClick={(e) => e.stopPropagation()}>
         {/* Image area */}
         <div className="flex-1 flex items-center justify-center p-4 relative min-h-[300px] lg:min-h-0">
-          <button onClick={onClose} className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10">
+          <button aria-label="Close" onClick={onClose} className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10">
             <X className="h-5 w-5" />
           </button>
 
@@ -218,12 +218,12 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
               <h2 className="text-lg font-bold text-earth-900 dark:text-dark-text">Details</h2>
               {canEdit && !editing && (
                 <button onClick={() => setEditing(true)}
-                  className="text-xs font-medium text-primary-dark hover:text-primary transition-colors">Edit</button>
+                  className="text-xs font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">Edit</button>
               )}
               {editing && (
                 <div className="flex items-center gap-2">
                   <button onClick={() => { saveMutation.mutate(); setEditing(false) }}
-                    className="flex items-center gap-1 text-xs font-medium text-primary-dark hover:text-primary transition-colors">
+                    className="flex items-center gap-1 text-xs font-medium text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary transition-colors">
                     {saved ? <Check className="h-3 w-3" /> : <Save className="h-3 w-3" />}
                     {saved ? "Saved" : "Save"}
                   </button>
@@ -234,9 +234,9 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
 
             {/* Title */}
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-sage-400 mb-1 block">Title</label>
+              <label htmlFor="media-detail-modal-title" className="text-xs font-bold uppercase tracking-wider text-sage-400 mb-1 block">Title</label>
               {editing ? (
-                <input type="text" value={title} onChange={(e) => setTitle(e.target.value)}
+                <input id="media-detail-modal-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)}
                   className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
               ) : (
                 <p className="text-sm text-earth-900 dark:text-dark-text">{media.title || "Untitled"}</p>
@@ -245,11 +245,11 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
 
             {/* Notes */}
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-sage-400 mb-1 block flex items-center gap-1">
+              <label htmlFor="media-detail-modal-notes" className="text-xs font-bold uppercase tracking-wider text-sage-400 mb-1 block flex items-center gap-1">
                 <FileText className="h-3 w-3" /> Notes
               </label>
               {editing ? (
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
+                <textarea id="media-detail-modal-notes" value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
                   placeholder="Add notes about this photo..."
                   className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20 resize-none" />
               ) : (
@@ -259,16 +259,16 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
 
             {/* Date taken */}
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-sage-400 mb-1 block flex items-center gap-1">
+              <label htmlFor="media-detail-modal-date-taken" className="text-xs font-bold uppercase tracking-wider text-sage-400 mb-1 block flex items-center gap-1">
                 <Calendar className="h-3 w-3" /> Date Taken
               </label>
               {editing ? (
                 <div className="flex items-center gap-2">
-                  <input type="date" value={dateTaken} onChange={(e) => setDateTaken(e.target.value)}
+                  <input id="media-detail-modal-date-taken" type="date" value={dateTaken} onChange={(e) => setDateTaken(e.target.value)}
                     className="flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none" />
                   <label className="flex items-center gap-1 text-xs text-sage-400">
                     <input type="checkbox" checked={dateApprox} onChange={(e) => setDateApprox(e.target.checked)}
-                      className="rounded border-sage-300 text-primary-dark" /> Approx
+                      className="rounded border-sage-300 text-primary-dark dark:text-primary" /> Approx
                   </label>
                 </div>
               ) : (
@@ -280,16 +280,16 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
 
             {/* Location */}
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-sage-400 mb-1 block flex items-center gap-1">
+              <label htmlFor="media-detail-modal-location" className="text-xs font-bold uppercase tracking-wider text-sage-400 mb-1 block flex items-center gap-1">
                 <MapPin className="h-3 w-3" /> Location
               </label>
               {editing ? (
                 <div className="grid grid-cols-3 gap-1.5">
-                  <input type="text" value={locationCity} onChange={(e) => setLocationCity(e.target.value)} placeholder="City"
+                  <input id="media-detail-modal-location" type="text" value={locationCity} onChange={(e) => setLocationCity(e.target.value)} placeholder="City"
                     className="rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-2.5 py-1.5 text-xs focus:outline-none" />
-                  <input type="text" value={locationRegion} onChange={(e) => setLocationRegion(e.target.value)} placeholder="Region"
+                  <input aria-label="Region" type="text" value={locationRegion} onChange={(e) => setLocationRegion(e.target.value)} placeholder="Region"
                     className="rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-2.5 py-1.5 text-xs focus:outline-none" />
-                  <input type="text" value={locationCountry} onChange={(e) => setLocationCountry(e.target.value)} placeholder="Country"
+                  <input aria-label="Country" type="text" value={locationCountry} onChange={(e) => setLocationCountry(e.target.value)} placeholder="Country"
                     className="rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-2.5 py-1.5 text-xs focus:outline-none" />
                 </div>
               ) : (
@@ -299,16 +299,16 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
 
             {/* People tagged */}
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-sage-400 mb-1 block flex items-center gap-1">
+              <label className="text-xs font-bold uppercase tracking-wider text-sage-400 mb-1 block flex items-center gap-1">
                 <Users className="h-3 w-3" /> People
               </label>
               {tags && tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   {tags.map((t) => (
-                    <span key={t.person_id} className="flex items-center gap-1 bg-primary/10 text-primary-dark text-xs font-medium px-2 py-0.5 rounded-full">
+                    <span key={t.person_id} className="flex items-center gap-1 bg-primary/10 text-primary-dark dark:text-primary text-xs font-medium px-2 py-0.5 rounded-full">
                       {t.person_name}
                       {editing && (
-                        <button onClick={() => untagMutation.mutate(t.person_id)} className="hover:text-red-500">
+                        <button aria-label={`Remove ${t.person_name}`} onClick={() => untagMutation.mutate(t.person_id)} className="hover:text-red-500">
                           <X className="h-3 w-3" />
                         </button>
                       )}
@@ -319,7 +319,7 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
               {editing && (
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-sage-400" />
-                  <input type="text" value={personSearch} onChange={(e) => setPersonSearch(e.target.value)}
+                  <input aria-label="Tag a person" type="text" value={personSearch} onChange={(e) => setPersonSearch(e.target.value)}
                     placeholder="Tag a person..."
                     className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface pl-9 pr-3 py-2 text-sm focus:outline-none" />
                   {searchResults && searchResults.filter((p) => !taggedIds.has(p.id)).length > 0 && (
@@ -331,11 +331,11 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
                         return (
                           <button key={p.id} onClick={() => tagMutation.mutate(p.id)}
                             className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-sage-50 dark:hover:bg-dark-surface">
-                            <Plus className="h-3 w-3 text-primary flex-shrink-0" />
+                            <Plus className="h-3 w-3 text-primary-dark dark:text-primary flex-shrink-0" />
                             <div className="min-w-0">
                               <p className="text-sm text-earth-900 dark:text-dark-text">{p.first_name} {p.last_name}</p>
                               {(dateHint || p.birth_place_text) && (
-                                <p className="text-[10px] text-sage-400 truncate">{[dateHint, p.birth_place_text].filter(Boolean).join(" \u2022 ")}</p>
+                                <p className="text-xs text-sage-400 truncate">{[dateHint, p.birth_place_text].filter(Boolean).join(" \u2022 ")}</p>
                               )}
                             </div>
                           </button>
@@ -346,16 +346,16 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
                 </div>
               )}
               {!editing && (!tags || tags.length === 0) && (
-                <p className="text-sm text-sage-300">No people tagged</p>
+                <p className="text-sm text-sage-400">No people tagged</p>
               )}
             </div>
 
             {/* File info */}
             <div className="pt-3 border-t border-sage-100 dark:border-dark-border space-y-1">
-              <p className="text-[10px] text-sage-300">
+              <p className="text-xs text-sage-400">
                 {media.mimeType} {media.fileSizeBytes ? `\u2022 ${Math.round(media.fileSizeBytes / 1024)}KB` : ""}
               </p>
-              <p className="text-[10px] text-sage-300">
+              <p className="text-xs text-sage-400">
                 Uploaded {timeAgo(media.createdAt)}
               </p>
             </div>
@@ -373,7 +373,7 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
                   </div>
                 ) : (
                   <button onClick={() => setConfirmDelete(true)}
-                    className="flex items-center gap-1 text-xs text-red-500 hover:text-red-600 transition-colors">
+                    className="flex items-center gap-1 text-xs text-red-700 dark:text-red-400 hover:text-red-600 transition-colors">
                     <Trash2 className="h-3 w-3" /> Delete Photo
                   </button>
                 )}
