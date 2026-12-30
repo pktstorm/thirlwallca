@@ -12,6 +12,9 @@ interface CommentApiResponse {
   id: string
   body: string
   author_id: string
+  author_name: string | null
+  author_avatar_url: string | null
+  liked_by_me: boolean
   person_id: string | null
   story_id: string | null
   media_id: string | null
@@ -23,19 +26,19 @@ interface CommentApiResponse {
 
 // ── Mapper ──
 
-function mapApiComment(data: CommentApiResponse, currentUserId: string | undefined): Comment {
+function mapApiComment(data: CommentApiResponse): Comment {
   return {
     id: data.id,
     body: data.body,
     authorId: data.author_id,
-    authorName: data.author_id === currentUserId ? "You" : "Family Member",
-    authorAvatarUrl: null,
+    authorName: data.author_name ?? "Family member",
+    authorAvatarUrl: data.author_avatar_url,
     personId: data.person_id,
     storyId: data.story_id,
     mediaId: data.media_id,
     parentCommentId: data.parent_comment_id,
     likesCount: data.likes_count,
-    isLikedByMe: false,
+    isLikedByMe: data.liked_by_me,
     createdAt: data.created_at,
     updatedAt: data.updated_at,
   }
@@ -58,7 +61,7 @@ function nestComments(flat: Comment[]): Comment[] {
       const parent = map.get(c.parentCommentId)
       if (parent) {
         parent.replies = parent.replies ?? []
-        parent.replies.push(node)
+        parent.replies.unshift(node) // they arrive newest first, but read as a conversation
       } else {
         roots.push(node)
       }
@@ -74,10 +77,9 @@ function nestComments(flat: Comment[]): Comment[] {
 
 interface DiscussionPanelProps {
   storyId: string
-  personId: string
 }
 
-export function DiscussionPanel({ storyId, personId }: DiscussionPanelProps) {
+export function DiscussionPanel({ storyId }: DiscussionPanelProps) {
   const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user)
 
@@ -86,9 +88,9 @@ export function DiscussionPanel({ storyId, personId }: DiscussionPanelProps) {
     queryKey: ["comments", "story", storyId],
     queryFn: async () => {
       const res = await api.get<CommentApiResponse[]>("/comments", {
-        params: { story_id: storyId },
+        params: { story_id: storyId, limit: 1000 },
       })
-      return res.data.map((c) => mapApiComment(c, user?.id))
+      return res.data.map(mapApiComment)
     },
   })
 
@@ -106,7 +108,6 @@ export function DiscussionPanel({ storyId, personId }: DiscussionPanelProps) {
       await api.post("/comments", {
         body,
         story_id: storyId,
-        person_id: personId,
         parent_comment_id: parentCommentId ?? null,
       })
     },
@@ -153,13 +154,8 @@ export function DiscussionPanel({ storyId, personId }: DiscussionPanelProps) {
     },
   })
 
-  const handlePost = (body: string) => {
-    postMutation.mutate({ body })
-  }
-
-  const handleReply = (body: string, parentCommentId: string) => {
-    postMutation.mutate({ body, parentCommentId })
-  }
+  const handlePost = (body: string) => postMutation.mutateAsync({ body })
+  const handleReply = (body: string, parentCommentId: string) => postMutation.mutateAsync({ body, parentCommentId })
 
   const handleLike = (commentId: string) => {
     likeMutation.mutate(commentId)

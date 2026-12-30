@@ -41,8 +41,13 @@ async def create_story(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db, scope="function"),
 ):
-    story = Story(**data.model_dump(), author_id=current_user.id)
+    person_ids = set(data.person_ids)
+    if len((await db.scalars(select(Person.id).where(Person.id.in_(person_ids)))).all()) != len(person_ids):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="That person is no longer in the tree.")
+    story = Story(**data.model_dump(exclude={"person_ids"}), author_id=current_user.id)
     db.add(story)
+    await db.flush()
+    db.add_all(StoryPerson(story_id=story.id, person_id=person_id) for person_id in person_ids)
     await db.flush()
     await db.refresh(story)
     return story

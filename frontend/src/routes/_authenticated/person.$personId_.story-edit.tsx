@@ -1,557 +1,226 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { useState, useEffect, useCallback, useRef } from "react"
-import {
-  ArrowLeft,
-  Save,
-  Eye,
-  Image,
-  Loader2,
-  Check,
-  AlertCircle,
-} from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { createFileRoute, Link, useBlocker } from "@tanstack/react-router"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { ArrowLeft, Check, Eye, Image, Loader2, Save } from "lucide-react"
+import { toast } from "sonner"
 import { api } from "../../lib/api"
 import { mapApiStory, personQuery, type StoryApiResponse } from "../../lib/personQueries"
+import { toDocument } from "../../lib/storyContent"
 import { AppHeader } from "../../components/layout/AppHeader"
-import { Breadcrumbs } from "../../components/layout/Breadcrumbs"
-import { useAuthStore } from "../../stores/authStore"
+import { EditorsOnly } from "../../components/layout/EditorsOnly"
+import { LoadState } from "../../components/layout/ProblemPage"
+import { StoryTextEditor } from "../../components/story/StoryTextEditor"
+import { confirmDiscard } from "../../components/ui/confirm"
+import type { Story } from "../../types/story"
 
-export const Route = createFileRoute(
-  "/_authenticated/person/$personId_/story-edit",
-)({
-  component: StoryEditorPage,
+export const Route = createFileRoute("/_authenticated/person/$personId_/story-edit")({
+  component: () => (
+    <EditorsOnly>
+      <StoryEditorPage />
+    </EditorsOnly>
+  ),
 })
 
-// ── API response types (snake_case) ──
-
-// ── Mappers ──
-
-// ── Content helpers ──
-
-function extractTextFromContent(content: unknown): string {
-  if (!content) return ""
-  if (typeof content === "string") return content
-  if (typeof content === "object" && content !== null && "text" in content) {
-    return String((content as { text: string }).text)
-  }
-  // Fallback: try to stringify for display
-  try {
-    return JSON.stringify(content)
-  } catch {
-    return ""
-  }
-}
-
-function wrapTextAsContent(text: string): { text: string } {
-  return { text }
-}
-
-// ── Toast notification ──
-
-type ToastType = "success" | "error"
-
-interface Toast {
-  message: string
-  type: ToastType
-}
-
-function ToastNotification({
-  toast,
-  onClose,
-}: {
-  toast: Toast
-  onClose: () => void
-}) {
-  useEffect(() => {
-    const timer = setTimeout(onClose, 4000)
-    return () => clearTimeout(timer)
-  }, [onClose])
-
-  return (
-    <div
-      className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3 rounded-xl shadow-lg border backdrop-blur-sm transition-all ${
-        toast.type === "success"
-          ? "bg-primary/10 border-primary/30 text-primary-dark dark:text-primary"
-          : "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400"
-      }`}
-    >
-      {toast.type === "success" ? (
-        <Check className="h-5 w-5 flex-shrink-0" />
-      ) : (
-        <AlertCircle className="h-5 w-5 flex-shrink-0" />
-      )}
-      <span className="text-sm font-medium">{toast.message}</span>
-    </div>
-  )
-}
-
-// ── Auto-save indicator ──
-
-type SaveStatus = "idle" | "saving" | "saved" | "error"
-
-function AutoSaveIndicator({ status }: { status: SaveStatus }) {
-  if (status === "idle") return null
-
-  return (
-    <div className="flex items-center gap-2 text-xs font-medium">
-      {status === "saving" && (
-        <>
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-sage-400" />
-          <span className="text-sage-400">Saving...</span>
-        </>
-      )}
-      {status === "saved" && (
-        <>
-          <Check className="h-3.5 w-3.5 text-primary-dark dark:text-primary" />
-          <span className="text-primary-dark dark:text-primary">Saved</span>
-        </>
-      )}
-      {status === "error" && (
-        <>
-          <AlertCircle className="h-3.5 w-3.5 text-red-700 dark:text-red-400" />
-          <span className="text-red-700 dark:text-red-400">Save failed</span>
-        </>
-      )}
-    </div>
-  )
-}
-
-// ── Main Page ──
+const AUTOSAVE_MS = 3000
 
 function StoryEditorPage() {
   const { personId } = Route.useParams()
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const user = useAuthStore((s) => s.user)
-
-  // Redirect viewers away
-  useEffect(() => {
-    if (user && user.role === "viewer") {
-      navigate({ to: "/person/$personId", params: { personId } })
-    }
-  }, [user, navigate, personId])
-
-  // ── Form state ──
-  const [title, setTitle] = useState("")
-  const [subtitle, setSubtitle] = useState("")
-  const [coverImageUrl, setCoverImageUrl] = useState("")
-  const [contentText, setContentText] = useState("")
-  const [published, setPublished] = useState(false)
-  const [formInitialized, setFormInitialized] = useState(false)
-  const [toast, setToast] = useState<Toast | null>(null)
-  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle")
-  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  // ── Fetch person for breadcrumbs ──
-  const { data: person } = useQuery(personQuery(personId))
-
-  const personName = person ? `${person.preferredName || person.firstName} ${person.lastName}` : "..."
-
-  // ── Fetch existing story for this person ──
-  const {
-    data: existingStory,
-    isLoading: storyLoading,
-    isError: storyError,
-  } = useQuery({
-    queryKey: ["stories", "person", personId],
+  const person = useQuery(personQuery(personId))
+  const story = useQuery({
+    queryKey: ["stories", personId, "edit"],
     queryFn: async () => {
-      const res = await api.get<StoryApiResponse[]>("/stories", {
-        params: { person_id: personId },
-      })
-      if (res.data.length > 0) {
-        return mapApiStory(res.data[0]!)
-      }
-      return null
+      const { data } = await api.get<StoryApiResponse[]>("/stories", { params: { person_id: personId } })
+      // The one readers see, if there is one
+      const current = data.find((s) => s.published) ?? data[0]
+      return current ? mapApiStory(current) : null
     },
+    gcTime: 0, // never start from an old copy
   })
-
-  // Initialize form when existing story loads
-  useEffect(() => {
-    if (formInitialized) return
-    if (storyLoading) return
-
-    if (existingStory) {
-      setTitle(existingStory.title ?? "")
-      setSubtitle(existingStory.subtitle ?? "")
-      setCoverImageUrl(existingStory.coverImageUrl ?? "")
-      setContentText(extractTextFromContent(existingStory.content))
-      setPublished(existingStory.published)
-    }
-    setFormInitialized(true)
-  }, [existingStory, storyLoading, formInitialized])
-
-  // ── Create story mutation ──
-  const createMutation = useMutation({
-    mutationFn: async () => {
-      if (!user) throw new Error("Not authenticated")
-
-      const res = await api.post<StoryApiResponse>("/stories", {
-        title,
-        subtitle: subtitle || null,
-        content: wrapTextAsContent(contentText),
-        cover_image_url: coverImageUrl || null,
-        published,
-      })
-      const story = mapApiStory(res.data)
-
-      // Link story to person
-      await api.post(`/stories/${story.id}/persons/${personId}`)
-
-      return story
-    },
-    onSuccess: (story) => {
-      queryClient.invalidateQueries({
-        queryKey: ["stories", "person", personId],
-      })
-      setSaveStatus("saved")
-      setToast({ message: "Story created successfully!", type: "success" })
-      // Re-fetch so further saves become updates
-      queryClient.setQueryData(["stories", "person", personId], story)
-    },
-    meta: { showsError: true },
-    onError: () => {
-      setSaveStatus("error")
-      setToast({ message: "Failed to create story.", type: "error" })
-    },
-  })
-
-  // ── Update story mutation ──
-  const updateMutation = useMutation({
-    mutationFn: async (storyId: string) => {
-      const res = await api.put<StoryApiResponse>(`/stories/${storyId}`, {
-        title,
-        subtitle: subtitle || null,
-        content: wrapTextAsContent(contentText),
-        cover_image_url: coverImageUrl || null,
-        published,
-      })
-      return mapApiStory(res.data)
-    },
-    onSuccess: (story) => {
-      queryClient.invalidateQueries({
-        queryKey: ["stories", "person", personId],
-      })
-      setSaveStatus("saved")
-      setToast({ message: "Story saved successfully!", type: "success" })
-      queryClient.setQueryData(["stories", "person", personId], story)
-    },
-    meta: { showsError: true },
-    onError: () => {
-      setSaveStatus("error")
-      setToast({ message: "Failed to save story.", type: "error" })
-    },
-  })
-
-  const isSaving = createMutation.isPending || updateMutation.isPending
-
-  // ── Save handler ──
-  const handleSave = useCallback(() => {
-    if (!(title ?? "").trim()) {
-      setToast({ message: "Title is required.", type: "error" })
-      return
-    }
-
-    setSaveStatus("saving")
-
-    if (existingStory) {
-      updateMutation.mutate(existingStory.id)
-    } else {
-      createMutation.mutate()
-    }
-  }, [title, existingStory, updateMutation, createMutation])
-
-  // ── Auto-save (debounced, only for existing stories) ──
-  useEffect(() => {
-    if (!formInitialized || !existingStory) return
-    if (isSaving) return
-
-    if (autoSaveTimerRef.current) {
-      clearTimeout(autoSaveTimerRef.current)
-    }
-
-    autoSaveTimerRef.current = setTimeout(() => {
-      if ((title ?? "").trim()) {
-        setSaveStatus("saving")
-        updateMutation.mutate(existingStory.id)
-      }
-    }, 5000)
-
-    return () => {
-      if (autoSaveTimerRef.current) {
-        clearTimeout(autoSaveTimerRef.current)
-      }
-    }
-    // Only trigger auto-save when form fields change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, subtitle, coverImageUrl, contentText, published])
-
-  // ── Preview handler ──
-  const handlePreview = () => {
-    if (existingStory) {
-      window.open(`/person/${personId}/story`, "_blank")
-    }
-  }
-
-  // ── Loading state ──
-  if (storyLoading) {
-    return (
-      <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
-        <AppHeader />
-        <div className="flex items-center justify-center h-screen">
-          <div className="flex flex-col items-center gap-3">
-            <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-            <p className="text-sage-400 dark:text-dark-text-muted text-sm">Loading story editor...</p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // ── Error state ──
-  if (storyError) {
-    return (
-      <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
-        <AppHeader />
-        <div className="flex items-center justify-center h-screen">
-          <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-sm px-8 py-6 max-w-md text-center space-y-3">
-            <AlertCircle className="h-10 w-10 text-red-400 mx-auto" />
-            <p className="text-red-600 font-semibold text-lg">
-              Could not load story
-            </p>
-            <p className="text-sage-400 dark:text-dark-text-muted text-sm">
-              There was a problem loading the story editor. Please try again.
-            </p>
-            <Link
-              to="/person/$personId"
-              params={{ personId }}
-              className="mt-2 inline-flex items-center gap-2 bg-primary text-earth-900 font-bold text-sm uppercase tracking-wider px-5 py-2.5 rounded-lg hover:bg-primary-dark hover:text-white transition-colors"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back to Profile
-            </Link>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // ── Viewer guard (render nothing while redirecting) ──
-  if (user?.role === "viewer") {
-    return null
-  }
 
   return (
     <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
-
-      {/* Spacer for fixed header */}
-      <div className="pt-20" />
-
-      {/* ── Top bar: breadcrumbs + actions ── */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <Breadcrumbs
-            items={[
-              {
-                label: "Family Tree",
-                onClick: () => navigate({ to: "/tree/$personId", params: { personId } }),
-              },
-              {
-                label: personName,
-                onClick: () =>
-                  navigate({
-                    to: "/person/$personId",
-                    params: { personId },
-                  }),
-              },
-              { label: "Edit Story", active: true },
-            ]}
+      <main className="mx-auto max-w-4xl px-4 pb-16 pt-24 sm:px-6">
+        {person.data && story.data !== undefined ? (
+          <StoryForm
+            key={personId}
+            personId={personId}
+            personName={`${person.data.preferredName || person.data.firstName} ${person.data.lastName}`}
+            story={story.data}
           />
+        ) : (
+          <LoadState
+            error={person.error ?? story.error}
+            onRetry={() => {
+              void person.refetch()
+              void story.refetch()
+            }}
+            what="this story"
+          />
+        )}
+      </main>
+    </div>
+  )
+}
 
-          <div className="flex items-center gap-3">
-            <AutoSaveIndicator status={saveStatus} />
+const toForm = (story: Story | null) => ({
+  title: story?.title ?? "",
+  subtitle: story?.subtitle ?? "",
+  coverImageUrl: story?.coverImageUrl ?? "",
+  content: toDocument(story?.content),
+  published: story?.published ?? false,
+})
+type Form = ReturnType<typeof toForm>
 
-            {existingStory && (
-              <button
-                onClick={handlePreview}
-                className="inline-flex items-center gap-2 bg-white dark:bg-dark-card border border-sage-200 dark:border-dark-border text-earth-800 dark:text-dark-text font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-lg hover:bg-sage-50 dark:hover:bg-dark-surface hover:border-sage-300 dark:hover:border-dark-border transition-colors shadow-sm"
-              >
-                <Eye className="h-4 w-4" />
-                Preview
-              </button>
-            )}
+function StoryForm({ personId, personName, story }: { personId: string; personName: string; story: Story | null }) {
+  const [form, setForm] = useState(() => toForm(story))
+  const [saved, setSaved] = useState(form)
+  const storyId = useRef(story?.id)
+  const set = (change: Partial<Form>) => setForm((f) => ({ ...f, ...change }))
 
-            <button
-              onClick={handleSave}
-              disabled={isSaving || !(title ?? "").trim()}
-              className="inline-flex items-center gap-2 bg-primary text-earth-900 font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg hover:bg-primary-dark hover:text-white transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSaving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
-              {existingStory ? "Save" : "Create Story"}
-            </button>
-          </div>
-        </div>
-      </div>
+  const dirty = form !== saved
+  const hasTitle = !!form.title.trim()
 
-      {/* ── Editor form ── */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pb-16 space-y-8">
-        {/* Back link */}
+  const { mutate: save, isPending, isError } = useMutation({
+    // One at a time, so a first save can't make two stories
+    scope: { id: `story-${personId}` },
+    mutationFn: async (form: Form) => {
+      const body = {
+        title: form.title.trim(),
+        subtitle: form.subtitle.trim() || null,
+        content: form.content,
+        cover_image_url: form.coverImageUrl.trim() || null,
+        published: form.published,
+      }
+      if (storyId.current) await api.put(`/stories/${storyId.current}`, body)
+      else storyId.current = (await api.post<StoryApiResponse>("/stories", { ...body, person_ids: [personId] })).data.id
+    },
+    onSuccess: (_, form) => setSaved(form),
+  })
+
+  // Drafts save themselves. What the family can already see changes only when asked.
+  const autosave = dirty && hasTitle && !form.published && !saved.published && !isPending
+  useEffect(() => {
+    if (!autosave) return
+    const timer = setTimeout(() => save(form), AUTOSAVE_MS)
+    return () => clearTimeout(timer)
+  }, [autosave, form, save])
+
+  useBlocker({
+    shouldBlockFn: async () => dirty && !(await confirmDiscard()),
+    enableBeforeUnload: () => dirty,
+  })
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/person/$personId"
           params={{ personId }}
-          className="inline-flex items-center gap-2 text-sage-400 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary transition-colors text-sm font-medium"
+          className="inline-flex items-center gap-2 text-sm font-medium text-sage-500 transition-colors hover:text-primary-dark dark:hover:text-primary"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to {personName}
         </Link>
-
-        {/* Title */}
-        <div className="space-y-2">
-          <input aria-label="Story title"
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Story title..."
-            className="w-full text-4xl font-serif font-bold text-earth-900 dark:text-dark-text placeholder-sage-400 dark:placeholder-dark-text-muted bg-transparent border-0 border-b-2 border-sage-200 dark:border-dark-border focus:border-primary focus:outline-none pb-3 transition-colors"
-          />
-          {!(title ?? "").trim() && formInitialized && (
-            <p className="text-red-700 dark:text-red-400 text-xs font-medium">
-              Title is required
-            </p>
-          )}
-        </div>
-
-        {/* Subtitle */}
-        <div>
-          <input aria-label="Optional subtitle"
-            type="text"
-            value={subtitle}
-            onChange={(e) => setSubtitle(e.target.value)}
-            placeholder="Optional subtitle..."
-            className="w-full text-xl font-serif text-earth-800 dark:text-dark-text placeholder-sage-400 dark:placeholder-dark-text-muted bg-transparent border-0 border-b border-sage-200 dark:border-dark-border focus:border-primary focus:outline-none pb-2 transition-colors"
-          />
-        </div>
-
-        {/* Cover Image URL */}
-        <div className="space-y-3">
-          <label htmlFor="person-person-id-story-edit-cover-image" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sage-400 dark:text-dark-text-muted">
-            <Image className="h-4 w-4" />
-            Cover Image
-          </label>
-          <input id="person-person-id-story-edit-cover-image"
-            type="text"
-            value={coverImageUrl}
-            onChange={(e) => setCoverImageUrl(e.target.value)}
-            placeholder="https://example.com/image.jpg"
-            className="w-full bg-white dark:bg-dark-surface border border-sage-200 dark:border-dark-border rounded-lg px-4 py-3 text-sm text-earth-900 dark:text-dark-text placeholder-sage-400 dark:placeholder-dark-text-muted focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none transition-all"
-          />
-          {coverImageUrl && (
-            <div className="relative rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm bg-white dark:bg-dark-card">
-              <img
-                src={coverImageUrl}
-                alt="Cover preview"
-                className="w-full h-56 object-cover"
-                onError={(e) => {
-                  ;(e.target as HTMLImageElement).style.display = "none"
-                }}
-                onLoad={(e) => {
-                  ;(e.target as HTMLImageElement).style.display = "block"
-                }}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Content textarea */}
-        <div className="space-y-3">
-          <label htmlFor="person-person-id-story-edit-story-content" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sage-400 dark:text-dark-text-muted">
-            Story Content
-          </label>
-          <textarea id="person-person-id-story-edit-story-content"
-            value={contentText}
-            onChange={(e) => setContentText(e.target.value)}
-            placeholder="Write the story here..."
-            className="w-full min-h-[250px] sm:min-h-[400px] bg-parchment dark:bg-dark-surface border border-sage-200 dark:border-dark-border rounded-xl px-4 sm:px-6 py-5 text-base font-serif text-earth-900 dark:text-dark-text leading-relaxed placeholder-sage-400 dark:placeholder-dark-text-muted focus:ring-2 focus:ring-primary focus:border-primary focus:outline-none resize-y transition-all"
-          />
-          <p className="text-xs text-sage-400 dark:text-dark-text-muted">
-            Rich text editing with Plate.js is coming soon. For now, plain text
-            is stored.
-          </p>
-        </div>
-
-        {/* Published toggle */}
-        <div className="flex items-center justify-between bg-white dark:bg-dark-card border border-sage-200 dark:border-dark-border rounded-xl px-5 py-4 shadow-sm">
-          <div>
-            <p className="text-sm font-semibold text-earth-900 dark:text-dark-text">
-              Publish Story
-            </p>
-            <p className="text-xs text-sage-400 dark:text-dark-text-muted mt-0.5">
-              When published, this story will be visible to all family members.
-            </p>
-          </div>
-          <button aria-label="Show this story to the family"
-            type="button"
-            role="switch"
-            aria-checked={published}
-            onClick={() => setPublished(!published)}
-            className={`relative inline-flex h-7 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${
-              published ? "bg-primary" : "bg-sage-200"
-            }`}
-          >
-            <span
-              className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
-                published ? "translate-x-5" : "translate-x-0"
-              }`}
-            />
-          </button>
-        </div>
-
-        {/* Bottom action bar */}
-        <div className="flex items-center justify-between pt-6 border-t border-sage-200 dark:border-dark-border">
+        {saved.published && !dirty && (
           <Link
-            to="/person/$personId"
+            to="/person/$personId/story"
             params={{ personId }}
-            className="inline-flex items-center gap-2 text-sage-400 dark:text-dark-text-muted hover:text-earth-800 dark:hover:text-dark-text transition-colors text-sm font-medium"
+            className="inline-flex items-center gap-2 text-sm font-medium text-primary-dark hover:underline dark:text-primary"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Profile
+            <Eye className="h-4 w-4" />
+            See the page
           </Link>
-
-          <div className="flex items-center gap-3">
-            {existingStory && (
-              <button
-                onClick={handlePreview}
-                className="inline-flex items-center gap-2 bg-white dark:bg-dark-card border border-sage-200 dark:border-dark-border text-earth-800 dark:text-dark-text font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-lg hover:bg-sage-50 dark:hover:bg-dark-surface hover:border-sage-300 dark:hover:border-dark-border transition-colors shadow-sm"
-              >
-                <Eye className="h-4 w-4" />
-                Preview
-              </button>
-            )}
-
-            <button
-              onClick={handleSave}
-              disabled={isSaving || !(title ?? "").trim()}
-              className="inline-flex items-center gap-2 bg-primary text-earth-900 font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg hover:bg-primary-dark hover:text-white transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSaving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
-              {existingStory ? "Save" : "Create Story"}
-            </button>
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* Toast notification */}
-      {toast && (
-        <ToastNotification toast={toast} onClose={() => setToast(null)} />
-      )}
+      <h1 className="sr-only">The life story of {personName}</h1>
+
+      <input
+        aria-label="Story title"
+        type="text"
+        value={form.title}
+        onChange={(e) => set({ title: e.target.value })}
+        placeholder="Story title"
+        className="w-full border-0 border-b-2 border-sage-200 bg-transparent pb-3 font-serif text-3xl font-bold text-earth-900 placeholder-sage-400 transition-colors focus:border-primary focus:outline-none sm:text-4xl dark:border-dark-border dark:text-dark-text"
+      />
+
+      <input
+        aria-label="Subtitle (optional)"
+        type="text"
+        value={form.subtitle}
+        onChange={(e) => set({ subtitle: e.target.value })}
+        placeholder="Subtitle (optional)"
+        className="w-full border-0 border-b border-sage-200 bg-transparent pb-2 font-serif text-xl text-earth-800 placeholder-sage-400 transition-colors focus:border-primary focus:outline-none dark:border-dark-border dark:text-dark-text"
+      />
+
+      <StoryTextEditor initial={form.content} onChange={(content) => set({ content })} />
+
+      <div className="space-y-3">
+        <label htmlFor="story-cover" className="flex items-center gap-2 text-sm font-semibold text-earth-900 dark:text-dark-text">
+          <Image className="h-4 w-4" />
+          Web address of a cover picture (optional)
+        </label>
+        <input
+          id="story-cover"
+          type="url"
+          value={form.coverImageUrl}
+          onChange={(e) => set({ coverImageUrl: e.target.value })}
+          placeholder="https://example.com/image.jpg"
+          className="w-full rounded-lg border border-sage-200 bg-white px-4 py-3 text-sm text-earth-900 placeholder-sage-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary dark:border-dark-border dark:bg-dark-surface dark:text-dark-text"
+        />
+        {form.coverImageUrl && (
+          <img
+            key={form.coverImageUrl}
+            src={form.coverImageUrl}
+            alt="The cover picture"
+            className="h-56 w-full rounded-xl object-cover"
+            onError={(e) => {
+              e.currentTarget.hidden = true
+            }}
+          />
+        )}
+      </div>
+
+      <label className="flex cursor-pointer items-center gap-4 rounded-xl border border-sage-200 bg-white px-5 py-4 dark:border-dark-border dark:bg-dark-card">
+        <input
+          type="checkbox"
+          checked={form.published}
+          onChange={(e) => set({ published: e.target.checked })}
+          className="h-5 w-5 flex-shrink-0 accent-primary-dark"
+        />
+        <span>
+          <span className="block text-sm font-semibold text-earth-900 dark:text-dark-text">Show this story to the family</span>
+          <span className="block text-sm text-sage-500">Until then it's a draft, saved as you write. Once it's shown, changes wait until you press Save.</span>
+        </span>
+      </label>
+
+      <div className="sticky bottom-20 flex items-center justify-end gap-4 rounded-xl border border-sage-200 bg-white px-5 py-3 shadow-lg md:bottom-4 dark:border-dark-border dark:bg-dark-card">
+        <p role="status" className="mr-auto text-sm text-sage-500">
+          {isPending ? (
+            "Saving…"
+          ) : !hasTitle && dirty ? (
+            "Add a title to save"
+          ) : isError ? (
+            "Not saved"
+          ) : dirty ? (
+            "Changes not saved yet"
+          ) : storyId.current ? (
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="h-4 w-4" /> {saved.published ? "Saved, and shown to the family" : "Draft saved"}
+            </span>
+          ) : null}
+        </p>
+        <button
+          type="button"
+          onClick={() => save(form, { onSuccess: () => toast.success("Story saved") })}
+          disabled={isPending || !dirty || !hasTitle}
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-earth-900 transition-colors hover:bg-primary-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+          Save
+        </button>
+      </div>
     </div>
   )
 }

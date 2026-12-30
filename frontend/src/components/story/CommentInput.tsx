@@ -2,7 +2,8 @@ import { useState } from "react"
 import { Send } from "lucide-react"
 
 interface CommentInputProps {
-  onSubmit: (body: string) => void
+  /** What was typed stays in the box unless this succeeds */
+  onSubmit: (body: string) => Promise<unknown>
   isSubmitting: boolean
   placeholder?: string
   autoFocus?: boolean
@@ -16,12 +17,16 @@ export function CommentInput({
 }: CommentInputProps) {
   const [body, setBody] = useState("")
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const trimmed = body.trim()
-    if (!trimmed) return
-    onSubmit(trimmed)
-    setBody("")
+    if (!trimmed || isSubmitting) return
+    try {
+      await onSubmit(trimmed)
+      setBody("")
+    } catch {
+      // The message is already on screen, and the words are still here to send again
+    }
   }
 
   return (
@@ -31,6 +36,7 @@ export function CommentInput({
         onChange={(e) => setBody(e.target.value)}
         placeholder={placeholder}
         autoFocus={autoFocus}
+        readOnly={isSubmitting}
         rows={3}
         className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 py-3 text-sm text-earth-900 dark:text-dark-text placeholder-sage-400 dark:placeholder-dark-text-muted focus:border-primary dark:focus:border-primary focus:ring-2 focus:ring-primary/20 dark:focus:ring-primary/30 focus:outline-none resize-none transition-colors"
       />

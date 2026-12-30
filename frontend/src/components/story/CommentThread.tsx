@@ -8,7 +8,7 @@ interface CommentThreadProps {
   comment: Comment
   currentUserId: string | undefined
   onLike: (commentId: string) => void
-  onReply: (body: string, parentCommentId: string) => void
+  onReply: (body: string, parentCommentId: string) => Promise<unknown>
   isReplying: boolean
   depth?: number
 }
@@ -25,8 +25,8 @@ export function CommentThread({
   const isOwnComment = currentUserId === comment.authorId
   const maxNestingDepth = 3
 
-  const handleReply = (body: string) => {
-    onReply(body, comment.id)
+  const handleReply = async (body: string) => {
+    await onReply(body, comment.id)
     setShowReplyInput(false)
   }
 
@@ -62,7 +62,7 @@ export function CommentThread({
         </div>
 
         {/* Body */}
-        <p className="text-sm text-earth-800 dark:text-dark-text leading-relaxed pl-[2.375rem]">
+        <p className="text-sm text-earth-800 dark:text-dark-text leading-relaxed whitespace-pre-wrap break-words pl-[2.375rem]">
           {comment.body}
         </p>
 

@@ -342,3 +342,29 @@
     radial-gradient(ellipse at 85% 90%, rgb(26 92 48 / 0.7), transparent 60%),
     linear-gradient(160deg, #1a2e20, #112116 60%, #0b160e);
 }
+
+/* A life story, both on its page and while being written */
+.story-text {
+  @apply font-serif text-base leading-relaxed text-earth-800 dark:text-dark-text;
+}
+.story-text > * + * {
+  @apply mt-4;
+}
+.story-text :is(h2, h3) {
+  @apply mt-8 text-2xl font-bold text-earth-900 first:mt-0 dark:text-dark-text;
+}
+.story-text h4 {
+  @apply mt-6 text-xl font-semibold;
+}
+.story-text ul {
+  @apply list-disc pl-6;
+}
+.story-text ol {
+  @apply list-decimal pl-6;
+}
+.story-text blockquote {
+  @apply border-l-4 border-primary/40 pl-4 italic;
+}
+.story-text a {
+  @apply text-primary-dark underline dark:text-primary;
+}

@@ -10,6 +10,7 @@ class StoryCreate(BaseModel):
     content: dict[str, Any]
     cover_image_url: str | None = None
     published: bool = False
+    person_ids: list[uuid.UUID] = []  # who it is about
 
 
 class StoryUpdate(BaseModel):
