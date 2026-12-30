@@ -62,13 +62,10 @@ A private, invite-only family ancestry website for the Thirlwall family. Explore
 ### Heritage & Culture
 - **Recipes & Traditions** — family recipes, customs, sayings, with category filtering
 - **Family Calendar** — month grid view of all birthdays, death anniversaries, wedding anniversaries
-- **Photo Comparison Slider** — then-and-now pairs with drag slider
-- **Audio Recording** — record voice narrations in the browser via MediaRecorder API
 - **Historical Context Overlays** — curated dataset of 80+ milestones + British/Canadian monarchs
 
 ### Smart Features
 - **Smart Relationship Suggestions** — fuzzy name + birth year matching when adding new people to prevent duplicates
-- **OCR Document Transcription** — client-side Tesseract.js extracts text from scanned documents
 - **Full-text search** with multi-word prefix matching across names, nicknames, and bios
 
 ### Administration
@@ -100,7 +97,6 @@ A private, invite-only family ancestry website for the Thirlwall family. Explore
 | Data | TanStack Query v5, Zustand |
 | Tree | React Flow (@xyflow/react) with custom layout algorithm |
 | Map | MapLibre GL via react-map-gl |
-| OCR | Tesseract.js (client-side) |
 | Icons | Lucide React |
 | Backend | FastAPI, Python 3.12+, Poetry |
 | ORM | SQLAlchemy 2.0 async, Alembic |

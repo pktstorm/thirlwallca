@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react"
 import { X, TreePine, Loader2, CheckCircle, Plus, Trash2 } from "lucide-react"
-import { api } from "../../lib/api"
+import { api, getErrorMessage } from "../../lib/api"
 import { toPlace } from "../../lib/place"
 import { PersonSuggestions } from "./PersonSuggestions"
 
@@ -388,12 +388,7 @@ export function AddMemberModal({
         onClose()
       }, 800)
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : (err as { response?: { data?: { detail?: string } } })?.response
-                ?.data?.detail ?? "Failed to create family member"
-      setApiError(message)
+      setApiError(getErrorMessage(err, "They weren't added. Please try again."))
     } finally {
       setSubmitting(false)
     }

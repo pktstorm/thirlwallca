@@ -11,6 +11,8 @@ import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { FamilyTour } from "../../components/tour/FamilyTour"
 import { cn } from "../../lib/utils"
+import { timeAgo } from "../../lib/dates"
+import { LoadState } from "../../components/layout/ProblemPage"
 
 export const Route = createFileRoute("/_authenticated/home")({
   component: HomePage,
@@ -44,18 +46,6 @@ interface DashboardData {
 }
 
 // --- Helpers ---
-
-function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 1) return "Just now"
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  if (days < 30) return `${days}d ago`
-  return new Date(dateStr).toLocaleDateString()
-}
 
 // --- Components ---
 
@@ -91,12 +81,11 @@ function HomePage() {
   const linkedPersonId = user?.linkedPersonId
   const [showTour, setShowTour] = useState(false)
 
-  const { data: dashboard, isLoading } = useQuery<DashboardData>({
+  const { data: dashboard, error, refetch } = useQuery<DashboardData>({
     queryKey: ["dashboard", linkedPersonId, user?.role],
     queryFn: async () => {
       const params: Record<string, string> = {}
       if (linkedPersonId) params.person_id = linkedPersonId
-      if (user?.role) params.user_role = user.role
       const res = await api.get("/dashboard", { params })
       return res.data
     },
@@ -128,7 +117,7 @@ function HomePage() {
                 {greeting}, {user?.displayName?.split(" ")[0] ?? "there"}
               </h1>
               <p className="text-sm text-sage-400 dark:text-dark-text-muted mt-1">
-                {stats ? `${stats.total_persons} people across ${stats.total_generations} generations` : "Loading your family..."}
+                {stats ? `${stats.total_persons} people across ${stats.total_generations} generations` : null}
               </p>
             </div>
             {linkedPersonId && (
@@ -154,11 +143,7 @@ function HomePage() {
             </div>
           )}
 
-          {isLoading && (
-            <div className="flex justify-center py-8">
-              <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" aria-label="Loading" />
-            </div>
-          )}
+          {!dashboard && <LoadState error={error} onRetry={refetch} what="your family" />}
         </section>
 
         {dashboard && (

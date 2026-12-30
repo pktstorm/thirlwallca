@@ -5,10 +5,11 @@ import {
   Shield, Users, ScrollText, Check, X, Loader2, ChevronDown,
   UserCheck, Filter, KeyRound, Plus, Trash2, Copy, AlertTriangle, CheckCircle,
 } from "lucide-react"
-import { api } from "../../lib/api"
+import { api, getErrorMessage } from "../../lib/api"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { cn } from "../../lib/utils"
+import { timeAgo } from "../../lib/dates"
 
 export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
@@ -44,18 +45,6 @@ interface AuditStats {
 }
 
 // --- Helpers ---
-
-function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 1) return "Just now"
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  if (days < 30) return `${days}d ago`
-  return new Date(dateStr).toLocaleDateString()
-}
 
 function actionBadge(action: string) {
   const colors: Record<string, string> = {
@@ -167,8 +156,7 @@ function UsersTab() {
 
   const [linkNotice, setLinkNotice] = useState<SetupLinkNotice | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const showError = (err: any) => setActionError(err.response?.data?.detail || "Something went wrong. Please try again.")
+  const showError = (err: unknown) => setActionError(getErrorMessage(err))
 
   const approveMutation = useMutation({
     mutationFn: async (req: SignupRequest) => {
@@ -181,6 +169,7 @@ function UsersTab() {
       queryClient.invalidateQueries({ queryKey: ["admin-signups"] })
     },
     onError: showError,
+    meta: { showsError: true },
   })
 
   const setupLinkMutation = useMutation({
@@ -192,6 +181,7 @@ function UsersTab() {
     },
     onSuccess: (notice) => { setActionError(null); setLinkNotice(notice) },
     onError: showError,
+    meta: { showsError: true },
   })
 
   const rejectMutation = useMutation({
@@ -239,6 +229,7 @@ function UsersTab() {
     mutationFn: async (userId: string) => { await api.delete(`/admin/users/${userId}/linked-person`) },
     onSuccess: () => { setActionError(null); queryClient.invalidateQueries({ queryKey: ["admin-users"] }) },
     onError: showError,
+    meta: { showsError: true },
   })
 
   const deleteUserMutation = useMutation({
@@ -257,6 +248,7 @@ function UsersTab() {
       window.scrollTo({ top: 0, behavior: "smooth" })
     },
     onError: showError,
+    meta: { showsError: true },
   })
 
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null)

@@ -4,7 +4,7 @@
 A private, invite-only ancestry website for the Thirlwall family. Features an interactive family tree, migration map, life stories, collaborative genealogy tools, and immersive heritage exploration. Built for users of all ages and technical abilities.
 
 ## Tech Stack
-- **Frontend**: React 19, TypeScript, Vite, Yarn v4 (`node_modules` linker, not PnP), Tailwind v4, shadcn/ui, TanStack Router + Query, Zustand, MapLibre GL, React Flow, Tesseract.js, Lucide Icons
+- **Frontend**: React 19, TypeScript, Vite, Yarn v4 (`node_modules` linker, not PnP), Tailwind v4, shadcn/ui, TanStack Router + Query, Zustand, MapLibre GL, React Flow, sonner (messages), date-fns, Lucide Icons
 - **Backend**: FastAPI, Python 3.12+, Poetry, SQLAlchemy 2.0 async, Alembic, Pydantic v2, boto3
 - **Database**: PostgreSQL 18 (local via Docker Compose, production on EC2)
 - **Infrastructure**: Terraform (modular), AWS (Cognito, S3, CloudFront, EC2, Route53, SES, ACM)
@@ -59,7 +59,10 @@ docker/            Docker Compose for local PostgreSQL
 - Use Makefiles for consistent commands
 - CI (`.github/workflows/`): `ci.yml` runs lint, types, tests, migrations, browser tests and Terraform checks; `security.yml` runs the dependency audit and CodeQL. Actions are pinned to commit SHAs. Deploys are manual
 - ESLint allows a fixed number of `any` warnings (`--max-warnings` in `package.json`); lower it as they are fixed, never raise it
-- Frontend uses file-based routing with TanStack Router
+- Frontend uses file-based routing with TanStack Router. Each page is its own file for the browser to load; give new pages a title in `lib/pageTitle.ts`
+- Saving anything refreshes everything on screen, and a failed mutation shows the API's message: both happen in `lib/queryClient.ts`, so pages don't list what to invalidate. Set `meta: { showsError: true }` when a page shows the error itself
+- Loaders used by more than one page live with their query key in `lib/personQueries.ts`
+- Use `LoadState` for "loading" and "couldn't load", never an endless spinner. Dates go through `lib/dates.ts`; `new Date("1946-01-01")` is the day before in Canada
 - Backend follows: domain/models → http/handlers/ → services/
 - API endpoints prefixed with `/api/v1/`
 - Auth via Cognito JWT in Authorization header; DB role is source of truth (not Cognito claim)
@@ -122,9 +125,6 @@ docker/            Docker Compose for local PostgreSQL
 - **Life path visualization** — animated map journey per person
 - **Progressive disclosure** — expand tree on demand
 - **Historical context overlays** — monarch + world events on birth dates
-- **Audio story recording** via MediaRecorder API
-- **OCR document transcription** via Tesseract.js (client-side)
-- **Photo comparison slider** (then-and-now)
 - **Smart relationship suggestions** when adding new people
 - **Signup codes** for instant registration without admin approval
 - **Mobile bottom navigation** bar with responsive layout

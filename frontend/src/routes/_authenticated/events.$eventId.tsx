@@ -1,10 +1,13 @@
 import { useState } from "react"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { CalendarDays, MapPin, Users, Check, HelpCircle, X, Send, Loader2, ArrowLeft, Image, MessageCircle } from "lucide-react"
+import { CalendarDays, MapPin, Users, Check, HelpCircle, X, Send, ArrowLeft, Image, MessageCircle } from "lucide-react"
 import { api } from "../../lib/api"
+import { usePageTitle } from "../../lib/pageTitle"
+import { LoadState } from "../../components/layout/ProblemPage"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { cn } from "../../lib/utils"
+import { daysFromNow, formatDay, timeAgo } from "../../lib/dates"
 
 export const Route = createFileRoute("/_authenticated/events/$eventId")({
   component: EventDetailPage,
@@ -24,28 +27,6 @@ interface EventDetail {
   comments: { id: string; body: string; author_name: string; created_at: string }[]
 }
 
-function formatDate(d: string | null): string {
-  if (!d) return "Date TBD"
-  return new Date(d + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })
-}
-
-function daysUntil(d: string): string {
-  const diff = Math.ceil((new Date(d).getTime() - Date.now()) / 86400000)
-  if (diff === 0) return "Today!"
-  if (diff === 1) return "Tomorrow"
-  if (diff > 0) return `${diff} days away`
-  return ""
-}
-
-function timeAgo(d: string): string {
-  const diff = Date.now() - new Date(d).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  return new Date(d).toLocaleDateString()
-}
-
 const RSVP_OPTIONS = [
   { status: "attending", label: "Attending", icon: Check, color: "bg-primary/10 text-primary-dark border-primary/30" },
   { status: "maybe", label: "Maybe", icon: HelpCircle, color: "bg-amber-50 text-amber-700 border-amber-200" },
@@ -57,7 +38,7 @@ function EventDetailPage() {
   const queryClient = useQueryClient()
   const [commentText, setCommentText] = useState("")
 
-  const { data: event, isLoading } = useQuery<EventDetail>({
+  const { data: event, error, refetch } = useQuery<EventDetail>({
     queryKey: ["event", eventId],
     queryFn: async () => { const res = await api.get(`/events/${eventId}`); return res.data },
   })
@@ -79,12 +60,14 @@ function EventDetailPage() {
     },
   })
 
-  if (isLoading || !event) {
+  usePageTitle(event?.title)
+
+  if (!event) {
     return (
       <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
         <AppHeader />
-        <div className="flex items-center justify-center h-screen">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="px-4 pt-24">
+          <LoadState error={error} onRetry={refetch} what="this event" />
         </div>
       </div>
     )
@@ -114,12 +97,12 @@ function EventDetailPage() {
                 <span className="text-[10px] text-white/60">{event.recurrence_note}</span>
               )}
               {!event.is_past && event.event_date && (
-                <span className="text-[10px] font-bold text-primary bg-black/30 backdrop-blur-sm px-2 py-0.5 rounded">{daysUntil(event.event_date)}</span>
+                <span className="text-[10px] font-bold text-primary bg-black/30 backdrop-blur-sm px-2 py-0.5 rounded">{daysFromNow(event.event_date)}</span>
               )}
             </div>
             <h1 className="text-2xl sm:text-4xl font-bold text-white">{event.title}</h1>
             <div className="flex items-center gap-4 mt-2 text-sm text-white/70">
-              {event.event_date && <span className="flex items-center gap-1"><CalendarDays className="h-4 w-4" /> {formatDate(event.event_date)}{event.end_date && event.end_date !== event.event_date ? ` \u2013 ${formatDate(event.end_date)}` : ""}</span>}
+              {event.event_date && <span className="flex items-center gap-1"><CalendarDays className="h-4 w-4" /> {formatDay(event.event_date, false, "EEEE, MMMM d, yyyy")}{event.end_date && event.end_date !== event.event_date ? ` \u2013 ${formatDay(event.end_date, false, "EEEE, MMMM d, yyyy")}` : ""}</span>}
               {event.location_text && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {event.location_text}</span>}
             </div>
           </div>

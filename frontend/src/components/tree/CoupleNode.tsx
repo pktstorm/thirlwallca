@@ -7,17 +7,7 @@ import { useAuthStore } from "../../stores/authStore"
 import type { CoupleNodeData } from "./layoutUtils"
 import type { TreeNodeData } from "./FamilyTreeCanvas"
 import { SPOUSE_GEN_OFFSET_PX } from "./treeLayoutConstants"
-
-function formatDateRange(
-  birthDate: string | null,
-  deathDate: string | null,
-  isLiving: boolean,
-): string {
-  const birth = birthDate ? new Date(birthDate).getFullYear() : "?"
-  if (isLiving) return `b. ${birth}`
-  const death = deathDate ? new Date(deathDate).getFullYear() : "?"
-  return `${birth}\u2013${death}`
-}
+import { lifeYears } from "../../lib/dates"
 
 function getInitials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()
@@ -78,7 +68,7 @@ function OverviewPill({ person, isDirectLine, isFocused, isCurrentUser, compact 
   isCurrentUser: boolean
   compact: boolean
 }) {
-  const dateStr = formatDateRange(person.birth_date, person.death_date, person.is_living)
+  const dateStr = lifeYears(person.birth_date, person.death_date, person.is_living)
   const displayName = compact
     ? compactName(person.first_name, person.last_name)
     : `${person.first_name} ${person.last_name}`
@@ -193,7 +183,7 @@ function DetailPerson({ person, isDirectLine, isFocused, isCurrentUser, compact 
   isCurrentUser: boolean
   compact: boolean
 }) {
-  const dateStr = formatDateRange(person.birth_date, person.death_date, person.is_living)
+  const dateStr = lifeYears(person.birth_date, person.death_date, person.is_living)
   const initials = getInitials(person.first_name, person.last_name)
   const displayName = compact
     ? compactName(person.first_name, person.last_name)

@@ -1,10 +1,8 @@
 import { useEffect } from "react"
-import { createRootRoute, Outlet } from "@tanstack/react-router"
+import { createRootRoute, Outlet, useMatches } from "@tanstack/react-router"
+import { Toaster } from "sonner"
 import { useUiStore } from "../stores/uiStore"
-import { ErrorBoundary } from "../components/ErrorBoundary"
-import { ToastContainer } from "../components/ui/Toast"
-
-const THEME_KEY = "thirlwall-theme"
+import { PAGE_TITLES } from "../lib/pageTitle"
 
 export const Route = createRootRoute({
   component: RootLayout,
@@ -12,38 +10,23 @@ export const Route = createRootRoute({
 
 function RootLayout() {
   const theme = useUiStore((s) => s.theme)
-  const setTheme = useUiStore((s) => s.setTheme)
+  const title = useMatches({ select: (matches) => PAGE_TITLES[matches.at(-1)?.routeId as keyof typeof PAGE_TITLES] })
 
-  // On initial load, read saved theme or fallback to system preference
   useEffect(() => {
-    const saved = localStorage.getItem(THEME_KEY) as
-      | "light"
-      | "dark"
-      | null
-    if (saved) {
-      setTheme(saved)
-    } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      setTheme("dark")
-    }
-  }, [setTheme])
-
-  // Apply the dark class and persist whenever theme changes
-  useEffect(() => {
-    const root = document.documentElement
-    if (theme === "dark") {
-      root.classList.add("dark")
-      root.classList.remove("light")
-    } else {
-      root.classList.add("light")
-      root.classList.remove("dark")
-    }
-    localStorage.setItem(THEME_KEY, theme)
-  }, [theme])
+    if (title) document.title = `${title} · Thirlwall.ca`
+  }, [title])
 
   return (
-    <ErrorBoundary>
+    <>
       <Outlet />
-      <ToastContainer />
-    </ErrorBoundary>
+      <Toaster
+        theme={theme}
+        position="top-center"
+        richColors
+        closeButton
+        duration={6000}
+        toastOptions={{ className: "text-base!" }}
+      />
+    </>
   )
 }

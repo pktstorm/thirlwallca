@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
-import { useQuery } from "@tanstack/react-query"
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { Plus, Upload } from "lucide-react"
 import { api } from "../../lib/api"
+import { LoadState } from "../../components/layout/ProblemPage"
 import { useAuthStore } from "../../stores/authStore"
 import type { Media, MediaType } from "../../types/media"
 import { AppHeader } from "../../components/layout/AppHeader"
@@ -73,23 +74,19 @@ type NeedsInfoFilter = "" | "needs_date" | "needs_tags" | "needs_title" | "needs
 function MediaGalleryPage() {
   const [activeFilter, setActiveFilter] = useState<MediaFilterType>("all")
   const [sortBy, setSortBy] = useState<MediaSortOption>("chronological")
-  const [page, setPage] = useState(0)
   const [selectedMedia, setSelectedMedia] = useState<Media | null>(null)
   const [needsInfo, setNeedsInfo] = useState<NeedsInfoFilter>("")
   const user = useAuthStore((s) => s.user)
   const canEdit = user?.role === "admin" || user?.role === "editor"
   const [showUpload, setShowUpload] = useState(false)
 
-  // Reset page when filter changes
   const handleFilterChange = (filter: MediaFilterType) => {
     setActiveFilter(filter)
-    setPage(0)
   }
 
   // Build query params
   const queryParams = useMemo(() => {
     const params: Record<string, string> = {
-      skip: String(page * PAGE_SIZE),
       limit: String(PAGE_SIZE),
     }
     if (activeFilter !== "all") {
@@ -99,23 +96,17 @@ function MediaGalleryPage() {
       params[needsInfo] = "true"
     }
     return params
-  }, [activeFilter, page, needsInfo])
+  }, [activeFilter, needsInfo])
 
-  // Fetch media
-  const {
-    data: rawMedia,
-    isLoading,
-    isError,
-    error,
-  } = useQuery<MediaApiResponse[]>({
-    queryKey: ["media", queryParams],
-    queryFn: async () => {
-      const res = await api.get<MediaApiResponse[]>("/media", {
-        params: queryParams,
-      })
-      return Array.isArray(res.data) ? res.data : []
-    },
+  // Fetch media, a page at a time
+  const { data, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+    queryKey: ["media", "list", queryParams],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) =>
+      (await api.get<MediaApiResponse[]>("/media", { params: { ...queryParams, skip: String(pageParam) } })).data,
+    getNextPageParam: (last, pages) => (last.length < PAGE_SIZE ? undefined : pages.length * PAGE_SIZE),
   })
+  const rawMedia = useMemo(() => data?.pages.flat(), [data])
 
   // Transform to camelCase Media type
   const mediaItems = useMemo(
@@ -162,7 +153,6 @@ function MediaGalleryPage() {
     }
   }, [allMediaRaw])
 
-  const hasNextPage = (rawMedia?.length ?? 0) === PAGE_SIZE
 
   return (
     <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
@@ -217,7 +207,7 @@ function MediaGalleryPage() {
                 { value: "needs_title" as NeedsInfoFilter, label: "Untitled" },
                 { value: "needs_description" as NeedsInfoFilter, label: "No Notes" },
               ]).map((f) => (
-                <button key={f.value} onClick={() => { setNeedsInfo(f.value); setPage(0) }}
+                <button key={f.value} onClick={() => { setNeedsInfo(f.value) }}
                   className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
                     needsInfo === f.value
                       ? "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
@@ -230,17 +220,8 @@ function MediaGalleryPage() {
           </div>
 
           {/* Content area */}
-          {isLoading ? (
-            <SkeletonGrid />
-          ) : isError ? (
-            <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-sm px-6 py-8 text-center max-w-md mx-auto">
-              <p className="text-red-600 dark:text-red-400 font-medium mb-1">
-                Failed to load media
-              </p>
-              <p className="text-sage-400 dark:text-dark-text-muted text-sm">
-                {error instanceof Error ? error.message : "Unknown error"}
-              </p>
-            </div>
+          {!rawMedia ? (
+            error ? <LoadState error={error} onRetry={refetch} what="the photos" /> : <SkeletonGrid />
           ) : sortedMedia.length === 0 ? (
             <EmptyState onUpload={canEdit ? () => setShowUpload(true) : undefined} />
           ) : (
@@ -255,21 +236,22 @@ function MediaGalleryPage() {
                 <MediaDetailModal media={selectedMedia} onClose={() => setSelectedMedia(null)} />
               )}
 
-              <MediaUploadModal open={showUpload} onClose={() => setShowUpload(false)} />
-
               {/* Load More */}
               {hasNextPage && (
                 <div className="flex justify-center mt-8">
                   <button
-                    onClick={() => setPage((p) => p + 1)}
+                    onClick={() => fetchNextPage()}
+                    disabled={isFetchingNextPage}
                     className="px-6 py-2.5 rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card text-earth-900 dark:text-dark-text font-medium text-sm hover:bg-sage-50 dark:hover:bg-dark-surface transition-colors shadow-sm"
                   >
-                    Load More
+                    {isFetchingNextPage ? "Loading…" : "Show more"}
                   </button>
                 </div>
               )}
             </>
           )}
+          {/* Outside the list, so the first photo can be added when there are none */}
+          <MediaUploadModal open={showUpload} onClose={() => setShowUpload(false)} />
         </div>
       </main>
     </div>

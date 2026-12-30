@@ -1,5 +1,6 @@
 import { FileText, Play, Music } from "lucide-react"
 import type { Media } from "../../types/media"
+import { formatDay } from "../../lib/dates"
 
 interface MediaCardProps {
   media: Media
@@ -12,23 +13,8 @@ function formatDuration(seconds: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
 }
 
-function formatDate(dateStr: string | null, approx: boolean): string | null {
-  if (!dateStr) return null
-  try {
-    const date = new Date(dateStr)
-    const formatted = date.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    })
-    return approx ? `~${formatted}` : formatted
-  } catch {
-    return dateStr
-  }
-}
-
 function PhotoCard({ media, onClick }: MediaCardProps) {
-  const dateStr = formatDate(media.dateTaken, media.dateTakenApprox)
+  const dateStr = formatDay(media.dateTaken, media.dateTakenApprox, "MMM d, yyyy")
 
   return (
     <div onClick={() => onClick?.(media)} className="break-inside-avoid mb-4 rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow group cursor-pointer relative">
@@ -54,7 +40,7 @@ function PhotoCard({ media, onClick }: MediaCardProps) {
 }
 
 function DocumentCard({ media }: MediaCardProps) {
-  const dateStr = formatDate(media.dateTaken, media.dateTakenApprox)
+  const dateStr = formatDay(media.dateTaken, media.dateTakenApprox, "MMM d, yyyy")
 
   return (
     <div className="break-inside-avoid mb-4 rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow cursor-pointer">
@@ -118,7 +104,7 @@ function VideoCard({ media }: MediaCardProps) {
 }
 
 function AudioCard({ media }: MediaCardProps) {
-  const dateStr = formatDate(media.dateTaken, media.dateTakenApprox)
+  const dateStr = formatDay(media.dateTaken, media.dateTakenApprox, "MMM d, yyyy")
 
   return (
     <div className="break-inside-avoid mb-4 rounded-xl overflow-hidden border border-sage-200 dark:border-dark-border shadow-sm hover:shadow-md transition-shadow cursor-pointer">

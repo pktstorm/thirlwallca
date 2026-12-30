@@ -1,11 +1,13 @@
 import { useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { FileSearch, Plus, Loader2, Check, AlertTriangle, Lightbulb, CheckCircle } from "lucide-react"
+import { FileSearch, Plus, Check, AlertTriangle, Lightbulb, CheckCircle } from "lucide-react"
 import { api } from "../../lib/api"
+import { LoadState } from "../../components/layout/ProblemPage"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { cn } from "../../lib/utils"
+import { timeAgo } from "../../lib/dates"
 
 export const Route = createFileRoute("/_authenticated/research")({
   component: ResearchPage,
@@ -34,7 +36,7 @@ function ResearchPage() {
   const [status, setStatus] = useState("open")
   const [statusFilter, setStatusFilter] = useState("")
 
-  const { data: notes, isLoading } = useQuery<ResearchNote[]>({
+  const { data: notes, error, refetch } = useQuery<ResearchNote[]>({
     queryKey: ["research-notes", statusFilter],
     queryFn: async () => {
       const params: Record<string, string> = {}
@@ -112,7 +114,7 @@ function ResearchPage() {
           </div>
         )}
 
-        {isLoading && <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>}
+        {!notes && <LoadState error={error} onRetry={refetch} what="the research notes" />}
 
         <div className="space-y-3">
           {notes?.map((note) => {
@@ -130,7 +132,7 @@ function ResearchPage() {
                     <p className="text-sm text-earth-800 dark:text-dark-text leading-relaxed whitespace-pre-wrap">{note.body}</p>
                     <div className="flex items-center gap-3 mt-2 text-[10px] text-sage-400">
                       <span>{note.author_name}</span>
-                      <span>{new Date(note.updated_at).toLocaleDateString()}</span>
+                      <span>{timeAgo(note.updated_at)}</span>
                       {note.status !== "resolved" && (canEdit || note.author_id === user?.id) && (
                         <button onClick={() => updateStatusMutation.mutate({ id: note.id, newStatus: "resolved" })}
                           className="text-primary-dark hover:text-primary flex items-center gap-0.5 font-medium">
@@ -144,7 +146,7 @@ function ResearchPage() {
             )
           })}
 
-          {!isLoading && notes?.length === 0 && (
+          {notes?.length === 0 && (
             <div className="text-center py-12 bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border">
               <FileSearch className="h-10 w-10 text-sage-300 mx-auto mb-3" />
               <p className="text-sage-400 text-sm">No research notes yet.</p>

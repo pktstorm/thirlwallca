@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Heart, Reply, User } from "lucide-react"
 import type { Comment } from "../../types/comment"
 import { CommentInput } from "./CommentInput"
+import { timeAgo } from "../../lib/dates"
 
 interface CommentThreadProps {
   comment: Comment
@@ -10,25 +11,6 @@ interface CommentThreadProps {
   onReply: (body: string, parentCommentId: string) => void
   isReplying: boolean
   depth?: number
-}
-
-function formatRelativeTime(dateStr: string): string {
-  const now = new Date()
-  const date = new Date(dateStr)
-  const diffMs = now.getTime() - date.getTime()
-  const diffMinutes = Math.floor(diffMs / 60_000)
-  const diffHours = Math.floor(diffMs / 3_600_000)
-  const diffDays = Math.floor(diffMs / 86_400_000)
-
-  if (diffMinutes < 1) return "just now"
-  if (diffMinutes < 60) return `${diffMinutes}m ago`
-  if (diffHours < 24) return `${diffHours}h ago`
-  if (diffDays < 7) return `${diffDays}d ago`
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: diffDays > 365 ? "numeric" : undefined,
-  })
 }
 
 export function CommentThread({
@@ -74,7 +56,7 @@ export function CommentThread({
               )}
             </span>
             <span className="text-xs text-sage-300 dark:text-dark-text-muted flex-shrink-0">
-              {formatRelativeTime(comment.createdAt)}
+              {timeAgo(comment.createdAt)}
             </span>
           </div>
         </div>

@@ -36,17 +36,18 @@ const test = base.extend<{ problems: string[] }>({
   ],
 })
 
+const encode = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url")
+const token = (token_use: string) =>
+  `${encode({ alg: "RS256", kid: "e2e" })}.${encode({
+    sub: "dev-user",
+    token_use,
+    client_id: "e2e",
+    username: "dev",
+    iat: 1700000000,
+    exp: 4100000000,
+  })}.c2ln`
+
 async function signIn(page: Page) {
-  const encode = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url")
-  const token = (token_use: string) =>
-    `${encode({ alg: "RS256", kid: "e2e" })}.${encode({
-      sub: "dev-user",
-      token_use,
-      client_id: "e2e",
-      username: "dev",
-      iat: 1700000000,
-      exp: 4100000000,
-    })}.c2ln`
   await page.addInitScript(
     ([access, id]) => {
       const key = "CognitoIdentityServiceProvider.e2e"
@@ -104,3 +105,59 @@ for (const path of [
     await expect(page.locator("#root")).not.toBeEmpty()
   })
 }
+
+test("a wrong address says so, and leads home", async ({ page }) => {
+  await signIn(page)
+  await page.goto("/no-such-page")
+  await expect(page).toHaveTitle(/can't find that page/)
+  await page.getByRole("link", { name: "Go to the home page" }).click()
+  await expect(page).toHaveURL(/\/home$/)
+  await expect(page).toHaveTitle("Home · Thirlwall.ca")
+})
+
+test("a save that fails says why", async ({ page, problems }) => {
+  await signIn(page)
+  await page.route("**/api/v1/research", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 409, json: { detail: "The archive is closed today." } })
+      : route.fallback(),
+  )
+  await page.goto("/research")
+  await page.getByRole("button", { name: "Add Note" }).click()
+  await page.getByPlaceholder("Research topic or question").fill("Where was Arthur born?")
+  await page.getByPlaceholder(/What you know/).fill("Perhaps Hexham")
+  await page.getByRole("button", { name: "Save Note" }).click()
+  await expect(page.getByText("The archive is closed today.")).toBeVisible()
+  problems.length = 0 // the failure above was the point
+})
+
+test("a page that can't load offers to try again", async ({ page, problems }) => {
+  await signIn(page)
+  let broken = true
+  await page.route("**/api/v1/traditions*", (route) => (broken ? route.fulfill({ status: 422, json: { detail: "No" } }) : route.fallback()))
+  await page.goto("/traditions")
+  await expect(page.getByRole("alert")).toContainText("couldn't load")
+  broken = false
+  await page.getByRole("button", { name: "Try again" }).click()
+  await expect(page.getByRole("alert")).toBeHidden()
+  problems.length = 0 // the failure above was the point
+})
+
+test("someone with no relatives isn't stuck loading, and moving between their pages works", async ({ page, request }) => {
+  await signIn(page)
+  const made = await request.post("http://127.0.0.1:8000/api/v1/persons", {
+    headers: { Authorization: `Bearer ${token("id")}` },
+    data: { first_name: "Solo", last_name: "Testperson", birth_date: "1946-01-01" },
+  })
+  const { id } = await made.json()
+  await page.goto(`/person/${id}`)
+  await expect(page).toHaveTitle(/Solo Testperson/)
+  await expect(page.getByText("Loading relationships")).toBeHidden()
+  await expect(page.getByText("January 1, 1946").first()).toBeVisible()
+  // These pages share what they have loaded about a person
+  await page.goto(`/person/${id}/story`)
+  await expect(page.getByText(/No published story yet/)).toBeVisible()
+  await page.goto(`/person/${id}/story-edit`)
+  await page.goBack()
+  await expect(page.getByText(/No published story yet/)).toBeVisible()
+})

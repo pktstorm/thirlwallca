@@ -7,6 +7,7 @@ import { Play, Pause, RotateCcw, X, MapPin } from "lucide-react"
 import { api } from "../../lib/api"
 import type { MapPlace } from "../../types/location"
 import { cn } from "../../lib/utils"
+import { LoadState } from "../layout/ProblemPage"
 
 interface LifePathMapProps {
   personId: string
@@ -62,7 +63,7 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
   const [selectedStop, setSelectedStop] = useState<number | null>(null)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const { data: trailData } = useQuery<{ places: MapPlace[] }>({
+  const { data: trailData, error, refetch } = useQuery<{ places: MapPlace[] }>({
     queryKey: ["life-path", personId],
     queryFn: async () => {
       const res = await api.get(`/map/ancestor-trail/${personId}`, { params: { max_generations: 0 } })
@@ -144,8 +145,16 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
     return (
       <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center" onClick={onClose}>
         <div className="bg-white dark:bg-dark-card rounded-2xl p-8 max-w-sm text-center" onClick={(e) => e.stopPropagation()}>
-          <MapPin className="h-10 w-10 text-sage-300 mx-auto mb-3" />
-          <p className="text-sage-400">No location data available for this person.</p>
+          {trailData ? (
+            <>
+              <MapPin className="h-10 w-10 text-sage-300 mx-auto mb-3" />
+              <p className="text-earth-900 dark:text-dark-text">
+                There are no places on record for {personName} yet. Add a birthplace or a home to their profile to see their journey.
+              </p>
+            </>
+          ) : (
+            <LoadState error={error} onRetry={refetch} what="the map" />
+          )}
           <button onClick={onClose} className="mt-4 text-sm text-primary-dark hover:text-primary">Close</button>
         </div>
       </div>

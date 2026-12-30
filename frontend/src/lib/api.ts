@@ -22,12 +22,18 @@ api.interceptors.request.use(async (config) => {
   return config
 })
 
+export class NotAvailableError extends Error {
+  constructor() {
+    super("You don't have access to that, or it no longer exists.")
+  }
+}
+
 api.interceptors.response.use(
   (response) => {
     // CloudFront swaps API 403s and 404s for the app's own page with a 200, so
     // without this check a refused change would look like it had worked.
     if (String(response.headers["content-type"] ?? "").includes("text/html")) {
-      return Promise.reject(new Error("You don't have access to that, or it no longer exists."))
+      return Promise.reject(new NotAvailableError())
     }
     return response
   },

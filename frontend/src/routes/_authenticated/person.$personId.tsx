@@ -1,4 +1,4 @@
-import { useState, useRef } from "react"
+import { lazy, Suspense, useState, useRef } from "react"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import {
@@ -28,7 +28,11 @@ import {
   Map as MapIcon,
   Upload,
 } from "lucide-react"
-import { api } from "../../lib/api"
+import { toast } from "sonner"
+import { api, getErrorMessage } from "../../lib/api"
+import { formatDay, yearOf } from "../../lib/dates"
+import { personMediaQuery, personQuery, publishedStoryQuery, timelineEventsQuery } from "../../lib/personQueries"
+import { usePageTitle } from "../../lib/pageTitle"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { Breadcrumbs } from "../../components/layout/Breadcrumbs"
 import { useAuthStore } from "../../stores/authStore"
@@ -43,68 +47,15 @@ import { TimelineEventEditor } from "../../components/person/TimelineEventEditor
 import { ShareMemory } from "../../components/person/ShareMemory"
 import { generateBirthContext } from "../../lib/historicalContext"
 import { MediaUploadModal } from "../../components/person/MediaUploadModal"
-import { LifePathMap } from "../../components/map/LifePathMap"
+
+// The map library is large, and few visits need it
+const LifePathMap = lazy(() => import("../../components/map/LifePathMap").then((m) => ({ default: m.LifePathMap })))
 
 export const Route = createFileRoute("/_authenticated/person/$personId")({
   component: PersonProfilePage,
 })
 
 // ── API response types (snake_case) ──
-
-interface LocationSummaryApi {
-  id: string
-  city: string
-  region: string | null
-  country: string | null
-  latitude: number | null
-  longitude: number | null
-}
-
-interface PersonApiResponse {
-  id: string
-  first_name: string
-  preferred_name: string | null
-  middle_name: string | null
-  last_name: string
-  maiden_name: string | null
-  suffix: string | null
-  gender: "male" | "female" | "other" | "unknown"
-  birth_date: string | null
-  birth_date_approx: boolean
-  death_date: string | null
-  death_date_approx: boolean
-  is_living: boolean
-  bio: string | null
-  occupation: string | null
-  profile_photo_url: string | null
-  nicknames: string | null
-  birth_place_text: string | null
-  death_place_text: string | null
-  birth_location: LocationSummaryApi | null
-  death_location: LocationSummaryApi | null
-  cause_of_death: string | null
-  ethnicity: string | null
-  religion: string | null
-  education: string | null
-  military_service: string | null
-  burial_location: string | null
-  notes: string | null
-  birth_notes: string | null
-  created_at: string
-  updated_at: string
-}
-
-interface StoryApiResponse {
-  id: string
-  title: string
-  subtitle: string | null
-  content: unknown
-  cover_image_url: string | null
-  author_id: string
-  published: boolean
-  created_at: string
-  updated_at: string
-}
 
 interface RelationshipApiResponse {
   id: string
@@ -140,44 +91,6 @@ interface ResidenceApiResponse {
 
 // ── Mappers ──
 
-function mapApiPerson(data: PersonApiResponse): Person {
-  return {
-    id: data.id,
-    firstName: data.first_name,
-    preferredName: data.preferred_name ?? null,
-    middleName: data.middle_name,
-    lastName: data.last_name,
-    maidenName: data.maiden_name,
-    suffix: data.suffix,
-    gender: data.gender,
-    birthDate: data.birth_date,
-    birthDateApprox: data.birth_date_approx,
-    deathDate: data.death_date,
-    deathDateApprox: data.death_date_approx,
-    isLiving: data.is_living,
-    bio: data.bio,
-    occupation: data.occupation,
-    profilePhotoUrl: data.profile_photo_url,
-    birthLocationId: null,
-    deathLocationId: null,
-    nicknames: data.nicknames ?? null,
-    birthPlaceText: data.birth_place_text ?? null,
-    deathPlaceText: data.death_place_text ?? null,
-    birthLocation: data.birth_location ?? null,
-    deathLocation: data.death_location ?? null,
-    causeOfDeath: data.cause_of_death ?? null,
-    ethnicity: data.ethnicity ?? null,
-    religion: data.religion ?? null,
-    education: data.education ?? null,
-    militaryService: data.military_service ?? null,
-    burialLocation: data.burial_location ?? null,
-    notes: data.notes ?? null,
-    birthNotes: data.birth_notes ?? null,
-    createdAt: data.created_at,
-    updatedAt: data.updated_at,
-  }
-}
-
 function mapApiRelationship(data: RelationshipApiResponse): Relationship {
   return {
     id: data.id,
@@ -206,22 +119,6 @@ function getInitialsBgColor(gender: Person["gender"]): string {
     default:
       return "bg-sage-100 dark:bg-dark-surface text-sage-600 dark:text-dark-text-muted"
   }
-}
-
-function extractYear(dateStr: string | null): string | null {
-  if (!dateStr) return null
-  return dateStr.split("-")[0] ?? null
-}
-
-function formatDate(dateStr: string | null, approx: boolean): string {
-  if (!dateStr) return "Unknown"
-  const date = new Date(dateStr + "T00:00:00")
-  const formatted = date.toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  })
-  return approx ? `c. ${formatted}` : formatted
 }
 
 function buildFullName(person: Person): string {
@@ -380,13 +277,7 @@ function PersonProfilePage() {
     isLoading: personLoading,
     isError: personError,
     error: personErrorObj,
-  } = useQuery({
-    queryKey: ["person", personId],
-    queryFn: async () => {
-      const res = await api.get<PersonApiResponse>(`/persons/${personId}`)
-      return mapApiPerson(res.data)
-    },
-  })
+  } = useQuery(personQuery(personId))
 
   // Fetch relationships for this person
   const { data: relationships } = useQuery({
@@ -401,31 +292,10 @@ function PersonProfilePage() {
   })
 
   // Fetch media for this person
-  const { data: mediaItems } = useQuery<
-    { id: string; s3_key: string; title: string | null; media_type: string }[]
-  >({
-    queryKey: ["person-media", personId],
-    queryFn: async () => {
-      const res = await api.get("/media", {
-        params: { person_id: personId, limit: 20 },
-      })
-      return res.data
-    },
-    enabled: !!person,
-  })
+  const { data: mediaItems } = useQuery(personMediaQuery(personId))
 
   // Fetch published story for this person
-  const { data: story, isLoading: storyLoading } = useQuery({
-    queryKey: ["stories", personId, "published"],
-    queryFn: async () => {
-      const res = await api.get<StoryApiResponse[]>("/stories", {
-        params: { person_id: personId, published: true },
-      })
-      const first = res.data[0]
-      return first ?? null
-    },
-    enabled: !!person,
-  })
+  const { data: story, isLoading: storyLoading } = useQuery(publishedStoryQuery(personId))
 
   // Fetch residences
   const { data: residences } = useQuery<ResidenceApiResponse[]>({
@@ -455,17 +325,7 @@ function PersonProfilePage() {
   })
 
   // Fetch timeline events
-  const { data: timelineEvents } = useQuery<{
-    id: string; person_id: string; title: string; description: string | null
-    event_date: string | null; event_date_approx: boolean; event_type: string | null; sort_order: number
-  }[]>({
-    queryKey: ["timeline-events", personId],
-    queryFn: async () => {
-      const res = await api.get("/timeline-events", { params: { person_id: personId } })
-      return Array.isArray(res.data) ? res.data : []
-    },
-    enabled: !!person,
-  })
+  const { data: timelineEvents } = useQuery(timelineEventsQuery(personId))
 
   const linkMutation = useMutation({
     mutationFn: async () => {
@@ -564,7 +424,7 @@ function PersonProfilePage() {
       queryClient.invalidateQueries({ queryKey: ["person", personId] })
       queryClient.invalidateQueries({ queryKey: ["tree"] })
     } catch (err) {
-      console.error("Profile photo upload failed:", err)
+      toast.error(getErrorMessage(err, "The photo wasn't saved. Please try again."))
     } finally {
       setPhotoUploading(false)
       setPhotoProgress(0)
@@ -594,10 +454,7 @@ function PersonProfilePage() {
     queryKey: ["relatedPersons", personId, relatedPersonIds],
     queryFn: async () => {
       const results = await Promise.all(
-        relatedPersonIds.map(async (id) => {
-          const res = await api.get<PersonApiResponse>(`/persons/${id}`)
-          return mapApiPerson(res.data)
-        }),
+        relatedPersonIds.map((id) => queryClient.fetchQuery(personQuery(id))),
       )
       const map = new Map<string, Person>()
       for (const p of results) {
@@ -610,14 +467,17 @@ function PersonProfilePage() {
 
   // Group relationships
   const grouped =
-    relationships && relatedPersons
-      ? groupRelationships(personId, relationships, relatedPersons)
+    // Someone with no relatives yet has nobody to load
+    relationships && (relatedPersons || relatedPersonIds.length === 0)
+      ? groupRelationships(personId, relationships, relatedPersons ?? new Map())
       : null
 
   // Derived values
   const fullName = person ? buildFullName(person) : ""
-  const birthYear = person ? extractYear(person.birthDate) : null
-  const deathYear = person ? extractYear(person.deathDate) : null
+  const birthYear = person ? yearOf(person.birthDate) : null
+  const deathYear = person ? yearOf(person.deathDate) : null
+
+  usePageTitle(fullName)
 
   // ── Loading ──
   if (personLoading) {
@@ -917,11 +777,11 @@ function PersonProfilePage() {
                   <p className="text-base font-medium text-earth-900 dark:text-dark-text leading-snug">{person.birthPlaceText || "\u2014"}</p>
                   <p className="text-sm text-sage-400 dark:text-dark-text-muted mt-1 flex items-center gap-1.5">
                     <Calendar className="h-3.5 w-3.5" />
-                    {formatDate(person.birthDate, person.birthDateApprox)}
+                    {formatDay(person.birthDate, person.birthDateApprox) || "Unknown"}
                   </p>
                   {person.birthNotes && <p className="text-xs text-sage-400 dark:text-dark-text-muted mt-1 italic">{person.birthNotes}</p>}
                   {person.birthDate && (() => {
-                    const year = new Date(person.birthDate + "T00:00:00").getFullYear()
+                    const year = yearOf(person.birthDate)!
                     const ctx = generateBirthContext(year, person.birthPlaceText)
                     return ctx ? <p className="text-xs text-sage-300 dark:text-dark-text-muted/60 mt-1.5 italic">{ctx}</p> : null
                   })()}
@@ -941,7 +801,7 @@ function PersonProfilePage() {
                     <p className="text-base font-medium text-earth-900 dark:text-dark-text leading-snug">{person.deathPlaceText || "\u2014"}</p>
                     <p className="text-sm text-sage-400 dark:text-dark-text-muted mt-1 flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5" />
-                      {formatDate(person.deathDate, person.deathDateApprox)}
+                      {formatDay(person.deathDate, person.deathDateApprox) || "Unknown"}
                     </p>
                     {person.causeOfDeath && <p className="text-xs text-sage-400 dark:text-dark-text-muted mt-1">{person.causeOfDeath}</p>}
                   </div>
@@ -1272,11 +1132,11 @@ function PersonProfilePage() {
 
       {/* Life Path Map */}
       {showLifePath && (
-        <LifePathMap
+        <Suspense fallback={null}><LifePathMap
           personId={personId}
           personName={fullName}
           onClose={() => setShowLifePath(false)}
-        />
+        /></Suspense>
       )}
     </div>
   )

@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { BookOpen, TreePine } from "lucide-react"
-import { api } from "../../lib/api"
+import { personQuery, publishedStoryQuery, timelineEventsQuery } from "../../lib/personQueries"
+import { usePageTitle } from "../../lib/pageTitle"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { StoryHero } from "../../components/story/StoryHero"
@@ -10,8 +11,6 @@ import {
   mapApiTimelineEvent,
 } from "../../components/story/TimelineSection"
 import { DiscussionPanel } from "../../components/story/DiscussionPanel"
-import type { Person } from "../../types/person"
-import type { Story } from "../../types/story"
 import type { TimelineEventApiResponse } from "../../components/story/TimelineSection"
 
 export const Route = createFileRoute(
@@ -20,116 +19,7 @@ export const Route = createFileRoute(
   component: StoryPage,
 })
 
-// ── API response types (snake_case) ──
-
-interface LocationSummaryApi {
-  id: string
-  city: string
-  region: string | null
-  country: string | null
-  latitude: number | null
-  longitude: number | null
-}
-
-interface PersonApiResponse {
-  id: string
-  first_name: string
-  preferred_name: string | null
-  middle_name: string | null
-  last_name: string
-  maiden_name: string | null
-  suffix: string | null
-  gender: "male" | "female" | "other" | "unknown"
-  birth_date: string | null
-  birth_date_approx: boolean
-  death_date: string | null
-  death_date_approx: boolean
-  is_living: boolean
-  bio: string | null
-  occupation: string | null
-  profile_photo_url: string | null
-  nicknames: string | null
-  birth_place_text: string | null
-  death_place_text: string | null
-  birth_location: LocationSummaryApi | null
-  death_location: LocationSummaryApi | null
-  cause_of_death: string | null
-  ethnicity: string | null
-  religion: string | null
-  education: string | null
-  military_service: string | null
-  burial_location: string | null
-  notes: string | null
-  birth_notes: string | null
-  created_at: string
-  updated_at: string
-}
-
-interface StoryApiResponse {
-  id: string
-  title: string
-  subtitle: string | null
-  content: unknown
-  cover_image_url: string | null
-  author_id: string
-  published: boolean
-  created_at: string
-  updated_at: string
-}
-
-// ── Mappers ──
-
-function mapApiPerson(data: PersonApiResponse): Person {
-  return {
-    id: data.id,
-    firstName: data.first_name,
-    preferredName: data.preferred_name ?? null,
-    middleName: data.middle_name,
-    lastName: data.last_name,
-    maidenName: data.maiden_name,
-    suffix: data.suffix,
-    gender: data.gender,
-    birthDate: data.birth_date,
-    birthDateApprox: data.birth_date_approx,
-    deathDate: data.death_date,
-    deathDateApprox: data.death_date_approx,
-    isLiving: data.is_living,
-    bio: data.bio,
-    occupation: data.occupation,
-    profilePhotoUrl: data.profile_photo_url,
-    birthLocationId: null,
-    deathLocationId: null,
-    nicknames: data.nicknames ?? null,
-    birthPlaceText: data.birth_place_text ?? null,
-    deathPlaceText: data.death_place_text ?? null,
-    birthLocation: data.birth_location ?? null,
-    deathLocation: data.death_location ?? null,
-    causeOfDeath: data.cause_of_death ?? null,
-    ethnicity: data.ethnicity ?? null,
-    religion: data.religion ?? null,
-    education: data.education ?? null,
-    militaryService: data.military_service ?? null,
-    burialLocation: data.burial_location ?? null,
-    notes: data.notes ?? null,
-    birthNotes: data.birth_notes ?? null,
-    createdAt: data.created_at,
-    updatedAt: data.updated_at,
-  }
-}
-
-function mapApiStory(data: StoryApiResponse): Story {
-  return {
-    id: data.id,
-    title: data.title,
-    subtitle: data.subtitle,
-    content: data.content,
-    coverImageUrl: data.cover_image_url,
-    authorId: data.author_id,
-    published: data.published,
-    createdAt: data.created_at,
-    updatedAt: data.updated_at,
-  }
-}
+const mapTimeline = (events: TimelineEventApiResponse[]) => events.map(mapApiTimelineEvent)
 
 // ── Content renderer ──
 
@@ -236,44 +126,21 @@ function StoryPage() {
     isLoading: personLoading,
     isError: personError,
     error: personErrorObj,
-  } = useQuery({
-    queryKey: ["person", personId],
-    queryFn: async () => {
-      const res = await api.get<PersonApiResponse>(`/persons/${personId}`)
-      return mapApiPerson(res.data)
-    },
-  })
+  } = useQuery(personQuery(personId))
 
   // ── Fetch first published story for this person ──
   const {
     data: story,
     isLoading: storyLoading,
-  } = useQuery({
-    queryKey: ["stories", personId, "published"],
-    queryFn: async () => {
-      const res = await api.get<StoryApiResponse[]>("/stories", {
-        params: { person_id: personId, published: true },
-      })
-      const first = res.data[0]
-      return first ? mapApiStory(first) : null
-    },
-    enabled: !!person,
-  })
+  } = useQuery(publishedStoryQuery(personId))
 
   // ── Fetch timeline events ──
   const {
     data: timelineEvents = [],
     isLoading: timelineLoading,
-  } = useQuery({
-    queryKey: ["timeline-events", personId],
-    queryFn: async () => {
-      const res = await api.get<TimelineEventApiResponse[]>("/timeline-events", {
-        params: { person_id: personId },
-      })
-      return res.data.map(mapApiTimelineEvent)
-    },
-    enabled: !!person,
-  })
+  } = useQuery({ ...timelineEventsQuery(personId), select: mapTimeline })
+
+  usePageTitle(person && `The life of ${person.preferredName || person.firstName} ${person.lastName}`)
 
   // ── Loading state ──
   if (personLoading) {
