@@ -156,7 +156,7 @@ function CalendarPage() {
             <h3 className="text-sm font-bold text-earth-900 dark:text-dark-text mb-3">
               All Events in {MONTH_NAMES[month - 1]}
             </h3>
-            {events.sort((a, b) => a.day - b.day).map((e, i) => {
+            {[...events].sort((a, b) => a.day - b.day).map((e, i) => {
               const Icon = e.type === "birthday" ? Cake : e.type === "wedding_anniversary" ? Heart : Clock
               const color = e.type === "birthday" ? "text-blue-500" : e.type === "wedding_anniversary" ? "text-pink-500" : "text-sage-400"
               return (

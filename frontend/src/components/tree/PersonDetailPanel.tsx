@@ -7,7 +7,6 @@ import {
   Calendar,
   BookOpen,
   Image,
-  FileText,
   Plus,
   UserCheck,
   UserPlus,
@@ -390,33 +389,6 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
                   className="w-20 h-20 rounded-lg border-2 border-dashed border-sage-200 dark:border-dark-border bg-sage-100/50 dark:bg-dark-surface/50 flex-shrink-0 flex items-center justify-center text-sage-400 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary hover:border-primary transition-colors"
                 >
                   <Plus className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* ─── Sources (placeholder) ─── */}
-            <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-sage-600 dark:text-dark-text-muted flex items-center gap-2">
-                <FileText className="h-3.5 w-3.5" />
-                Sources
-              </h3>
-              <div className="space-y-2">
-                <div className="flex items-center gap-3 bg-white/60 dark:bg-dark-card/60 border border-sage-100 dark:border-dark-border rounded-lg p-3 hover:bg-white/80 dark:hover:bg-dark-card/80 transition-colors cursor-pointer">
-                  <div className="w-8 h-8 rounded-lg bg-sage-100 dark:bg-dark-surface flex items-center justify-center flex-shrink-0">
-                    <FileText className="h-4 w-4 text-sage-400 dark:text-dark-text-muted" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-earth-900 dark:text-dark-text truncate">
-                      No sources yet
-                    </p>
-                    <p className="text-xs text-sage-400 dark:text-dark-text-muted">
-                      Add documents, records, or links
-                    </p>
-                  </div>
-                </div>
-                <button className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-sage-400 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary border border-dashed border-sage-200 dark:border-dark-border rounded-lg hover:border-primary transition-colors">
-                  <Plus className="h-3.5 w-3.5" />
-                  Add Source
                 </button>
               </div>
             </div>

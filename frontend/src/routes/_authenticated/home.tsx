@@ -123,8 +123,7 @@ function HomePage() {
             {linkedPersonId && (
               <button
                 onClick={() => setShowTour(true)}
-                className="hidden sm:flex items-center gap-2 bg-primary/10 border border-primary/20 text-primary-dark dark:text-primary px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-primary/20 transition-colors"
-                aria-label="Start guided family tour"
+                className="flex shrink-0 items-center gap-2 bg-primary/10 border border-primary/20 text-primary-dark dark:text-primary px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-primary/20 transition-colors"
               >
                 <Sparkles className="h-4 w-4" />
                 Meet Your Family
@@ -138,7 +137,7 @@ function HomePage() {
               <StatPill icon={<Users className="h-5 w-5" />} value={stats.total_persons} label="People" to="/search" />
               <StatPill icon={<TreePine className="h-5 w-5" />} value={stats.total_generations} label="Generations" to="/tree" />
               <StatPill icon={<Globe className="h-5 w-5" />} value={stats.countries_lived_in} label="Countries" to="/map" />
-              <StatPill icon={<Heart className="h-5 w-5" />} value={stats.total_stories || "—"} label="Stories" to="/search" />
+              <StatPill icon={<Heart className="h-5 w-5" />} value={stats.total_stories || "—"} label="Stories" to="/family-stories" />
               <StatPill icon={<Image className="h-5 w-5" />} value={stats.total_media || "—"} label="Photos" to="/media" />
             </div>
           )}
@@ -299,12 +298,14 @@ function HomePage() {
                     Contribute
                   </h3>
                   <div className="space-y-2">
-                    <Link to="/search" className="flex items-center gap-2 bg-sage-50 dark:bg-dark-surface rounded-lg px-3 py-2.5 text-sm text-earth-900 dark:text-dark-text hover:bg-sage-100 dark:hover:bg-dark-card transition-colors">
+                    <Link to="/family-stories/new" className="flex items-center gap-2 bg-sage-50 dark:bg-dark-surface rounded-lg px-3 py-2.5 text-sm text-earth-900 dark:text-dark-text hover:bg-sage-100 dark:hover:bg-dark-card transition-colors">
                       <BookOpen className="h-4 w-4 text-sage-400" /> Write a family story
                     </Link>
-                    <Link to="/search" className="flex items-center gap-2 bg-sage-50 dark:bg-dark-surface rounded-lg px-3 py-2.5 text-sm text-earth-900 dark:text-dark-text hover:bg-sage-100 dark:hover:bg-dark-card transition-colors">
+                    {linkedPersonId && (
+                    <Link to="/person/$personId" params={{ personId: linkedPersonId }} hash="memories" className="flex items-center gap-2 bg-sage-50 dark:bg-dark-surface rounded-lg px-3 py-2.5 text-sm text-earth-900 dark:text-dark-text hover:bg-sage-100 dark:hover:bg-dark-card transition-colors">
                       <MessageSquare className="h-4 w-4 text-sage-400" /> Share a memory
                     </Link>
+                    )}
                     <Link to="/traditions" className="flex items-center gap-2 bg-sage-50 dark:bg-dark-surface rounded-lg px-3 py-2.5 text-sm text-earth-900 dark:text-dark-text hover:bg-sage-100 dark:hover:bg-dark-card transition-colors">
                       <UtensilsCrossed className="h-4 w-4 text-sage-400" /> Add a family recipe
                     </Link>

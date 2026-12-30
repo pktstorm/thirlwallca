@@ -19,7 +19,7 @@ from app.config import settings
 from app.deps import get_db
 from app.domain.models import OnboardToken, Person, SignupCode, SignupRequest, User
 from app.domain.enums import SignupStatus, UserRole
-from app.http.handlers.search import search_persons
+from app.http.handlers.search import named
 from app.http.schemas.signup import (
     OnboardCompleteBody,
     OnboardPerson,
@@ -225,7 +225,9 @@ async def search_onboard_people(
     one, and only enough to recognise a person is returned.
     """
     await _open_onboard_token(token, db)
-    people = await search_persons(q=q, place=None, occupation=None, skip=0, limit=20, db=db)
+    people = await db.scalars(
+        select(Person).where(named(q.strip())).order_by(Person.last_name, Person.first_name, Person.id).limit(20)
+    )
     claimed = set((await db.execute(select(User.linked_person_id).where(User.linked_person_id.is_not(None)))).scalars())
     return [p for p in people if p.id not in claimed][:10]
 

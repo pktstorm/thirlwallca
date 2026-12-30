@@ -327,7 +327,8 @@ export function AncestryMap({
       onMouseLeave={() => { setHoveredMigration(null); setTooltipInfo(null) }}
       onClick={() => { setSelectedLocationId("") }}
     >
-      <NavigationControl position="top-right" />
+      {/* Clear of the header, and on a phone the timeline and navigation bar */}
+      <NavigationControl position="bottom-right" style={{ marginBottom: window.innerWidth < 640 ? 150 : 40 }} />
 
       {showMigrations && (
         <MigrationLayer

@@ -118,13 +118,13 @@ export function MapTimelineSlider({ minYear, maxYear }: MapTimelineSliderProps) 
         {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
       </button>
 
-      <Clock className="w-3.5 h-3.5 text-sage-400 dark:text-dark-text-muted shrink-0" />
+      <Clock className="hidden sm:block w-3.5 h-3.5 text-sage-400 dark:text-dark-text-muted shrink-0" />
 
-      <span className="text-xs text-sage-400 dark:text-dark-text-muted tabular-nums shrink-0 w-8 text-right">
+      <span className="text-xs text-sage-400 dark:text-dark-text-muted tabular-nums shrink-0 hidden sm:block w-8 text-right">
         {minYear}
       </span>
 
-      <div className="relative w-48 h-8 flex items-center">
+      <div className="relative min-w-0 flex-1 sm:w-48 sm:flex-none h-8 flex items-center">
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-sage-100 dark:bg-dark-surface" />
         <div
           className="absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-primary"
@@ -152,7 +152,7 @@ export function MapTimelineSlider({ minYear, maxYear }: MapTimelineSliderProps) 
         />
       </div>
 
-      <span className="text-xs text-sage-400 dark:text-dark-text-muted tabular-nums shrink-0 w-8">
+      <span className="text-xs text-sage-400 dark:text-dark-text-muted tabular-nums shrink-0 hidden sm:block w-8">
         {maxYear}
       </span>
 

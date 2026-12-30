@@ -106,7 +106,7 @@ function ResearchPage() {
             </select>
             <div className="flex justify-end gap-2">
               <button onClick={() => setShowForm(false)} className="px-3 py-1.5 text-sm text-sage-400">Cancel</button>
-              <button onClick={() => createMutation.mutate()} disabled={!title.trim() || !body.trim()}
+              <button onClick={() => createMutation.mutate()} disabled={!title.trim() || !body.trim() || createMutation.isPending}
                 className="px-4 py-1.5 bg-primary-dark text-white text-sm font-medium rounded-lg hover:bg-primary hover:text-earth-900 transition-colors disabled:opacity-50">
                 Save Note
               </button>

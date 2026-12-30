@@ -49,9 +49,9 @@ export function MapQuickActions({ isLoadingTrail }: MapQuickActionsProps) {
             onClick={() => setMapMode(btn.mode, btn.personId)}
             disabled={btn.disabled}
             title={btn.tooltip}
-            aria-label={btn.label}
+            aria-pressed={isActive}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-2 text-sm font-medium transition-colors",
+              "flex items-center gap-1.5 px-2.5 py-2.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-3 sm:py-2 sm:text-sm",
               i > 0 && "border-l border-sage-200 dark:border-dark-border",
               isActive
                 ? "bg-primary/10 text-primary-dark dark:text-primary"
@@ -64,7 +64,7 @@ export function MapQuickActions({ isLoadingTrail }: MapQuickActionsProps) {
             ) : (
               <Icon className="h-3.5 w-3.5" />
             )}
-            <span className="hidden sm:inline">{btn.label}</span>
+            <span>{btn.label}</span>
           </button>
         )
       })}

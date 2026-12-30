@@ -48,6 +48,7 @@ import { ShareMemory } from "../../components/person/ShareMemory"
 import { generateBirthContext } from "../../lib/historicalContext"
 import { MediaUploadModal } from "../../components/person/MediaUploadModal"
 import { usePersonActions } from "../../lib/usePersonActions"
+import { MediaThumbnail } from "../../components/media/MediaView"
 
 // The map library is large, and few visits need it
 const LifePathMap = lazy(() => import("../../components/map/LifePathMap").then((m) => ({ default: m.LifePathMap })))
@@ -638,6 +639,7 @@ function PersonProfilePage() {
               </Link>
               <Link
                 to="/map"
+                search={{ person: person.id }}
                 className="inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur-sm text-white font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg border border-white/20 hover:bg-white/20 transition-colors"
               >
                 <MapIcon className="h-4 w-4" />
@@ -799,7 +801,9 @@ function PersonProfilePage() {
             </section>
 
             {/* Family Memories */}
-            <ShareMemory personId={personId} personName={fullName} />
+            <div id="memories" className="scroll-mt-24">
+              <ShareMemory personId={personId} personName={fullName} />
+            </div>
 
             {/* Family Stories mentioning this person */}
             <FamilyStoriesSection personId={personId} />
@@ -886,10 +890,11 @@ function PersonProfilePage() {
                     onClick={() => setLightboxIndex(idx)}
                     className="relative group"
                   >
-                    <img
-                      src={`/media/${item.s3_key}`}
-                      alt={item.title ?? "Photo"}
-                      className="w-full aspect-square rounded-lg border border-sage-200 dark:border-dark-border object-cover group-hover:border-primary/40 group-hover:shadow-md transition-all"
+                    <MediaThumbnail
+                      url={`/media/${item.s3_key}`}
+                      title={item.title}
+                      mediaType={item.media_type}
+                      className="w-full aspect-square rounded-lg border border-sage-200 dark:border-dark-border group-hover:border-primary/40 group-hover:shadow-md transition-all"
                     />
                     <div className="absolute inset-0 rounded-lg bg-black/0 group-hover:bg-black/10 transition-colors" />
                   </button>

@@ -57,6 +57,10 @@ export function FilterSidebar({
 
       {/* Sidebar */}
       <aside
+        aria-label="Filters"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") onClose()
+        }}
         className={cn(
           "w-full sm:w-80 bg-white dark:bg-dark-card border-r border-sage-200 dark:border-dark-border h-full overflow-y-auto shrink-0",
           "fixed lg:relative z-50 lg:z-auto inset-y-0 left-0",
@@ -95,7 +99,7 @@ export function FilterSidebar({
               <h3 className="text-sm font-semibold text-earth-900 dark:text-dark-text uppercase tracking-wider mb-3">
                 Places
               </h3>
-              <div className="space-y-2">
+              <div className="max-h-72 space-y-2 overflow-y-auto">
                 {availablePlaces.map((place) => (
                   <label
                     key={place.name}
@@ -122,7 +126,7 @@ export function FilterSidebar({
           {/* Era section */}
           <div className="mb-6">
             <h3 className="text-sm font-semibold text-earth-900 dark:text-dark-text uppercase tracking-wider mb-3">
-              Era
+              Born
             </h3>
             <div className="flex items-center gap-3">
               <div className="flex-1">
@@ -143,7 +147,7 @@ export function FilterSidebar({
                 <label htmlFor="filter-sidebar-to" className="block text-xs text-sage-400 dark:text-dark-text-muted mb-1">To</label>
                 <input id="filter-sidebar-to"
                   type="number"
-                  placeholder="2024"
+                  placeholder="2000"
                   value={eraTo ?? ""}
                   onChange={(e) => {
                     const val = e.target.value
@@ -161,12 +165,13 @@ export function FilterSidebar({
               <h3 className="text-sm font-semibold text-earth-900 dark:text-dark-text uppercase tracking-wider mb-3">
                 Occupations
               </h3>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex max-h-72 flex-wrap gap-2 overflow-y-auto">
                 {availableOccupations.map((occ) => {
                   const isActive = selectedOccupations.includes(occ)
                   return (
                     <button
                       key={occ}
+                      aria-pressed={isActive}
                       onClick={() => onOccupationToggle(occ)}
                       className={cn(
                         "px-3 py-1.5 rounded-full text-sm font-medium transition-colors",
@@ -182,6 +187,13 @@ export function FilterSidebar({
               </div>
             </div>
           )}
+
+          <button
+            onClick={onClose}
+            className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-bold text-earth-900 transition-colors hover:bg-primary-dark hover:text-white lg:hidden"
+          >
+            Show results
+          </button>
         </div>
       </aside>
     </>
