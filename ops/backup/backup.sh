@@ -8,7 +8,7 @@ umask 077
 DATABASE=${DATABASE:-thirlwall}
 METRIC_REGION=${METRIC_REGION:-us-east-1}
 
-work=$(mktemp -d)
+work=$(mktemp -d /var/tmp/thirlwall-backup.XXXXXX) # /tmp is held in memory
 trap 'rm -rf "$work"' EXIT
 dump="$work/backup.dump"
 
@@ -21,6 +21,12 @@ grep -q "TABLE DATA public persons " "$work/contents" || {
   echo "The backup has no persons table, so it was not uploaded." >&2
   exit 1
 }
+# A new server's empty database must never become the latest backup
+people=$(runuser -u postgres -- psql -qAt -d "$DATABASE" -c 'select count(*) from persons')
+if [ "$people" = 0 ]; then
+  echo "There is nobody in the database, so it was not backed up." >&2
+  exit 1
+fi
 
 name="$DATABASE-$(date -u +%Y-%m-%dT%H%M%SZ).dump"
 upload() { aws s3 cp --only-show-errors --region "$BACKUP_REGION" "$dump" "s3://$BACKUP_BUCKET/$1/$name"; }

@@ -21,7 +21,13 @@ if ! runuser -u postgres -- pg_restore --exit-on-error --dbname="$new" <"$file";
   echo "The backup could not be restored. The live database was not touched." >&2
   exit 1
 fi
-echo "Restored $(sql -d "$new" -c 'select count(*) from persons') people. Switching over."
+people=$(sql -d "$new" -c 'select count(*) from persons')
+if [ "$people" = 0 ]; then
+  runuser -u postgres -- dropdb "$new"
+  echo "There is nobody in that backup. The live database was not touched." >&2
+  exit 1
+fi
+echo "Restored $people people. Switching over."
 
 systemctl stop "$SERVICE"
 trap 'systemctl start "$SERVICE"' EXIT

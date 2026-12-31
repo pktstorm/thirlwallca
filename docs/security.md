@@ -20,6 +20,8 @@ terraform -chdir=terraform/environments/production init
 terraform -chdir=terraform/environments/production plan -var-file=production.tfvars -target=module.network -target=module.cdn -out=security.tfplan
 ```
 
+Terraform asks for `var.db_password`. For the server you have it changes nothing, so any answer will do, but give the real one if you have it. For a new server it becomes the database password.
+
 It should destroy nothing and not mention `aws_instance`. If it does either, stop. Otherwise:
 
 ```bash
