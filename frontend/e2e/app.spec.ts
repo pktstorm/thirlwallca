@@ -321,3 +321,70 @@ test("the map's controls are there on a phone, and open on someone", async ({ pa
   await page.goto(`/map?person=${await familyId(request)}`)
   await expect(page.getByRole("button", { name: "My Journey" })).toHaveAttribute("aria-pressed", "true")
 })
+
+test("half-typed memories stay with the person they are about", async ({ page, request }) => {
+  await signIn(page)
+  const id = await familyId(request)
+  await page.goto(`/person/${id}`)
+  await page.getByRole("button", { name: "Share a Memory" }).click()
+  await page.getByLabel(/^Your memory of/).fill("Only about the first one")
+  await page.locator(`main a[href^="/person/"], section a[href^="/person/"]`).filter({ hasNot: page.locator(`[href="/person/${id}"]`) })
+    .and(page.locator(`a:not([href*="${id}"])`)).first().click()
+  await expect(page).not.toHaveURL(new RegExp(id))
+  await expect(page.getByRole("button", { name: "Share a Memory" })).toBeVisible()
+  await expect(page.getByLabel(/^Your memory of/)).toHaveCount(0)
+})
+
+test("editing a family story twice starts from the latest version, and leaving asks first", async ({ page, request }) => {
+  const made = await request.post(`${API}/family-stories`, {
+    headers: { Authorization: "Bearer test" },
+    data: { title: "The Old Mill", subtitle: "By the beck", content: "First version", category: "place", published: true },
+  })
+  const story: { id: string; slug: string } = await made.json()
+  await signIn(page)
+  await page.goto(`/family-stories/${story.slug}`)
+  const edit = async (from: string, to: string) => {
+    await page.getByRole("link", { name: /edit/i }).or(page.getByRole("button", { name: /edit/i })).first().click()
+    await expect(page.getByLabel("Story Content *")).toHaveValue(from)
+    await page.getByLabel("Story Content *").fill(to)
+  }
+  await edit("First version", "Second version")
+  await page.getByLabel("Subtitle").fill("")
+  await page.getByRole("button", { name: "Save Changes" }).click()
+  await expect(page.getByText("Second version")).toBeVisible()
+  await expect(page.getByText("By the beck")).toHaveCount(0)
+  await edit("Second version", "Third version")
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click()
+  await expect(page.getByLabel("Story Content *")).toHaveValue("Third version")
+})
+
+test("a dropped connection doesn't throw away what is on the screen", async ({ page, request, problems }) => {
+  await signIn(page)
+  await page.goto(`/person/${await familyId(request)}`)
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+  await page.getByRole("button", { name: /edit/i }).first().click()
+  await page.getByLabel("Occupation").fill("Lighthouse keeper")
+  // Saving a home refreshes the page behind the form
+  await page.getByRole("button", { name: "Add Residence" }).click()
+  await page.getByPlaceholder("City").last().fill("Whitby")
+  let refused = 0
+  await page.route("**/api/v1/persons/*", (route) => {
+    refused++
+    return route.abort()
+  })
+  await page.getByRole("button", { name: "Save Residence" }).click()
+  await expect.poll(() => refused, { timeout: 15_000 }).toBeGreaterThanOrEqual(3)
+  await page.waitForTimeout(300)
+  await expect(page.getByLabel("Occupation")).toHaveValue("Lighthouse keeper")
+
+  // The main button also saves a home that is still being typed
+  await page.unroute("**/api/v1/persons/*")
+  await page.getByRole("button", { name: "Add Residence" }).click()
+  await page.getByPlaceholder("Country").last().fill("Scotland")
+  await page.getByRole("button", { name: "Save Changes" }).click()
+  await expect(page.getByLabel("Occupation")).toHaveCount(0)
+  await expect(page.getByText("Lighthouse keeper").first()).toBeVisible()
+  await expect(page.getByText("Scotland").first()).toBeVisible()
+  problems.length = 0
+})

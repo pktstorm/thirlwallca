@@ -228,15 +228,16 @@ export function EditPersonModal({
   }, [])
 
   const saveResidence = useCallback(async () => {
-    if (!residenceForm || !residenceForm.city.trim()) return
+    if (!residenceForm) return true
+    const place = toPlace(residenceForm.city, residenceForm.region, residenceForm.country)
+    if (!place) {
+      toast.error("Say where this home was, or cancel adding it.")
+      return false
+    }
     setResidenceSaving(true)
     try {
       const payload = {
-        place: {
-          city: residenceForm.city.trim(),
-          region: residenceForm.region.trim() || null,
-          country: residenceForm.country.trim() || null,
-        },
+        place,
         from_date: residenceForm.fromDate || null,
         to_date: residenceForm.toDate || null,
         is_current: residenceForm.isCurrent,
@@ -251,8 +252,10 @@ export function EditPersonModal({
       setResidenceForm(null)
       setEditingResidenceId(null)
       toast.success(editingResidenceId ? "Residence updated" : "Residence added")
+      return true
     } catch (err) {
       toast.error(getErrorMessage(err))
+      return false
     } finally {
       setResidenceSaving(false)
     }
@@ -284,6 +287,9 @@ export function EditPersonModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!validate()) return
+
+    // A home still being typed is part of what they are saving
+    if (!(await saveResidence())) return
 
     setSubmitting(true)
     setApiError(null)
@@ -808,7 +814,7 @@ export function EditPersonModal({
                     <button
                       type="button"
                       onClick={saveResidence}
-                      disabled={residenceSaving || !residenceForm.city.trim()}
+                      disabled={residenceSaving || !toPlace(residenceForm.city, residenceForm.region, residenceForm.country)}
                       className="flex-1 flex items-center justify-center gap-1.5 bg-primary-dark text-white rounded-lg py-2 text-sm font-semibold hover:bg-primary hover:text-gray-900 transition-colors disabled:opacity-50"
                     >
                       {residenceSaving ? (

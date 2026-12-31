@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { createFileRoute, Link, useBlocker } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { ArrowLeft, Check, Eye, Image, Loader2, Save } from "lucide-react"
 import { toast } from "sonner"
@@ -10,7 +10,7 @@ import { AppHeader } from "../../components/layout/AppHeader"
 import { EditorsOnly } from "../../components/layout/EditorsOnly"
 import { LoadState } from "../../components/layout/ProblemPage"
 import { StoryTextEditor } from "../../components/story/StoryTextEditor"
-import { confirmDiscard } from "../../components/ui/confirm"
+import { useUnsavedWarning } from "../../lib/useUnsavedWarning"
 import type { Story } from "../../types/story"
 
 export const Route = createFileRoute("/_authenticated/person/$personId_/story-edit")({
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/_authenticated/person/$personId_/story-ed
 })
 
 const AUTOSAVE_MS = 3000
+const RETRY_MS = 30_000
 
 function StoryEditorPage() {
   const { personId } = Route.useParams()
@@ -84,6 +85,7 @@ function StoryForm({ personId, personName, story }: { personId: string; personNa
   const { mutate: save, isPending, isError } = useMutation({
     // One at a time, so a first save can't make two stories
     scope: { id: `story-${personId}` },
+    meta: { showsError: true },
     mutationFn: async (form: Form) => {
       const body = {
         title: form.title.trim(),
@@ -102,14 +104,11 @@ function StoryForm({ personId, personName, story }: { personId: string; personNa
   const autosave = dirty && hasTitle && !form.published && !saved.published && !isPending
   useEffect(() => {
     if (!autosave) return
-    const timer = setTimeout(() => save(form), AUTOSAVE_MS)
+    const timer = setTimeout(() => save(form), isError ? RETRY_MS : AUTOSAVE_MS)
     return () => clearTimeout(timer)
-  }, [autosave, form, save])
+  }, [autosave, form, isError, save])
 
-  useBlocker({
-    shouldBlockFn: async () => dirty && !(await confirmDiscard()),
-    enableBeforeUnload: () => dirty,
-  })
+  useUnsavedWarning(dirty)
 
   return (
     <div className="space-y-8">

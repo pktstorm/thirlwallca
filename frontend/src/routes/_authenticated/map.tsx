@@ -145,7 +145,8 @@ function MapPage() {
 
   const activeYearRange = yearRange ?? yearBounds
   const isLoading = migrationsLoading || locationsLoading || placesLoading
-  const isError = migrationsError || locationsError
+  // A failed refresh is no reason to take away the map already shown
+  const isError = (migrationsError && !migrations) || (locationsError && !locations)
 
   // Compute layer counts
   const explicitMigrationCount = useMemo(() => {

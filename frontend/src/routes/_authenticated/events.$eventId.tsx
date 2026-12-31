@@ -10,7 +10,9 @@ import { cn } from "../../lib/utils"
 import { daysFromNow, formatDay, timeAgo } from "../../lib/dates"
 
 export const Route = createFileRoute("/_authenticated/events/$eventId")({
-  component: EventDetailPage,
+  component: function EventRoute() {
+    return <EventDetailPage key={Route.useParams().eventId} />
+  },
 })
 
 interface EventDetail {

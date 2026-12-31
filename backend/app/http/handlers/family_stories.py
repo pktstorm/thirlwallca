@@ -285,20 +285,11 @@ async def update_family_story(
     if not story:
         raise HTTPException(status_code=404, detail="Story not found.")
 
-    if body.title is not None:
-        story.title = body.title
-    if body.subtitle is not None:
-        story.subtitle = body.subtitle
-    if body.content is not None:
-        story.content = body.content
-    if body.cover_image_url is not None:
-        story.cover_image_url = body.cover_image_url
-    if body.category is not None:
-        story.category = body.category
-    if body.external_url is not None:
-        story.external_url = body.external_url
-    if body.published is not None:
-        story.published = body.published
+    # Null means "take it away", except where there must be something
+    changes = body.model_dump(exclude_unset=True, exclude={"person_ids", "images"})
+    for field, value in changes.items():
+        if value is not None or field in ("subtitle", "cover_image_url", "external_url"):
+            setattr(story, field, value)
 
     # Update person links
     if body.person_ids is not None:

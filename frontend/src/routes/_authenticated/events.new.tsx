@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query"
 import { Save, Loader2 } from "lucide-react"
 import { api } from "../../lib/api"
 import { AppHeader } from "../../components/layout/AppHeader"
+import { useUnsavedWarning } from "../../lib/useUnsavedWarning"
 import { EditorsOnly } from "../../components/layout/EditorsOnly"
 
 export const Route = createFileRoute("/_authenticated/events/new")({
@@ -25,6 +26,10 @@ function NewEventPage() {
   const [isRecurring, setIsRecurring] = useState(false)
   const [recurrenceNote, setRecurrenceNote] = useState("")
 
+  const now = JSON.stringify([title, description, eventDate, endDate, locationText, category, isRecurring, recurrenceNote])
+  const [before] = useState(now)
+  useUnsavedWarning(now !== before)
+
   const createMutation = useMutation({
     mutationFn: async () => {
       const res = await api.post("/events", {
@@ -37,7 +42,7 @@ function NewEventPage() {
       return res.data
     },
     onSuccess: (data) => {
-      navigate({ to: "/events/$eventId", params: { eventId: data.id } } as any)
+      void navigate({ to: "/events/$eventId", params: { eventId: data.id }, ignoreBlocker: true })
     },
   })
 

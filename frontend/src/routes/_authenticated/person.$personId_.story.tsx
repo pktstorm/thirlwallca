@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { BookOpen, TreePine } from "lucide-react"
 import { personQuery, publishedStoryQuery, timelineEventsQuery } from "../../lib/personQueries"
 import { usePageTitle } from "../../lib/pageTitle"
+import { LoadState } from "../../components/layout/ProblemPage"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { StoryContent } from "../../components/story/StoryContent"
@@ -17,7 +18,9 @@ import type { TimelineEventApiResponse } from "../../components/story/TimelineSe
 export const Route = createFileRoute(
   "/_authenticated/person/$personId_/story",
 )({
-  component: StoryPage,
+  component: function StoryRoute() {
+    return <StoryPage key={Route.useParams().personId} />
+  },
 })
 
 const mapTimeline = (events: TimelineEventApiResponse[]) => events.map(mapApiTimelineEvent)
@@ -34,7 +37,6 @@ function StoryPage() {
   const {
     data: person,
     isLoading: personLoading,
-    isError: personError,
     error: personErrorObj,
   } = useQuery(personQuery(personId))
 
@@ -42,6 +44,8 @@ function StoryPage() {
   const {
     data: story,
     isLoading: storyLoading,
+    error: storyError,
+    refetch: refetchStory,
   } = useQuery(publishedStoryQuery(personId))
 
   // ── Fetch timeline events ──
@@ -68,7 +72,7 @@ function StoryPage() {
   }
 
   // ── Error state ──
-  if (personError || !person) {
+  if (!person) {
     return (
       <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
         <AppHeader />
@@ -122,7 +126,8 @@ function StoryPage() {
                 </div>
               )}
 
-              {!isContentLoading && !story && (
+              {!story && storyError && <LoadState error={storyError} onRetry={() => void refetchStory()} what="the life story" />}
+              {!isContentLoading && !story && !storyError && (
                 <div className="parchment-card rounded-xl p-8 text-center">
                   <BookOpen className="h-10 w-10 text-sage-400 dark:text-dark-text-muted mx-auto mb-3" />
                   <p className="text-sage-400 dark:text-dark-text-muted text-sm font-medium">

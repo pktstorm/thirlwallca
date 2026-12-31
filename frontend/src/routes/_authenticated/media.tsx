@@ -74,7 +74,7 @@ type NeedsInfoFilter = "" | "needs_date" | "needs_tags" | "needs_title" | "needs
 function MediaGalleryPage() {
   const [activeFilter, setActiveFilter] = useState<MediaFilterType>("all")
   const [sortBy, setSortBy] = useState<MediaSortOption>("chronological")
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [opened, setOpened] = useState<Media | null>(null)
   const [needsInfo, setNeedsInfo] = useState<NeedsInfoFilter>("")
   const user = useAuthStore((s) => s.user)
   const canEdit = user?.role === "admin" || user?.role === "editor"
@@ -114,7 +114,8 @@ function MediaGalleryPage() {
     [rawMedia],
   )
 
-  const selectedMedia = mediaItems.find((m) => m.id === selectedId)
+  // Stays open when a change means the filter no longer finds it
+  const selectedMedia = opened && (mediaItems.find((m) => m.id === opened.id) ?? opened)
 
   // Sort client-side
   const sortedMedia = useMemo(() => {
@@ -230,12 +231,12 @@ function MediaGalleryPage() {
             <>
               <MasonryGrid>
                 {sortedMedia.map((item) => (
-                  <MediaCard key={item.id} media={item} onClick={(m) => setSelectedId(m.id)} />
+                  <MediaCard key={item.id} media={item} onClick={setOpened} />
                 ))}
               </MasonryGrid>
 
               {selectedMedia && (
-                <MediaDetailModal media={selectedMedia} onClose={() => setSelectedId(null)} />
+                <MediaDetailModal media={selectedMedia} onClose={() => setOpened(null)} />
               )}
 
               {/* Load More */}

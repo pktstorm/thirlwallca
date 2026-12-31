@@ -1,7 +1,9 @@
 import { useState, useRef, useCallback } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { isAxiosError } from "axios"
 import { X, Upload, Loader2, Plus, Search, MapPin, Calendar, FileText } from "lucide-react"
 import { api, getErrorMessage } from "../../lib/api"
+import { createLocation, toPlace } from "../../lib/place"
 import { useAuthStore } from "../../stores/authStore"
 import { Modal, ModalClose, ModalTitle } from "../ui/modal"
 
@@ -30,6 +32,7 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
   const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  const savedId = useRef<string | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [title, setTitle] = useState("")
@@ -71,12 +74,14 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
     const f = e.target.files?.[0]
     if (!f) return
     setFile(f)
+    savedId.current = null
     if (preview) URL.revokeObjectURL(preview)
     setPreview(URL.createObjectURL(f))
   }, [preview])
 
   const resetForm = useCallback(() => {
     setFile(null)
+    savedId.current = null
     if (preview) URL.revokeObjectURL(preview)
     setPreview(null)
     setTitle("")
@@ -99,54 +104,57 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
     setUploadProgress(0)
 
     try {
-      // 1. Get presigned URL
-      const { data: uploadData } = await api.post("/media/upload-url", {
-        filename: file.name,
-        content_type: file.type,
-      })
-
-      // 2. Upload to S3
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest()
-        xhr.open("PUT", uploadData.upload_url)
-        xhr.setRequestHeader("Content-Type", file.type)
-        xhr.upload.onprogress = (ev) => {
-          if (ev.lengthComputable) setUploadProgress(Math.round((ev.loaded / ev.total) * 100))
-        }
-        xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed: ${xhr.status}`))
-        xhr.onerror = () => reject(new Error("Upload failed"))
-        xhr.send(file)
-      })
-
-      // 3. Resolve location if provided
-      let locationId: string | null = null
-      if (locationCity.trim()) {
-        const locRes = await api.post("/locations", {
-          name: locationCity.trim(),
-          region: locationRegion.trim() || null,
-          country: locationCountry.trim() || null,
-        })
-        locationId = locRes.data.id
-      }
-
-      // 4. Create media record
-      const { data: media } = await api.post("/media", {
+      const place = toPlace(locationCity, locationRegion, locationCountry)
+      const details = {
         title: title.trim() || file.name,
         description: description.trim() || null,
-        media_type: mediaTypeOf(file),
-        s3_key: uploadData.s3_key,
-        file_size_bytes: file.size,
         date_taken: dateTaken || null,
         date_taken_approx: dateApprox,
-        location_id: locationId,
-      })
-
-      // 5. Tag persons
-      for (const pid of personIds) {
-        await api.post(`/media/${media.id}/tag`, { person_id: pid })
+        location_id: place && (await createLocation(place)),
       }
 
-      // 6. Invalidate and close
+      if (savedId.current) {
+        // Only the tags failed last time, so don't add the file again
+        await api.put(`/media/${savedId.current}`, details)
+      } else {
+        // 1. Get presigned URL
+        const { data: uploadData } = await api.post("/media/upload-url", {
+          filename: file.name,
+          content_type: file.type,
+        })
+
+        // 2. Upload to S3
+        await new Promise<void>((resolve, reject) => {
+          const xhr = new XMLHttpRequest()
+          xhr.open("PUT", uploadData.upload_url)
+          xhr.setRequestHeader("Content-Type", file.type)
+          xhr.upload.onprogress = (ev) => {
+            if (ev.lengthComputable) setUploadProgress(Math.round((ev.loaded / ev.total) * 100))
+          }
+          xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed: ${xhr.status}`))
+          xhr.onerror = () => reject(new Error("Upload failed"))
+          xhr.send(file)
+        })
+
+        // 3. Create media record
+        const { data: media } = await api.post("/media", {
+          ...details,
+          media_type: mediaTypeOf(file),
+          s3_key: uploadData.s3_key,
+          file_size_bytes: file.size,
+        })
+        savedId.current = media.id
+      }
+
+      // 4. Tag persons
+      for (const pid of personIds) {
+        await api.post(`/media/${savedId.current}/tag`, { person_id: pid }).catch((err: unknown) => {
+          // Tagged by an earlier try
+          if (!(isAxiosError(err) && err.response?.status === 409)) throw err
+        })
+      }
+
+      // 5. Invalidate and close
       queryClient.invalidateQueries({ queryKey: ["person-media"] })
       queryClient.invalidateQueries({ queryKey: ["media"] })
       resetForm()

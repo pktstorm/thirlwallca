@@ -4,6 +4,7 @@ import { X, RotateCw, RotateCcw, Save, Trash2, Calendar, FileText, Users, Plus, 
 import { api } from "../../lib/api"
 import { useAuthStore } from "../../stores/authStore"
 import type { Media } from "../../types/media"
+import { createLocation, samePlace, toPlace } from "../../lib/place"
 import { formatDay, timeAgo } from "../../lib/dates"
 import { Modal, ModalClose, ModalTitle } from "../ui/modal"
 import { confirm } from "../ui/confirm"
@@ -68,18 +69,10 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      // Create or find location if city is provided
-      let locationId = locationCity.trim() ? media.locationId : null
-      const place = [locationCity, locationRegion, locationCountry].map((part) => part.trim())
-      const before = [location?.name, location?.region, location?.country].map((part) => part ?? "")
-      if (locationCity.trim() && place.join("|") !== before.join("|")) {
-        const locRes = await api.post("/locations", {
-          name: locationCity.trim(),
-          region: locationRegion.trim() || null,
-          country: locationCountry.trim() || null,
-        })
-        locationId = locRes.data.id
-      }
+      // Only a changed place makes a new one
+      const place = toPlace(locationCity, locationRegion, locationCountry)
+      const before = toPlace(location?.name ?? "", location?.region ?? "", location?.country ?? "")
+      const locationId = samePlace(place, before) ? media.locationId : place && (await createLocation(place))
 
       await api.put(`/media/${media.id}`, {
         title: title.trim() || null,
