@@ -537,6 +537,8 @@ async def delete_user(
         raise HTTPException(status_code=404, detail="User not found.")
 
     user_label, user_email = user.display_name, user.email
+    # Read by auth/cognito.py, so a token they still hold can't make them a new account
+    details = {"cognito_sub": user.cognito_sub}
 
     # Database first: if it refuses, their sign-in is still intact
     await _detach_user(db, user)
@@ -545,7 +547,7 @@ async def delete_user(
     await db.delete(user)
     await db.flush()
     await log_audit(db, user=current_user, action="delete", entity_type="user",
-                    entity_id=user_id, entity_label=user_label)
+                    entity_id=user_id, entity_label=user_label, details=details)
     await db.flush()
 
     if settings.cognito_user_pool_id:

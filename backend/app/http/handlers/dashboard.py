@@ -5,13 +5,15 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import select, func, extract
+from sqlalchemy import String, cast, extract, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.cognito import get_current_user
 from app.deps import get_db
 from app.domain.enums import UserRole
 from app.domain.models import (
+    FamilyEvent,
+    FamilyStory,
     User,
     Person,
     Relationship,
@@ -32,6 +34,7 @@ ACTIVITY = {
     "person", "story", "family_story", "media", "memory", "comment", "family_event",
     "family_question", "family_answer", "family_tradition", "historical_record", "timeline_event",
 }
+DRAFTABLE = {"story": Story, "family_story": FamilyStory, "family_event": FamilyEvent}
 
 
 # ---------------------------------------------------------------------------
@@ -218,15 +221,27 @@ async def get_dashboard(
 
     recent_activity: list[dict[str, Any]] = []
 
-    audit_result = await db.execute(
-        select(AuditLog)
+    latest = (
+        select(AuditLog.id)
         .where(
             AuditLog.created_at >= thirty_days_ago,
             AuditLog.entity_type.in_(ACTIVITY),
             AuditLog.action.in_(("create", "update")),
+            # Drafts are nobody else's business, nor their titles once deleted
+            *(
+                or_(
+                    AuditLog.entity_type != kind,
+                    AuditLog.entity_id.in_(select(cast(model.id, String)).where(model.published.is_(True))),
+                )
+                for kind, model in DRAFTABLE.items()
+            ),
         )
-        .order_by(AuditLog.created_at.desc())
-        .limit(20)
+        # Stories save themselves as they are written: one line each is enough
+        .distinct(AuditLog.user_id, AuditLog.entity_type, AuditLog.entity_id)
+        .order_by(AuditLog.user_id, AuditLog.entity_type, AuditLog.entity_id, AuditLog.created_at.desc())
+    )
+    audit_result = await db.execute(
+        select(AuditLog).where(AuditLog.id.in_(latest)).order_by(AuditLog.created_at.desc()).limit(20)
     )
     audit_logs = audit_result.scalars().all()
 
@@ -264,7 +279,7 @@ async def get_dashboard(
 
         recent_stories = await db.execute(
             select(Story)
-            .where(Story.created_at >= thirty_days_ago)
+            .where(Story.created_at >= thirty_days_ago, Story.published.is_(True))
             .order_by(Story.created_at.desc())
             .limit(10)
         )

@@ -25,7 +25,9 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 LASTS_SECONDS = 7 * 24 * 3600
+# Before Terraform has made the key there is no hurry; after AWS stumbles there is
 LOOK_AGAIN_SECONDS = 600
+RETRY_SECONDS = 5
 
 COOKIES = ("CloudFront-Policy", "CloudFront-Signature", "CloudFront-Key-Pair-Id")
 
@@ -36,28 +38,34 @@ class Key(NamedTuple):
 
 
 _key: Key | None = None
-_looked_at: float | None = None
+_look_again_at = 0.0
+_loading = asyncio.Lock()
 
 
-def _load() -> Key | None:
+def _load() -> tuple[Key | None, int]:
+    """The key, or how long to wait before asking again."""
     try:
         ssm = boto3.client("ssm", region_name=settings.aws_region)
         saved = json.loads(ssm.get_parameter(Name=settings.media_key_parameter, WithDecryption=True)["Parameter"]["Value"])
         private = serialization.load_pem_private_key(saved["private_key"].encode(), password=None)
         assert isinstance(private, rsa.RSAPrivateKey)
-        return Key(saved["key_id"], private)
+        return Key(saved["key_id"], private), 0
     except (BotoCoreError, ClientError, ValueError, KeyError, AssertionError) as exc:
-        logger.info("No key for signing photo cookies: %s", type(exc).__name__)
-        return None
+        missing = isinstance(exc, ClientError) and exc.response["Error"]["Code"] == "ParameterNotFound"
+        logger.log(logging.INFO if missing else logging.WARNING, "No key for signing photo cookies: %r", exc)
+        return None, LOOK_AGAIN_SECONDS if missing else RETRY_SECONDS
 
 
 async def _get_key() -> Key | None:
-    global _key, _looked_at
+    global _key, _look_again_at
     if not settings.cognito_user_pool_id:  # not in production
         return None
-    if _key is None and (_looked_at is None or time.monotonic() - _looked_at > LOOK_AGAIN_SECONDS):
-        _looked_at = time.monotonic()
-        _key = await asyncio.to_thread(_load)
+    if _key is None:
+        # Everyone arriving meanwhile waits for the same answer
+        async with _loading:
+            if _key is None and time.monotonic() >= _look_again_at:
+                _key, wait = await asyncio.to_thread(_load)
+                _look_again_at = time.monotonic() + wait
     return _key
 
 
