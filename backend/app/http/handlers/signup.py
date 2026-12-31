@@ -28,6 +28,7 @@ from app.http.schemas.signup import (
     RequestSetupLinkBody,
 )
 from app.http.schemas.auth import TokenResponse
+from app.services.audit_service import log_audit
 from app.services.attempts import signup_code_attempts
 from app.services.setup_link_service import (
     find_signup_request,
@@ -53,6 +54,10 @@ async def request_access(
 
     user = await find_user(db, email)
     req = await find_signup_request(db, email)
+
+    # Before looking anyone up, so a wrong code gets the same answer for every address
+    if body.signup_code:
+        await _check_code(body.signup_code, db)
 
     # A code skips the approval, but only for a new address: anyone can type
     # someone else's, and their link must only ever go to their inbox.
@@ -83,30 +88,44 @@ ANSWER = (
 )
 
 
+def _usable(code: str):
+    now = datetime.now(timezone.utc)
+    return (
+        func.upper(SignupCode.code) == code.strip().upper(),
+        SignupCode.is_active.is_(True),
+        or_(SignupCode.expires_at.is_(None), SignupCode.expires_at > now),
+        or_(SignupCode.max_uses.is_(None), SignupCode.use_count < SignupCode.max_uses),
+    )
+
+
+def _wrong_code() -> HTTPException:
+    return HTTPException(
+        status_code=400,
+        detail="That code doesn't work. Check it, or leave it empty and someone will approve you.",
+    )
+
+
+async def _check_code(code: str, db: AsyncSession) -> None:
+    signup_code_attempts.check()
+    if not (await db.execute(select(SignupCode.id).where(*_usable(code)))).first():
+        signup_code_attempts.failed()
+        raise _wrong_code()
+
+
 async def _join_with_code(body: RequestAccessBody, email: str, req: SignupRequest | None, db: AsyncSession) -> dict:
     """Approve someone straight away because they have a signup code."""
-    signup_code_attempts.check()
     now = datetime.now(timezone.utc)
     # Checked and counted in one step, so two people can't share the last use
     used = await db.execute(
         update(SignupCode)
-        .where(
-            func.upper(SignupCode.code) == body.signup_code.strip().upper(),
-            SignupCode.is_active.is_(True),
-            or_(SignupCode.expires_at.is_(None), SignupCode.expires_at > now),
-            or_(SignupCode.max_uses.is_(None), SignupCode.use_count < SignupCode.max_uses),
-        )
+        .where(*_usable(body.signup_code))
         .values(use_count=SignupCode.use_count + 1)
         .returning(SignupCode.role)
         .execution_options(synchronize_session=False)
     )
     role = used.scalars().first()
     if role is None:
-        signup_code_attempts.failed()
-        raise HTTPException(
-            status_code=400,
-            detail="That code doesn't work. Check it, or leave it empty and someone will approve you.",
-        )
+        raise _wrong_code()  # someone else has just taken the last use
 
     if settings.cognito_user_pool_id:
         client = boto3.client("cognito-idp", region_name=settings.cognito_region)
@@ -309,13 +328,8 @@ async def complete_onboard(
     # Create or update the User record in our database
     user = await find_user(db, email)
 
-    # Determine the role: use Cognito custom:role (set by signup code) or default to VIEWER
-    assigned_role = UserRole.VIEWER
-    if settings.cognito_user_pool_id and cognito_role:
-        try:
-            assigned_role = UserRole(cognito_role)
-        except ValueError:
-            pass
+    # A signup code can make an editor. Old ones could make an admin; not any more.
+    assigned_role = UserRole.EDITOR if cognito_role == UserRole.EDITOR.value else UserRole.VIEWER
 
     if not user:
         user = User(
@@ -328,8 +342,11 @@ async def complete_onboard(
         db.add(user)
     else:
         user.cognito_sub = cognito_sub
-        if body.linked_person_id:
+        # Being linked lets you edit that person, so a password link mustn't change it
+        if body.linked_person_id and user.linked_person_id is None:
             user.linked_person_id = body.linked_person_id
+            await log_audit(db, user=user, action="link", entity_type="user", entity_id=user.id,
+                            entity_label=user.display_name, details={"person_id": str(body.linked_person_id)})
 
     # Retire this link and any others still outstanding for the same person
     await db.execute(

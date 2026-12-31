@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.deps import get_db
 from app.domain.enums import UserRole
-from app.domain.models import User
+from app.domain.models import AuditLog, User
 from app.services.change_log import act_as
 
 logger = logging.getLogger(__name__)
@@ -167,7 +167,20 @@ async def _get_or_create_user(
         await db.flush()
         return user
 
-    # Auto-create user on first login
+    # Their token outlives them by up to an hour, and must not bring them back
+    deleted = await db.execute(
+        select(AuditLog.id)
+        .where(
+            AuditLog.entity_type == "user",
+            AuditLog.action == "delete",
+            AuditLog.details["cognito_sub"].astext == cognito_sub,
+        )
+        .limit(1)
+    )
+    if deleted.first():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This account has been removed.")
+
+    # Auto-create user on first login: `make invite-user` relies on this
     display_name = name_claim if name_claim else email.split("@")[0]
     user = User(
         cognito_sub=cognito_sub,
@@ -182,7 +195,14 @@ async def _get_or_create_user(
             db.add(user)
     except IntegrityError:
         # Another request from the same first sign-in got there first
-        user = (await db.execute(select(User).where(User.cognito_sub == cognito_sub))).scalars().one()
+        user = (await db.execute(select(User).where(User.cognito_sub == cognito_sub))).scalars().first()
+        if user is None:
+            # The address belongs to an earlier sign-in. Never join them up here:
+            # choosing a password from an emailed link does that safely.
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Your sign-in has changed. On the sign-in page, choose “First time signing in, or forgot your password?”.",
+            ) from None
     return user
 
 

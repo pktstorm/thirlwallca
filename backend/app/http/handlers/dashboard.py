@@ -5,13 +5,15 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import select, func, extract
+from sqlalchemy import String, cast, extract, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.cognito import get_current_user
 from app.deps import get_db
 from app.domain.enums import UserRole
 from app.domain.models import (
+    FamilyEvent,
+    FamilyStory,
     User,
     Person,
     Relationship,
@@ -32,6 +34,7 @@ ACTIVITY = {
     "person", "story", "family_story", "media", "memory", "comment", "family_event",
     "family_question", "family_answer", "family_tradition", "historical_record", "timeline_event",
 }
+DRAFTABLE = {"story": Story, "family_story": FamilyStory, "family_event": FamilyEvent}
 
 
 # ---------------------------------------------------------------------------
@@ -213,70 +216,50 @@ async def get_dashboard(
                 "detail": f"Married on this day in {rel.marriage_date.year}" if rel.marriage_date else "Married on this day",
             })
 
-    # --- Recent Activity (from audit logs if available, else from entity tables) ---
+    # --- Recent Activity ---
     from app.domain.models import AuditLog
 
     recent_activity: list[dict[str, Any]] = []
 
-    audit_result = await db.execute(
-        select(AuditLog)
+    latest = (
+        select(AuditLog.id)
         .where(
             AuditLog.created_at >= thirty_days_ago,
             AuditLog.entity_type.in_(ACTIVITY),
             AuditLog.action.in_(("create", "update")),
+            # Drafts are nobody else's business, nor their titles once deleted
+            *(
+                or_(
+                    AuditLog.entity_type != kind,
+                    AuditLog.entity_id.in_(select(cast(model.id, String)).where(model.published.is_(True))),
+                )
+                for kind, model in DRAFTABLE.items()
+            ),
         )
-        .order_by(AuditLog.created_at.desc())
-        .limit(20)
+        # Stories save themselves as they are written: one line each is enough
+        .distinct(AuditLog.user_id, AuditLog.entity_type, AuditLog.entity_id)
+        .order_by(AuditLog.user_id, AuditLog.entity_type, AuditLog.entity_id, AuditLog.created_at.desc())
+    )
+    audit_result = await db.execute(
+        select(AuditLog).where(AuditLog.id.in_(latest)).order_by(AuditLog.created_at.desc()).limit(20)
     )
     audit_logs = audit_result.scalars().all()
 
-    if audit_logs:
-        for log in audit_logs:
-            label = ""
-            if log.user_name and log.entity_label:
-                label = f"{log.user_name} {log.action}d {log.entity_label}"
-            elif log.entity_label:
-                label = f"{log.entity_label} was {log.action}d"
-            else:
-                label = f"{log.action.capitalize()} {log.entity_type}"
+    for log in audit_logs:
+        label = ""
+        if log.user_name and log.entity_label:
+            label = f"{log.user_name} {log.action}d {log.entity_label}"
+        elif log.entity_label:
+            label = f"{log.entity_label} was {log.action}d"
+        else:
+            label = f"{log.action.capitalize()} {log.entity_type}"
 
-            recent_activity.append({
-                "type": log.entity_type,
-                "id": log.entity_id or str(log.id),
-                "label": label,
-                "created_at": log.created_at,
-            })
-    else:
-        # Fallback: use entity tables if no audit logs yet
-        recent_persons = await db.execute(
-            select(Person)
-            .where(Person.created_at >= thirty_days_ago)
-            .order_by(Person.created_at.desc())
-            .limit(10)
-        )
-        for p in recent_persons.scalars().all():
-            recent_activity.append({
-                "type": "person",
-                "id": str(p.id),
-                "label": f"{p.first_name} {p.last_name} was added",
-                "created_at": p.created_at,
-            })
-
-        recent_stories = await db.execute(
-            select(Story)
-            .where(Story.created_at >= thirty_days_ago)
-            .order_by(Story.created_at.desc())
-            .limit(10)
-        )
-        for s in recent_stories.scalars().all():
-            recent_activity.append({
-                "type": "story",
-                "id": str(s.id),
-                "label": f"Story published: {s.title}",
-                "created_at": s.created_at,
-            })
-
-        recent_activity.sort(key=lambda x: x["created_at"], reverse=True)
+        recent_activity.append({
+            "type": log.entity_type,
+            "id": log.entity_id or str(log.id),
+            "label": label,
+            "created_at": log.created_at,
+        })
 
     # --- Family Stats ---
     total_persons = (await db.execute(select(func.count()).select_from(Person))).scalar() or 0

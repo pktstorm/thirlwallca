@@ -14,11 +14,11 @@ import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import HTTPException
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import or_, select
+from sqlalchemy import Column, ColumnElement, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.domain.models import Media, Person
+from app.domain.models import Base
 
 logger = logging.getLogger(__name__)
 
@@ -82,17 +82,38 @@ def type_of(key: str) -> str | None:
     return next((mime for mime, ext in FILES.items() if ext == ending), None)
 
 
+def _columns_with_files() -> list[tuple[Column, bool]]:
+    """Every column that can point at a file, and whether it holds an address rather than a key."""
+    return [
+        (column, not column.name.endswith("s3_key"))
+        for table in Base.metadata.tables.values()
+        for column in table.columns
+        if column.name.endswith(("s3_key", "image_url", "photo_url"))
+    ]
+
+
+def _points_at(column: Column, is_address: bool, key: str) -> ColumnElement[bool]:
+    # Pictures can be typed in as a whole address, so only the end is certain
+    return column.endswith(f"/media/{key}", autoescape=True) if is_address else column == key
+
+
 async def unused_keys(db: AsyncSession, *keys: str | None) -> list[str]:
     """The keys nothing points at any more. Call after flushing the change."""
     unused = []
     for key in filter(None, keys):
-        in_use = await db.execute(
-            select(Media.id).where(or_(Media.s3_key == key, Media.thumbnail_s3_key == key)).limit(1)
-        )
-        as_profile = await db.execute(select(Person.id).where(Person.profile_photo_url == f"/media/{key}").limit(1))
-        if not in_use.first() and not as_profile.first():
+        used = [exists().where(_points_at(column, address, key)) for column, address in _columns_with_files()]
+        if not await db.scalar(select(or_(*used))):
             unused.append(key)
     return unused
+
+
+async def replace_key(db: AsyncSession, old: str, new: str) -> None:
+    """Point everything that shows one file at another."""
+    for column, address in _columns_with_files():
+        value = func.replace(column, old, new) if address else new
+        await db.execute(
+            update(column.table).where(_points_at(column, address, old)).values({column.name: value})
+        )
 
 
 def delete_files(keys: list[str]) -> None:

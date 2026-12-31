@@ -213,11 +213,7 @@ async def rotate_media(
     media.s3_key, (media.width, media.height) = await storage.rotate_image(old_key, degrees)
     # A thumbnail would still be the old way up; the photo itself is used without one
     media.thumbnail_s3_key = None
-    await db.execute(
-        update(Person)
-        .where(Person.profile_photo_url == f"/media/{old_key}")
-        .values(profile_photo_url=f"/media/{media.s3_key}")
-    )
     await db.flush()
+    await storage.replace_key(db, old_key, media.s3_key)
     background.add_task(storage.delete_files, await storage.unused_keys(db, old_key, old_thumbnail))
     return {"s3_key": media.s3_key, "width": media.width, "height": media.height}
