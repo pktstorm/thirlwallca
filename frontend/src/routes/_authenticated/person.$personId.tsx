@@ -33,6 +33,7 @@ import { api, getErrorMessage } from "../../lib/api"
 import { formatDay, yearOf } from "../../lib/dates"
 import { personMediaQuery, personQuery, publishedStoryQuery, timelineEventsQuery } from "../../lib/personQueries"
 import { usePageTitle } from "../../lib/pageTitle"
+import { LoadState } from "../../components/layout/ProblemPage"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { Breadcrumbs } from "../../components/layout/Breadcrumbs"
 import { useAuthStore } from "../../stores/authStore"
@@ -54,7 +55,10 @@ import { MediaThumbnail } from "../../components/media/MediaView"
 const LifePathMap = lazy(() => import("../../components/map/LifePathMap").then((m) => ({ default: m.LifePathMap })))
 
 export const Route = createFileRoute("/_authenticated/person/$personId")({
-  component: PersonProfilePage,
+  // Keyed, so nothing half-typed about one person is saved to the next
+  component: function PersonRoute() {
+    return <PersonProfilePage key={Route.useParams().personId} />
+  },
 })
 
 // ── API response types (snake_case) ──
@@ -275,12 +279,11 @@ function PersonProfilePage() {
   const {
     data: person,
     isLoading: personLoading,
-    isError: personError,
     error: personErrorObj,
   } = useQuery(personQuery(personId))
 
   // Fetch relationships for this person
-  const { data: relationships } = useQuery({
+  const { data: relationships, error: relationshipsError, refetch: refetchRelationships } = useQuery({
     queryKey: ["relationships", personId],
     queryFn: async () => {
       const res = await api.get<RelationshipApiResponse[]>("/relationships", {
@@ -295,7 +298,7 @@ function PersonProfilePage() {
   const { data: mediaItems } = useQuery(personMediaQuery(personId))
 
   // Fetch published story for this person
-  const { data: story, isLoading: storyLoading } = useQuery(publishedStoryQuery(personId))
+  const { data: story, isLoading: storyLoading, error: storyError, refetch: refetchStory } = useQuery(publishedStoryQuery(personId))
 
   // Fetch residences
   const { data: residences } = useQuery<ResidenceApiResponse[]>({
@@ -417,7 +420,7 @@ function PersonProfilePage() {
       ].filter((id) => id !== personId)
     : []
 
-  const { data: relatedPersons } = useQuery({
+  const { data: relatedPersons, error: relatedError, refetch: refetchRelated } = useQuery({
     queryKey: ["relatedPersons", personId, relatedPersonIds],
     queryFn: async () => {
       const results = await Promise.all(
@@ -462,7 +465,7 @@ function PersonProfilePage() {
   }
 
   // ── Error ──
-  if (personError || !person) {
+  if (!person) {
     return (
       <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
         <AppHeader />
@@ -793,10 +796,11 @@ function PersonProfilePage() {
                   onAddRelationship={() => setAddRelOpen(true)}
                 />
               ) : (
-                <div className="bg-white/70 dark:bg-dark-card/70 backdrop-blur-sm border border-sage-200 dark:border-dark-border rounded-xl p-6 text-center shadow-sm">
-                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                  <p className="text-sage-400 dark:text-dark-text-muted text-sm">Loading relationships...</p>
-                </div>
+                <LoadState
+                  error={relationshipsError ?? relatedError}
+                  onRetry={() => void (relationshipsError ? refetchRelationships() : refetchRelated())}
+                  what="the family"
+                />
               )}
             </section>
 
@@ -839,7 +843,8 @@ function PersonProfilePage() {
                   </div>
                 </Link>
               )}
-              {!storyLoading && !story && (
+              {!story && storyError && <LoadState error={storyError} onRetry={() => void refetchStory()} what="the life story" />}
+              {!storyLoading && !story && !storyError && (
                 <div className="bg-white/70 dark:bg-dark-card/70 border border-sage-200 dark:border-dark-border rounded-xl p-8 text-center shadow-sm">
                   <BookOpen className="h-10 w-10 text-sage-400 mx-auto mb-3" />
                   <p className="text-sage-400 text-sm font-medium">No published story yet</p>

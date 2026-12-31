@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { ExternalLink, User, ArrowLeft, Edit, Loader2 } from "lucide-react"
 import { api } from "../../lib/api"
+import { LoadState } from "../../components/layout/ProblemPage"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 
@@ -23,7 +24,7 @@ function FamilyStoryDetailPage() {
   const user = useAuthStore((s) => s.user)
   const canEdit = user?.role === "admin" || user?.role === "editor"
 
-  const { data: story, isLoading } = useQuery<StoryDetail>({
+  const { data: story, isLoading, error, refetch } = useQuery<StoryDetail>({
     queryKey: ["family-story", storyId],
     queryFn: async () => {
       const res = await api.get(`/family-stories/${storyId}`)
@@ -47,7 +48,7 @@ function FamilyStoryDetailPage() {
       <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
         <AppHeader />
         <div className="flex items-center justify-center h-screen">
-          <p className="text-sage-400">Story not found.</p>
+          <LoadState error={error ?? new Error("It may have been removed.")} onRetry={() => void refetch()} what="this story" />
         </div>
       </div>
     )

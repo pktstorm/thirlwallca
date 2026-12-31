@@ -10,15 +10,15 @@ export const api = axios.create({
 })
 
 api.interceptors.request.use(async (config) => {
+  let session
   try {
-    const session = await fetchAuthSession()
-    const token = session.tokens?.idToken?.toString()
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
+    session = await fetchAuthSession()
   } catch {
-    // No session — request will go without auth header
+    // The session couldn't be renewed. Asking without it would look like being signed out.
+    throw new axios.AxiosError("Couldn't renew the session", axios.AxiosError.ERR_NETWORK, config)
   }
+  const token = session.tokens?.idToken?.toString()
+  if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 

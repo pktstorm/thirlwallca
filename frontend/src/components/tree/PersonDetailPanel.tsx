@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { MediaThumbnail } from "../media/MediaView"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import {
@@ -359,18 +360,18 @@ export function PersonDetailPanel({ personId, onClose, onCenterOnTree }: PersonD
                 {mediaItems && mediaItems.length > 0 ? (
                   <>
                     {mediaItems.slice(0, 10).map((item) => (
-                      <img
+                      <button
                         key={item.id}
-                        src={`/media/${item.s3_key}`}
-                        alt={item.title ?? "Photo"}
-                        className="w-20 h-20 rounded-lg border border-sage-200 dark:border-dark-border object-cover flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-primary transition-all"
+                        className="w-20 h-20 rounded-lg border border-sage-200 dark:border-dark-border overflow-hidden flex-shrink-0 hover:ring-2 hover:ring-primary transition-all"
                         onClick={() =>
                           navigate({
                             to: "/person/$personId",
                             params: { personId: person.id },
                           } as never)
                         }
-                      />
+                      >
+                        <MediaThumbnail url={`/media/${item.s3_key}`} title={item.title} mediaType={item.media_type} className="h-full w-full" />
+                      </button>
                     ))}
                   </>
                 ) : (

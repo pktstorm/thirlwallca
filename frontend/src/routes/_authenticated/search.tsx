@@ -102,9 +102,9 @@ function SearchPage() {
 
   // Sync URL param -> store on mount / URL change
   useEffect(() => {
-    if (q !== undefined && q !== query) {
-      setQuery(q)
-      setInputValue(q)
+    if ((q ?? "") !== query) {
+      setQuery(q ?? "")
+      setInputValue(q ?? "")
     }
   }, [q, query, setQuery])
 
