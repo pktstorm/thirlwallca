@@ -179,6 +179,7 @@ deploy-be: ## Deploy backend to EC2 (rsync + migrate + restart)
 		backend/ ec2-user@$(EC2_IP):~/app/
 	ssh -i ~/.ssh/thirlwall-key.pem ec2-user@$(EC2_IP) '\
 		cd ~/app && \
+		export POETRY_VIRTUALENVS_IN_PROJECT=true && \
 		poetry install --no-interaction --no-root && \
 		poetry run alembic upgrade head && \
 		sudo systemctl restart thirlwall-api'
@@ -310,7 +311,7 @@ backup-install: ## Install the nightly database backup on the server and run it 
 
 backup-now: ## Back up the production database now
 	@set -e; ip=$$($(TF_OUTPUT) ec2_public_ip); \
-	ssh -i $(SERVER_KEY) ec2-user@$$ip 'sudo systemctl start thirlwall-backup.service; result=$$?; sudo journalctl -u thirlwall-backup -n 5 --no-pager -o cat; exit $$result'
+	ssh -i $(SERVER_KEY) ec2-user@$$ip 'sudo systemctl reset-failed thirlwall-backup.service 2>/dev/null; sudo systemctl start thirlwall-backup.service; result=$$?; sudo journalctl -u thirlwall-backup -n 5 --no-pager -o cat; exit $$result'
 
 backup-media: ## Copy existing photos to the backup (new ones are copied automatically)
 	@set -e; bucket=$$($(TF_OUTPUT) media_backup_bucket); test -n "$$bucket"; \
@@ -347,4 +348,5 @@ restore-production: ## Replace the live database with a backup (FILE required)
 	@printf 'This replaces the LIVE family database with %s.\nType restore to continue: ' "$(FILE)"; read -r answer; test "$$answer" = restore
 	@set -e; ip=$$($(TF_OUTPUT) ec2_public_ip); \
 	scp -i $(SERVER_KEY) "$(FILE)" ec2-user@$$ip:restore.dump; \
-	ssh -i $(SERVER_KEY) ec2-user@$$ip 'sudo /usr/local/sbin/thirlwall-restore ~/restore.dump; result=$$?; rm -f ~/restore.dump; exit $$result'
+	scp -q -i $(SERVER_KEY) ops/backup/restore.sh ec2-user@$$ip:restore.sh; \
+	ssh -i $(SERVER_KEY) ec2-user@$$ip 'sudo bash ~/restore.sh ~/restore.dump; result=$$?; rm -f ~/restore.dump ~/restore.sh; exit $$result'

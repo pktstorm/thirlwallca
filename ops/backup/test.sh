@@ -34,7 +34,12 @@ pg createdb "$DATABASE"
 "$here/backup.sh" 2>/dev/null && fail "uploaded a backup with no people in it"
 [ ! -e "$STORE/metrics" ] || fail "reported success for an empty database"
 
-sql "create table persons(name text); insert into persons values ('Zoë'), ('Arthur')"
+sql "create table persons(name text)"
+"$here/backup.sh" 2>/dev/null && fail "uploaded a backup of an empty tree"
+[ ! -e "$STORE/bucket" ] || fail "left an empty backup behind"
+pg pg_dump --format=custom "$DATABASE" >"$work/nobody"
+
+sql "insert into persons values ('Zoë'), ('Arthur')"
 AWS_BROKEN=1 "$here/backup.sh" 2>/dev/null && fail "ignored a failed upload"
 "$here/backup.sh"
 grep -q DatabaseBackupSucceeded "$STORE/metrics" || fail "did not report success"
@@ -43,7 +48,8 @@ backup=$(find "$STORE/bucket/daily" -name '*.dump')
 sql "delete from persons"
 echo broken >"$work/broken"
 "$here/restore.sh" "$work/broken" 2>/dev/null && fail "accepted a broken backup"
-[ ! -e "$STORE/systemctl" ] || fail "stopped the site for a broken backup"
+"$here/restore.sh" "$work/nobody" 2>/dev/null && fail "accepted a backup with nobody in it"
+[ ! -e "$STORE/systemctl" ] || fail "stopped the site for a useless backup"
 
 "$here/restore.sh" "$backup"
 [ "$(sql "select string_agg(name, ',' order by name) from persons")" = "Arthur,Zoë" ] || fail "people did not come back"
