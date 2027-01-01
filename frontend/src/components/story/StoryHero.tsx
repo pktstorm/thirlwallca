@@ -67,9 +67,9 @@ export function StoryHero({
 
       <AppHeader />
 
-      <div className="relative z-10 max-w-6xl mx-auto px-6 pt-24 pb-14">
+      <div className="relative z-10 max-w-6xl mx-auto px-4 pt-20 pb-8 sm:px-6 sm:pt-24 sm:pb-14">
         {/* Breadcrumbs */}
-        <div className="mb-10">
+        <div className="mb-6 sm:mb-10">
           <Breadcrumbs
             items={[
               {
@@ -90,9 +90,9 @@ export function StoryHero({
         </div>
 
         {/* Magazine-style split layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
           {/* Left: biographical text */}
-          <div className="lg:col-span-7 space-y-6 order-2 lg:order-1">
+          <div className="lg:col-span-7 min-w-0 space-y-5 sm:space-y-6 order-2 lg:order-1">
             {/* Memorial badge */}
             {!person.isLiving && (
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-white/80 text-sm font-medium">
@@ -102,7 +102,7 @@ export function StoryHero({
             )}
 
             {/* Name */}
-            <h1 className="font-serif text-5xl lg:text-6xl font-medium leading-tight text-white tracking-tight">
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-medium leading-tight text-white tracking-tight">
               {person.firstName}{" "}
               <span className="italic text-primary/80 font-normal">
                 {person.lastName}
@@ -116,7 +116,7 @@ export function StoryHero({
             )}
 
             {/* Born / Died bar */}
-            <div className="flex items-center gap-6 text-lg text-white/80 border-l-4 border-primary pl-4">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-base sm:text-lg text-white/80 border-l-4 border-primary pl-4">
               <div>
                 <span className="block text-xs uppercase tracking-widest text-primary font-bold">
                   Born
@@ -134,8 +134,8 @@ export function StoryHero({
               </div>
               {person.occupation && (
                 <>
-                  <div className="h-8 w-px bg-white/10" />
-                  <div className="italic text-base text-white/80">
+                  <div className="hidden h-8 w-px bg-white/10 sm:block" />
+                  <div className="w-full italic text-base text-white/80 sm:w-auto">
                     {person.occupation}
                   </div>
                 </>
@@ -144,7 +144,7 @@ export function StoryHero({
 
             {/* Bio excerpt */}
             {person.bio && (
-              <p className="text-lg leading-relaxed text-white/70 max-w-xl">
+              <p className="line-clamp-6 text-base leading-relaxed text-white/70 max-w-xl sm:line-clamp-none sm:text-lg">
                 {person.bio}
               </p>
             )}
@@ -164,7 +164,7 @@ export function StoryHero({
             )}
 
             {/* Action buttons */}
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 to="/person/$personId"
                 params={{ personId: person.id }}
@@ -197,9 +197,9 @@ export function StoryHero({
                   <img
                     src={person.profilePhotoUrl}
                     alt={fullName}
-                    className="w-full h-[400px] sm:h-[450px] object-cover"
+                    className="h-44 w-44 object-cover sm:h-72 sm:w-72 lg:h-[450px] lg:w-full"
                   />
-                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/50 to-transparent p-5">
+                  <div className="absolute bottom-0 inset-x-0 hidden lg:block bg-gradient-to-t from-black/50 to-transparent p-5">
                     <p className="text-white/80 text-sm font-medium tracking-wide uppercase flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5" />
                       {person.firstName} {person.lastName}
@@ -208,9 +208,9 @@ export function StoryHero({
                 </div>
               ) : (
                 <div
-                  className={`w-64 h-64 lg:w-80 lg:h-80 rounded-2xl shadow-2xl border-4 border-white/10 flex items-center justify-center ${getInitialsBgColor(person.gender)}`}
+                  className={`w-28 h-28 sm:w-64 sm:h-64 lg:w-80 lg:h-80 rounded-2xl shadow-2xl border-4 border-white/10 flex items-center justify-center ${getInitialsBgColor(person.gender)}`}
                 >
-                  <span className="text-7xl font-bold">
+                  <span className="text-4xl sm:text-7xl font-bold">
                     {getInitials(person.firstName, person.lastName)}
                   </span>
                 </div>

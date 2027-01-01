@@ -1,5 +1,5 @@
 import { Clock, Calendar } from "lucide-react"
-import { formatDay, yearOf } from "../../lib/dates"
+import { formatDay } from "../../lib/dates"
 
 // ── API response type (snake_case) ──
 
@@ -106,88 +106,34 @@ export function TimelineSection({ events, isLoading }: TimelineSectionProps) {
       </h3>
 
       <div className="relative">
-        {/* Vertical center line */}
-        <div className="absolute left-1/2 top-0 bottom-0 w-0.5 -translate-x-1/2 bg-primary/30 dark:bg-primary/20" />
+        {/* Down the left on a phone, down the middle where there is room for two sides */}
+        <div className="absolute left-2 top-0 bottom-0 w-0.5 -translate-x-1/2 bg-primary/30 md:left-1/2 dark:bg-primary/20" />
 
-        <div className="space-y-8">
+        <div className="space-y-4 md:space-y-8">
           {events.map((event, index) => {
-            const isLeft = index % 2 === 0
             const dateDisplay = formatDay(event.eventDate, event.eventDateApprox, "MMM d, yyyy")
-            const year = yearOf(event.eventDate)
 
             return (
-              <div key={event.id} className="relative flex items-start">
-                {/* Center dot */}
-                <div className="absolute left-1/2 top-4 -translate-x-1/2 z-10">
-                  <div className="w-4 h-4 rounded-full bg-primary dark:bg-primary border-[3px] border-parchment dark:border-dark-surface shadow-sm" />
-                </div>
-
-                {/* Left side content */}
-                <div className={`w-[calc(50%-1.5rem)] ${isLeft ? "" : "opacity-0 pointer-events-none"}`}>
-                  {isLeft && (
-                    <div className="parchment-card rounded-xl p-4 mr-4 shadow-sm">
-                      {/* Date badge */}
-                      {dateDisplay && (
-                        <div className="flex items-center gap-1.5 mb-2">
-                          <Calendar className="h-3 w-3 text-primary-dark dark:text-primary" />
-                          <span className="text-xs font-semibold text-primary-dark dark:text-primary">
-                            {dateDisplay}
-                          </span>
-                        </div>
-                      )}
-                      <h4 className="font-serif text-base font-semibold text-earth-900 dark:text-dark-text leading-snug">
-                        {event.title}
-                      </h4>
-                      {event.description && (
-                        <p className="text-sm text-earth-800/80 dark:text-dark-text-muted leading-relaxed mt-1.5">
-                          {event.description}
-                        </p>
-                      )}
+              <div key={event.id} className={`relative pl-8 md:w-1/2 ${index % 2 === 0 ? "md:pl-0 md:pr-10" : "md:ml-auto md:pl-10"}`}>
+                <div
+                  className={`absolute left-2 top-4 z-10 h-4 w-4 -translate-x-1/2 rounded-full border-[3px] border-parchment bg-primary shadow-sm dark:border-dark-surface ${index % 2 === 0 ? "md:left-full" : "md:left-0"}`}
+                />
+                <div className="parchment-card rounded-xl p-4 shadow-sm">
+                  {dateDisplay && (
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <Calendar className="h-3 w-3 text-primary-dark dark:text-primary" />
+                      <span className="text-xs font-semibold text-primary-dark dark:text-primary">{dateDisplay}</span>
                     </div>
                   )}
-                </div>
-
-                {/* Spacer for the center line */}
-                <div className="w-12 flex-shrink-0" />
-
-                {/* Right side content */}
-                <div className={`w-[calc(50%-1.5rem)] ${!isLeft ? "" : "opacity-0 pointer-events-none"}`}>
-                  {!isLeft && (
-                    <div className="parchment-card rounded-xl p-4 ml-4 shadow-sm">
-                      {/* Date badge */}
-                      {dateDisplay && (
-                        <div className="flex items-center gap-1.5 mb-2">
-                          <Calendar className="h-3 w-3 text-primary-dark dark:text-primary" />
-                          <span className="text-xs font-semibold text-primary-dark dark:text-primary">
-                            {dateDisplay}
-                          </span>
-                        </div>
-                      )}
-                      <h4 className="font-serif text-base font-semibold text-earth-900 dark:text-dark-text leading-snug">
-                        {event.title}
-                      </h4>
-                      {event.description && (
-                        <p className="text-sm text-earth-800/80 dark:text-dark-text-muted leading-relaxed mt-1.5">
-                          {event.description}
-                        </p>
-                      )}
-                    </div>
+                  <h4 className="font-serif text-base font-semibold text-earth-900 dark:text-dark-text leading-snug">
+                    {event.title}
+                  </h4>
+                  {event.description && (
+                    <p className="text-sm text-earth-800/80 dark:text-dark-text-muted leading-relaxed mt-1.5">
+                      {event.description}
+                    </p>
                   )}
                 </div>
-
-                {/* Year label on opposite side */}
-                {year && (
-                  <div
-                    className={`absolute top-3.5 text-xs font-bold text-sage-400 dark:text-dark-text-muted ${
-                      isLeft
-                        ? "right-[calc(50%-1.5rem)] mr-4 hidden sm:block text-right"
-                        : "left-[calc(50%-1.5rem)] ml-4 hidden sm:block text-left"
-                    }`}
-                    style={{ width: "4rem" }}
-                  >
-                    {/* Only show year if different from previous */}
-                  </div>
-                )}
               </div>
             )
           })}

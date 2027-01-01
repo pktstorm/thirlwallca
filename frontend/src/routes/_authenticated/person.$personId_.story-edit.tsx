@@ -8,6 +8,7 @@ import { mapApiStory, personQuery, type StoryApiResponse } from "../../lib/perso
 import { toDocument } from "../../lib/storyContent"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { EditorsOnly } from "../../components/layout/EditorsOnly"
+import { GrowingInput } from "../../components/ui/growing-input"
 import { LoadState } from "../../components/layout/ProblemPage"
 import { StoryTextEditor } from "../../components/story/StoryTextEditor"
 import { useUnsavedWarning } from "../../lib/useUnsavedWarning"
@@ -135,20 +136,18 @@ function StoryForm({ personId, personName, story }: { personId: string; personNa
 
       <h1 className="sr-only">The life story of {personName}</h1>
 
-      <input
-        aria-label="Story title"
-        type="text"
+      <GrowingInput
+        label="Story title"
         value={form.title}
-        onChange={(e) => set({ title: e.target.value })}
+        onChange={(title) => set({ title })}
         placeholder="Story title"
-        className="w-full border-0 border-b-2 border-sage-200 bg-transparent pb-3 font-serif text-3xl font-bold text-earth-900 placeholder-sage-400 transition-colors focus:border-primary focus:outline-none sm:text-4xl dark:border-dark-border dark:text-dark-text"
+        className="w-full border-0 border-b-2 border-sage-200 bg-transparent pb-3 font-serif text-2xl font-bold text-earth-900 placeholder-sage-400 transition-colors focus:border-primary focus:outline-none sm:text-4xl dark:border-dark-border dark:text-dark-text"
       />
 
-      <input
-        aria-label="Subtitle (optional)"
-        type="text"
+      <GrowingInput
+        label="Subtitle (optional)"
         value={form.subtitle}
-        onChange={(e) => set({ subtitle: e.target.value })}
+        onChange={(subtitle) => set({ subtitle })}
         placeholder="Subtitle (optional)"
         className="w-full border-0 border-b border-sage-200 bg-transparent pb-2 font-serif text-xl text-earth-800 placeholder-sage-400 transition-colors focus:border-primary focus:outline-none dark:border-dark-border dark:text-dark-text"
       />

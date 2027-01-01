@@ -16,6 +16,7 @@ import { samePlace, toPlace } from "../../lib/place"
 import { toast } from "sonner"
 import type { Person } from "../../types/person"
 import { confirm, confirmDiscard } from "../ui/confirm"
+import { formatDay } from "../../lib/dates"
 
 interface EditPersonModalProps {
   person: Person
@@ -698,7 +699,7 @@ export function EditPersonModal({
                         <div className="flex items-center gap-2 mt-0.5">
                           {(r.from_date || r.to_date) && (
                             <span className="text-xs text-sage-400 dark:text-dark-text-muted">
-                              {r.from_date ?? "?"} {"\u2013"} {r.to_date ?? "present"}
+                              {formatDay(r.from_date, false, "MMM d, yyyy") || "?"} {"\u2013"} {formatDay(r.to_date, false, "MMM d, yyyy") || "present"}
                             </span>
                           )}
                           {r.is_current && (

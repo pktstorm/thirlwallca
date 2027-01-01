@@ -186,7 +186,7 @@ export function TimelineEventEditor({ personId, events, canEdit }: TimelineEvent
             className="flex items-start gap-3 bg-white/70 dark:bg-dark-card/70 border border-sage-200 dark:border-dark-border rounded-xl p-3 group"
           >
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2">
                 <p className="text-sm font-medium text-earth-900 dark:text-dark-text">{event.title}</p>
                 {event.event_type && (
                   <span className="text-xs font-medium text-sage-400 bg-sage-50 dark:bg-dark-surface px-1.5 py-0.5 rounded">{event.event_type}</span>

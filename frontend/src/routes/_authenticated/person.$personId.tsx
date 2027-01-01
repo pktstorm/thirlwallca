@@ -483,7 +483,7 @@ function PersonProfilePage() {
             </p>
             <button
               onClick={() => navigate({ to: "/tree" })}
-              className="mt-2 inline-flex items-center gap-2 bg-primary text-earth-900 font-bold text-sm uppercase tracking-wider px-5 py-2.5 rounded-lg hover:bg-primary-dark hover:text-white transition-colors"
+              className="mt-2 inline-flex items-center gap-2 bg-primary text-earth-900 font-bold text-sm uppercase tracking-wider px-3 py-2.5 sm:px-5 rounded-lg hover:bg-primary-dark hover:text-white transition-colors"
             >
               <TreePine className="h-4 w-4" />
               Back to Tree
@@ -633,11 +633,11 @@ function PersonProfilePage() {
             </div>
 
             {/* Action buttons */}
-            <div className="flex flex-row sm:flex-col gap-2 flex-shrink-0 pb-2 flex-wrap">
+            <div className="grid w-full grid-cols-2 gap-2 flex-shrink-0 pb-2 sm:flex sm:w-auto sm:flex-col">
               <Link
                 to="/tree/$personId"
                 params={{ personId: person.id }}
-                className="inline-flex items-center justify-center gap-2 bg-primary text-earth-900 font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg hover:bg-primary-dark hover:text-white transition-colors shadow-lg"
+                className="inline-flex items-center justify-center gap-2 bg-primary text-earth-900 font-bold text-xs uppercase tracking-wider px-3 py-2.5 sm:px-5 rounded-lg hover:bg-primary-dark hover:text-white transition-colors shadow-lg"
               >
                 <TreePine className="h-4 w-4" />
                 View in Tree
@@ -645,14 +645,14 @@ function PersonProfilePage() {
               <Link
                 to="/map"
                 search={{ person: person.id }}
-                className="inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur-sm text-white font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg border border-white/20 hover:bg-white/20 transition-colors"
+                className="inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur-sm text-white font-bold text-xs uppercase tracking-wider px-3 py-2.5 sm:px-5 rounded-lg border border-white/20 hover:bg-white/20 transition-colors"
               >
                 <MapIcon className="h-4 w-4" />
                 Show on Map
               </Link>
               <button
                 onClick={() => setShowLifePath(true)}
-                className="inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur-sm text-white font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg border border-white/20 hover:bg-white/20 transition-colors"
+                className="inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur-sm text-white font-bold text-xs uppercase tracking-wider px-3 py-2.5 sm:px-5 rounded-lg border border-white/20 hover:bg-white/20 transition-colors"
               >
                 <MapIcon className="h-4 w-4" />
                 Life Path
@@ -660,7 +660,7 @@ function PersonProfilePage() {
               {canEdit && (
                 <button
                   onClick={() => setEditOpen(true)}
-                  className="inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur-sm text-white font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg border border-white/20 hover:bg-white/20 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur-sm text-white font-bold text-xs uppercase tracking-wider px-3 py-2.5 sm:px-5 rounded-lg border border-white/20 hover:bg-white/20 transition-colors"
                 >
                   <Edit className="h-4 w-4" />
                   Edit Profile
@@ -672,7 +672,7 @@ function PersonProfilePage() {
                     onClick={actions.notMe}
                     disabled={user.role === "viewer" || actions.busy}
                     title={user.role === "viewer" ? "If this is wrong, ask an admin to undo it" : undefined}
-                    className="flex items-center gap-2 bg-sage-800 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg hover:bg-sage-700 transition-colors"
+                    className="flex items-center justify-center gap-2 bg-sage-800 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg hover:bg-sage-700 transition-colors"
                   >
                     <UserCheck className="h-4 w-4" />
                     This Is You
@@ -681,7 +681,7 @@ function PersonProfilePage() {
                 <button
                   onClick={actions.thisIsMe}
                   disabled={actions.busy}
-                  className="flex items-center gap-2 bg-white/10 backdrop-blur-sm text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg border border-white/20 hover:bg-white/20 transition-colors"
+                  className="flex items-center justify-center gap-2 bg-white/10 backdrop-blur-sm text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg border border-white/20 hover:bg-white/20 transition-colors"
                 >
                   <UserPlus className="h-4 w-4" />
                   This Is Me
@@ -691,7 +691,7 @@ function PersonProfilePage() {
                 <button
                   onClick={actions.remove}
                   disabled={actions.busy}
-                  className="inline-flex items-center justify-center gap-2 bg-red-500/20 backdrop-blur-sm text-red-300 font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg border border-red-500/30 hover:bg-red-500/30 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 bg-red-500/20 backdrop-blur-sm text-red-300 font-bold text-xs uppercase tracking-wider px-3 py-2.5 sm:px-5 rounded-lg border border-red-500/30 hover:bg-red-500/30 transition-colors"
                 >
                   <Trash2 className="h-4 w-4" />
                   Delete
@@ -955,8 +955,8 @@ function PersonProfilePage() {
                       </p>
                       {(r.from_date || r.to_date) && (
                         <p className="text-xs text-sage-400 mt-1 flex items-center gap-1.5">
-                          <Calendar className="h-3 w-3" />
-                          {r.from_date ?? "?"} {"\u2013"} {r.is_current ? "present" : (r.to_date ?? "?")}
+                          <Calendar className="h-3 w-3 flex-shrink-0" />
+                          {formatDay(r.from_date, false, "MMM d, yyyy") || "?"} {"\u2013"} {r.is_current ? "present" : formatDay(r.to_date, false, "MMM d, yyyy") || "?"}
                         </p>
                       )}
                       {r.notes && <p className="text-xs text-sage-400 mt-1 italic">{r.notes}</p>}

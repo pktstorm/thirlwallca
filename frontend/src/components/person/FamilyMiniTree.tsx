@@ -57,7 +57,7 @@ function MiniNode({ person, isCurrent, size = "md" }: { person: Person; isCurren
           </div>
         )}
       </div>
-      <span className={`${textSize} font-medium text-center leading-tight max-w-24 truncate ${
+      <span className={`${textSize} font-medium text-center leading-tight max-w-24 [overflow-wrap:break-word] ${
         isCurrent ? "text-primary-dark dark:text-primary" : "text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary"
       }`}>
         {person.firstName} {person.lastName}
@@ -157,7 +157,7 @@ export function FamilyMiniTree({ personId, person, grouped, canEdit, onAddRelati
         {/* Parents row */}
         {hasParents && (
           <>
-            <div className="flex items-center gap-3">
+            <div className="flex items-start gap-3">
               {grouped.parents.map(({ person: p }) => (
                 <MiniNode key={p.id} person={p} />
               ))}
@@ -197,7 +197,7 @@ export function FamilyMiniTree({ personId, person, grouped, canEdit, onAddRelati
 
             <div className="w-px h-2 bg-sage-200 dark:bg-dark-border" />
 
-            <div className="flex items-center gap-3 flex-wrap justify-center">
+            <div className="flex items-start gap-3 flex-wrap justify-center">
               {group.children.map((c) => (
                 <MiniNode key={c.id} person={c} size="sm" />
               ))}
