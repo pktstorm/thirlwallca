@@ -175,7 +175,7 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
     <Modal onClose={onClose} dirty={dirty} className="fixed inset-0 flex max-w-none rounded-none border-0 bg-black/90 dark:bg-black/90">
       <div className="flex h-full w-full flex-col overflow-y-auto lg:flex-row">
         {/* Image area */}
-        <div className="flex-1 flex items-center justify-center p-4 relative min-h-[300px] lg:min-h-0">
+        <div className="flex flex-none items-center justify-center relative lg:flex-1 min-h-[45dvh] px-4 pb-4 pt-18 lg:min-h-0 lg:p-4">
           <ModalClose aria-label="Close" className="absolute top-4 right-4 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors z-10">
             <X className="h-5 w-5" />
           </ModalClose>
@@ -184,11 +184,11 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
           {canEdit && (
             <div className="absolute top-4 left-4 flex items-center gap-2 z-10">
               <button onClick={() => setRotation((r) => (r - 90 + 360) % 360)}
-                className="p-2.5 rounded-xl bg-black/50 hover:bg-black/70 text-white transition-colors backdrop-blur-sm" title="Rotate left">
+                className="p-2.5 rounded-xl bg-black/50 hover:bg-black/70 text-white transition-colors backdrop-blur-sm" aria-label="Rotate left" title="Rotate left">
                 <RotateCcw className="h-5 w-5" />
               </button>
               <button onClick={() => setRotation((r) => (r + 90) % 360)}
-                className="p-2.5 rounded-xl bg-black/50 hover:bg-black/70 text-white transition-colors backdrop-blur-sm" title="Rotate right">
+                className="p-2.5 rounded-xl bg-black/50 hover:bg-black/70 text-white transition-colors backdrop-blur-sm" aria-label="Rotate right" title="Rotate right">
                 <RotateCw className="h-5 w-5" />
               </button>
               {rotation !== 0 && (
@@ -206,7 +206,7 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
             url={media.url}
             title={media.title}
             mediaType={media.mediaType}
-            className="max-w-full max-h-full object-contain transition-transform duration-200"
+            className="max-w-full max-h-[70dvh] lg:max-h-full object-contain transition-transform duration-200"
             style={{ transform: `rotate(${rotation}deg)` }}
           />
         </div>
@@ -305,7 +305,7 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
                 <Users className="h-3 w-3" /> People
               </label>
               {tags && tags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mb-2">
+                <div className="flex flex-wrap items-center gap-1.5 mb-2">
                   {tags.map((t) => (
                     <span key={t.person_id} className="flex items-center gap-1 bg-primary/10 text-primary-dark dark:text-primary text-xs font-medium px-2 py-0.5 rounded-full">
                       {t.person_name}

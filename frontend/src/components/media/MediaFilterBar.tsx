@@ -23,7 +23,7 @@ const filterTabs: {
   label: string
   icon: React.ComponentType<{ className?: string }>
 }[] = [
-  { key: "all", label: "All Items", icon: Image },
+  { key: "all", label: "All", icon: Image },
   { key: "photo", label: "Photos", icon: Image },
   { key: "document", label: "Documents", icon: FileText },
   { key: "video", label: "Videos", icon: Video },
@@ -50,11 +50,11 @@ export function MediaFilterBar({
               onClick={() => onFilterChange(key)}
               className={
                 isActive
-                  ? "inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-primary text-earth-900 shadow-sm transition-colors"
-                  : "inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-white dark:bg-dark-card border border-sage-200 dark:border-dark-border text-sage-800 dark:text-dark-text hover:bg-sage-50 dark:hover:bg-dark-surface transition-colors"
+                  ? "inline-flex items-center gap-1.5 px-3 py-2 sm:gap-2 sm:px-4 rounded-full text-sm font-medium bg-primary text-earth-900 shadow-sm transition-colors"
+                  : "inline-flex items-center gap-1.5 px-3 py-2 sm:gap-2 sm:px-4 rounded-full text-sm font-medium bg-white dark:bg-dark-card border border-sage-200 dark:border-dark-border text-sage-800 dark:text-dark-text hover:bg-sage-50 dark:hover:bg-dark-surface transition-colors"
               }
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="hidden h-4 w-4 sm:block" />
               <span>{label}</span>
               <span
                 className={

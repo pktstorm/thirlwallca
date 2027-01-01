@@ -35,17 +35,17 @@ export function ProfileTabs({ activeTab, onTabChange, storyCount, mediaCount }: 
                 key={tab.id}
                 onClick={() => onTabChange(tab.id)}
                 className={cn(
-                  "flex items-center gap-1.5 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
+                  "flex flex-shrink-0 items-center gap-1.5 px-2 py-3 sm:px-4 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
                   isActive
                     ? "border-primary text-primary-dark dark:text-primary"
                     : "border-transparent text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text hover:border-sage-300",
                 )}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="hidden h-3.5 w-3.5 sm:block" />
                 {tab.label}
                 {badge !== null && (
                   <span className={cn(
-                    "text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center",
+                    "hidden text-xs font-bold sm:block px-1.5 py-0.5 rounded-full min-w-[18px] text-center",
                     isActive ? "bg-primary/10 text-primary-dark dark:text-primary" : "bg-sage-100 dark:bg-dark-surface text-sage-400",
                   )}>
                     {badge}

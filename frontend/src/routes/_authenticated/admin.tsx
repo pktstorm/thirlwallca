@@ -293,14 +293,14 @@ function UsersTab() {
         <div className="space-y-2">
           {signupRequests?.map((req) => (
             <div key={req.id} className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
                   <p className="font-semibold text-earth-900 dark:text-dark-text text-sm">{req.first_name} {req.last_name}</p>
                   <p className="text-xs text-sage-400">{req.email}</p>
                   <p className="text-xs text-sage-400 mt-1">{timeAgo(req.created_at)}</p>
                 </div>
                 {req.status === "pending" && (
-                  <div className="flex gap-2 flex-shrink-0">
+                  <div className="flex gap-2">
                     <button onClick={() => approveMutation.mutate(req)} disabled={approveMutation.isPending}
                       className="flex items-center gap-1 px-2.5 py-1.5 bg-primary-dark text-white text-xs font-medium rounded-lg hover:bg-primary hover:text-earth-900 transition-colors disabled:opacity-50">
                       <Check className="h-3 w-3" /> Approve
@@ -312,7 +312,7 @@ function UsersTab() {
                   </div>
                 )}
                 {req.status === "approved" && !req.has_account && (
-                  <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2">
+                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
                       Approved, no password yet
                     </span>
@@ -334,9 +334,9 @@ function UsersTab() {
                 )}
               </div>
               {rejectingId === req.id && (
-                <div className="mt-3 pt-3 border-t border-sage-100 dark:border-dark-border flex gap-2">
+                <div className="mt-3 pt-3 border-t border-sage-100 dark:border-dark-border flex flex-wrap gap-2">
                   <input aria-label="Reason (optional)" type="text" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="Reason (optional)"
-                    className="flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-1.5 text-xs focus:outline-none" />
+                    className="w-full sm:w-auto sm:flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-1.5 text-xs focus:outline-none" />
                   <button onClick={() => rejectMutation.mutate({ id: req.id, reason: rejectReason || null })}
                     className="px-3 py-1.5 bg-red-500 text-white text-xs rounded-lg hover:bg-red-600">Reject</button>
                   <button onClick={() => { setRejectingId(null); setRejectReason("") }}
@@ -358,8 +358,8 @@ function UsersTab() {
 
         <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
+            <table className="block w-full text-sm lg:table">
+              <thead className="hidden lg:table-header-group">
                 <tr className="border-b border-sage-200 dark:border-dark-border bg-sage-50/50 dark:bg-dark-surface/50">
                   <th className="text-left px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-sage-400">User</th>
                   <th className="text-left px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-sage-400">Role</th>
@@ -368,14 +368,14 @@ function UsersTab() {
                   <th className="text-right px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-sage-400">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="block lg:table-row-group">
                 {users?.map((u) => (
-                  <tr key={u.id} className="border-b border-sage-100 dark:border-dark-border last:border-0">
-                    <td className="px-4 py-3">
+                  <tr key={u.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-sage-100 p-4 dark:border-dark-border last:border-0 lg:table-row lg:p-0">
+                    <td className="lg:px-4 lg:py-3">
                       <p className="font-medium text-earth-900 dark:text-dark-text">{u.display_name}</p>
                       <p className="text-xs text-sage-400">{u.email}</p>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="lg:px-4 lg:py-3">
                       <select aria-label={`Role for ${u.display_name}`}
                         value={u.role}
                         onChange={async (e) => {
@@ -390,21 +390,22 @@ function UsersTab() {
                         <option value="viewer">Viewer</option>
                       </select>
                     </td>
-                    <td className="px-4 py-3 text-xs text-sage-400">
+                    <td className="text-xs text-sage-400 lg:px-4 lg:py-3">
+                      <span className="lg:hidden">Last signed in: </span>
                       {u.last_login_at ? timeAgo(u.last_login_at) : "Never"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="lg:px-4 lg:py-3">
                       <span className={cn("text-xs font-bold uppercase px-2 py-0.5 rounded-full",
                         u.is_active ? "bg-primary/10 text-primary-dark dark:text-primary" : "bg-red-50 text-red-600")}>
                         {u.is_active ? "Active" : "Inactive"}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
+                    <td className="col-span-2 lg:px-4 lg:py-3 lg:text-right">
+                      <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap lg:justify-end">
                         <button
                           onClick={() => resetPasswordMutation.mutate(u)}
                           disabled={resetPasswordMutation.isPending}
-                          className="text-xs text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors"
+                          className="rounded-lg border border-sage-200 px-3 text-xs text-sage-600 dark:border-dark-border dark:text-dark-text-muted lg:border-0 lg:px-0 lg:text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors"
                           title="Send password reset email"
                         >
                           Reset PW
@@ -416,7 +417,7 @@ function UsersTab() {
                                 unlinkMutation.mutate(u.id)
                             }}
                             disabled={unlinkMutation.isPending}
-                            className="text-xs text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors"
+                            className="rounded-lg border border-sage-200 px-3 text-xs text-sage-600 dark:border-dark-border dark:text-dark-text-muted lg:border-0 lg:px-0 lg:text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors"
                             title="Undo their &quot;This is me&quot;, so they can choose again"
                           >
                             Unlink from tree
@@ -427,7 +428,7 @@ function UsersTab() {
                             if (!u.is_active || (await confirm({ title: `Turn off ${u.display_name}'s account?`, body: "They won't be able to sign in until you turn it back on.", action: "Turn off", danger: true })))
                               toggleActiveMutation.mutate(u.id)
                           }}
-                          className="text-xs text-sage-400 hover:text-amber-600 transition-colors"
+                          className="rounded-lg border border-sage-200 px-3 text-xs text-sage-600 dark:border-dark-border dark:text-dark-text-muted lg:border-0 lg:px-0 lg:text-sage-400 hover:text-amber-600 transition-colors"
                         >
                           {u.is_active ? "Deactivate" : "Activate"}
                         </button>
@@ -436,7 +437,7 @@ function UsersTab() {
                             if (await confirm({ title: `Delete ${u.display_name}'s account?`, body: "This can't be undone. They stay in the family tree.", action: "Delete", danger: true }))
                               deleteUserMutation.mutate(u.id)
                           }}
-                          className="text-xs text-sage-400 hover:text-red-500 transition-colors"
+                          className="rounded-lg border border-sage-200 px-3 text-xs text-sage-600 dark:border-dark-border dark:text-dark-text-muted lg:border-0 lg:px-0 lg:text-sage-400 hover:text-red-500 transition-colors"
                           aria-label={`Delete ${u.display_name}'s account`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -500,8 +501,8 @@ function AuditTab() {
       )}
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2 bg-white/80 dark:bg-dark-card/80 rounded-xl border border-sage-200 dark:border-dark-border p-3">
-        <Filter className="h-4 w-4 text-sage-400 flex-shrink-0" />
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap bg-white/80 dark:bg-dark-card/80 rounded-xl border border-sage-200 dark:border-dark-border p-3">
+        <Filter className="hidden sm:block h-4 w-4 text-sage-400 flex-shrink-0" />
         <select aria-label="Kind of change" value={actionFilter} onChange={(e) => setActionFilter(e.target.value)}
           className="text-xs border border-sage-200 dark:border-dark-border rounded-lg px-2 py-1.5 bg-white dark:bg-dark-surface focus:outline-none">
           <option value="">All Actions</option>
@@ -545,17 +546,17 @@ function AuditTab() {
           <div key={log.id}>
             <button
               onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}
-              className="w-full flex items-center gap-3 bg-white dark:bg-dark-card rounded-lg border border-sage-200 dark:border-dark-border px-4 py-2.5 hover:border-sage-300 transition-colors text-left"
+              className="w-full flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap bg-white dark:bg-dark-card rounded-lg border border-sage-200 dark:border-dark-border px-4 py-2.5 hover:border-sage-300 transition-colors text-left"
             >
               <span className={cn("text-xs font-bold uppercase px-1.5 py-0.5 rounded flex-shrink-0", actionBadge(log.action))}>
                 {log.action}
               </span>
-              <span className="text-xs text-sage-400 flex-shrink-0 w-16">{log.entity_type}</span>
-              <span className="text-xs text-earth-900 dark:text-dark-text flex-1 truncate">
+              <span className="text-xs text-sage-400 min-w-0 flex-1 truncate sm:flex-none sm:w-16">{log.entity_type}</span>
+              <span className="text-xs text-earth-900 dark:text-dark-text order-last w-full [overflow-wrap:anywhere] sm:order-none sm:w-auto sm:flex-1 sm:truncate">
                 {log.entity_label ?? log.entity_id ?? "—"}
               </span>
               <span className="text-xs text-sage-400 flex-shrink-0">{log.user_name ?? "System"}</span>
-              <span className="text-xs text-sage-400 flex-shrink-0 w-16 text-right">{timeAgo(log.created_at)}</span>
+              <span className="text-xs text-sage-400 flex-shrink-0 sm:w-16 text-right">{timeAgo(log.created_at)}</span>
               <ChevronDown className={cn("h-3 w-3 text-sage-400 transition-transform flex-shrink-0", expandedId === log.id && "rotate-180")} />
             </button>
             {expandedId === log.id && log.details && (
@@ -626,7 +627,7 @@ function CodesTab() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-earth-900 dark:text-dark-text flex items-center gap-2">
             <KeyRound className="h-5 w-5 text-primary-dark dark:text-primary" /> Signup Codes
@@ -641,7 +642,7 @@ function CodesTab() {
 
       {showForm && (
         <div className="bg-white dark:bg-dark-card rounded-xl border border-primary/30 p-5 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="admin-label-for-your-reference" className="text-xs font-medium text-sage-400 mb-1 block">Label (for your reference)</label>
               <input id="admin-label-for-your-reference" type="text" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="e.g., Family reunion 2026"
@@ -658,7 +659,7 @@ function CodesTab() {
               </select>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="admin-role-assigned" className="text-xs font-medium text-sage-400 mb-1 block">Role assigned</label>
               <select id="admin-role-assigned" value={newRole} onChange={(e) => setNewRole(e.target.value)}
@@ -695,11 +696,11 @@ function CodesTab() {
 
       <div className="space-y-2">
         {codes?.map((c) => (
-          <div key={c.id} className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border p-4 flex items-center gap-4">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
+          <div key={c.id} className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border p-4 flex flex-wrap items-center gap-x-4 gap-y-2 sm:flex-nowrap">
+            <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <code className="text-sm font-mono font-bold text-earth-900 dark:text-dark-text bg-sage-50 dark:bg-dark-surface px-2 py-0.5 rounded">{c.code}</code>
-                <button onClick={() => copyCode(c.code)} className="text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors" title="Copy code">
+                <button onClick={() => copyCode(c.code)} className="text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors" aria-label="Copy code" title="Copy code">
                   {copied === c.code ? <Check className="h-3.5 w-3.5 text-primary-dark dark:text-primary" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>
                 <span className={cn("text-xs font-bold uppercase px-1.5 py-0.5 rounded", c.is_active ? "bg-primary/10 text-primary-dark dark:text-primary" : "bg-red-50 text-red-600")}>
@@ -776,7 +777,7 @@ function ErrorsTab() {
     <div className="space-y-6">
       {/* Stats */}
       {errorStats && (
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border p-4 text-center">
             <p className="text-2xl font-bold text-earth-900 dark:text-dark-text">{errorStats.unresolved}</p>
             <p className="text-xs text-sage-400 mt-0.5">Unresolved</p>
@@ -847,7 +848,7 @@ function ErrorsTab() {
                 {err.user_agent && (
                   <p className="text-xs text-sage-400"><span className="font-bold text-sage-400">User Agent:</span> {err.user_agent}</p>
                 )}
-                <div className="flex items-center gap-2 pt-2">
+                <div className="flex flex-wrap items-center gap-2 pt-2">
                   <button onClick={() => resolveMutation.mutate(err.id)}
                     className={cn("flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors",
                       err.resolved
@@ -935,39 +936,39 @@ function AdminPage() {
         <div className="flex gap-0 overflow-x-auto whitespace-nowrap border-b border-sage-200 dark:border-dark-border mb-6">
           <button
             onClick={() => setActiveTab("users")}
-            className={cn("flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors",
+            className={cn("flex items-center gap-1.5 px-2.5 py-2.5 sm:px-4 text-sm font-medium border-b-2 transition-colors",
               activeTab === "users"
                 ? "border-primary text-primary-dark dark:text-primary"
                 : "border-transparent text-sage-400 hover:text-earth-900")}
           >
-            <Users className="h-3.5 w-3.5" /> Users
+            <Users className="hidden sm:block h-3.5 w-3.5" /> Users
           </button>
           <button
             onClick={() => setActiveTab("codes")}
-            className={cn("flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors",
+            className={cn("flex items-center gap-1.5 px-2.5 py-2.5 sm:px-4 text-sm font-medium border-b-2 transition-colors",
               activeTab === "codes"
                 ? "border-primary text-primary-dark dark:text-primary"
                 : "border-transparent text-sage-400 hover:text-earth-900")}
           >
-            <KeyRound className="h-3.5 w-3.5" /> Signup Codes
+            <KeyRound className="hidden sm:block h-3.5 w-3.5" /> Signup Codes
           </button>
           <button
             onClick={() => setActiveTab("audit")}
-            className={cn("flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors",
+            className={cn("flex items-center gap-1.5 px-2.5 py-2.5 sm:px-4 text-sm font-medium border-b-2 transition-colors",
               activeTab === "audit"
                 ? "border-primary text-primary-dark dark:text-primary"
                 : "border-transparent text-sage-400 hover:text-earth-900")}
           >
-            <ScrollText className="h-3.5 w-3.5" /> Audit Log
+            <ScrollText className="hidden sm:block h-3.5 w-3.5" /> Audit Log
           </button>
           <button
             onClick={() => setActiveTab("errors")}
-            className={cn("flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors",
+            className={cn("flex items-center gap-1.5 px-2.5 py-2.5 sm:px-4 text-sm font-medium border-b-2 transition-colors",
               activeTab === "errors"
                 ? "border-red-500 text-red-700 dark:text-red-400"
                 : "border-transparent text-sage-400 hover:text-earth-900")}
           >
-            <AlertTriangle className="h-3.5 w-3.5" /> Errors
+            <AlertTriangle className="hidden sm:block h-3.5 w-3.5" /> Errors
           </button>
         </div>
 
