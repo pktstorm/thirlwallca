@@ -178,3 +178,20 @@ test("the Orbital chart moves and grows under fingers", async ({ page, request }
   await touch(page, [[150, 560], [210, 560]], [[120, 560], [240, 560]])
   expect((await centre.boundingBox())!.width).toBeGreaterThan(before.width * 1.8)
 })
+
+test("the list of users doesn't split words on a tablet", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1024, height: 800 }, hasTouch: true, isMobile: true, baseURL: "http://localhost:4173" })
+  const page = await context.newPage()
+  await signIn(page)
+  // As tight as it gets: a long address, and every button showing
+  await page.route("**/api/v1/admin/users", async (route) => {
+    const response = await route.fetch()
+    const users: object[] = await response.json()
+    const email = "bartholomew.featherstone-cholmondeley@a-long-provider.example.com"
+    await route.fulfill({ response, json: users.map((u) => ({ ...u, email, linked_person_id: "x" })) })
+  })
+  await page.goto("/admin")
+  const active = page.getByRole("table").getByText("Active", { exact: true }).first()
+  expect((await active.boundingBox())!.height).toBeLessThan(30)
+  await context.close()
+})
