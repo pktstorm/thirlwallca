@@ -95,11 +95,11 @@ export function FamilyScene({ graph, person, relationTo, onAdd, onThisIsMe }: Fa
         {hasGrandparents && (
           <section aria-label="Grandparents" className="relative flex flex-col gap-2">
             <RowLabel className={cn(parents.length === 2 && BETWEEN)}>Grandparents</RowLabel>
-            <div className="flex justify-center gap-1 sm:gap-32">
+            <div className="-mx-2 flex justify-center sm:mx-0 sm:gap-32">
               {grandparents.map(({ parent, ids }) => (
-                <div key={parent} className="flex min-w-0 justify-center sm:w-60">
+                <div key={parent} className="flex min-w-0 justify-center short:w-60 sm:w-60">
                   {ids.map((gp) => (
-                    <PersonTile key={gp} person={get(gp)} relation={relationTo(gp)} hint={olderHint(gp)} />
+                    <PersonTile key={gp} person={get(gp)} relation={relationTo(gp)} hint={olderHint(gp)} tight />
                   ))}
                 </div>
               ))}
@@ -111,7 +111,7 @@ export function FamilyScene({ graph, person, relationTo, onAdd, onThisIsMe }: Fa
         {(parents.length > 0 || onAdd) && (
           <section aria-label="Parents" className="relative flex flex-col gap-2">
             {parents.length > 0 && <RowLabel className={cn(parents.length === 2 && BETWEEN)}>Parents</RowLabel>}
-            <div className="flex flex-wrap justify-center gap-6 sm:gap-44">
+            <div className="flex flex-wrap justify-center gap-4 sm:gap-44">
               {parents.map((p) => (
                 <PersonTile key={p} person={get(p)} size="md" relation={relationTo(p)} />
               ))}
@@ -125,11 +125,11 @@ export function FamilyScene({ graph, person, relationTo, onAdd, onThisIsMe }: Fa
           <div
             data-focus
             data-out={id}
-            className="mx-auto w-full max-w-sm rounded-3xl bg-white/85 px-6 pb-5 pt-4 text-center shadow-xl ring-1 ring-black/5 backdrop-blur-sm lg:col-start-2 lg:row-start-1 lg:w-80 dark:bg-dark-card/90 dark:ring-white/10"
+            className="mx-auto w-full max-w-sm rounded-3xl bg-white/85 px-5 py-4 text-center short:max-lg:flex short:max-lg:max-w-xl short:max-lg:items-center short:max-lg:gap-5 sm:px-6 shadow-xl ring-1 ring-black/5 backdrop-blur-sm lg:col-start-2 lg:row-start-1 lg:w-80 dark:bg-dark-card/90 dark:ring-white/10"
           >
-            <Portrait person={person} size="xl" scenePid={id} className="mx-auto" />
-            <div className="scene-text">
-              <h1 tabIndex={-1} className="mt-3 text-balance font-serif text-3xl font-medium leading-tight text-earth-900 outline-none dark:text-white">
+            <Portrait person={person} size="xl" scenePid={id} className="mx-auto short:max-lg:mx-0" />
+            <div className="scene-text min-w-0 flex-1">
+              <h1 tabIndex={-1} className="mt-2 text-balance font-serif text-2xl sm:text-3xl short:mt-0 short:text-2xl font-medium leading-tight text-earth-900 outline-none dark:text-white">
                 {person.fullName}
               </h1>
               {person.maidenName && <p className="text-base italic text-earth-800 dark:text-sage-200">née {person.maidenName}</p>}
@@ -139,11 +139,11 @@ export function FamilyScene({ graph, person, relationTo, onAdd, onThisIsMe }: Fa
               </p>
               {person.occupation && <p className="text-base text-earth-800 dark:text-sage-100">{person.occupation}</p>}
               {relation && (
-                <p className="mx-auto mt-3 w-fit rounded-full bg-primary-dark px-4 py-1.5 text-base font-medium text-white dark:bg-primary dark:text-earth-900">
+                <p className="mx-auto mt-2 w-fit rounded-full bg-primary-dark px-4 py-1 text-base font-medium text-white dark:bg-primary dark:text-earth-900">
                   {relation}
                 </p>
               )}
-              <div className="mt-4 flex flex-wrap justify-center gap-2 text-sm font-medium">
+              <div className="mt-3 flex flex-wrap justify-center gap-2 text-sm font-medium">
                 <Link
                   to="/person/$personId"
                   params={{ personId: id }}

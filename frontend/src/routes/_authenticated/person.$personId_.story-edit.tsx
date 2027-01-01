@@ -149,7 +149,7 @@ function StoryForm({ personId, personName, story }: { personId: string; personNa
         value={form.subtitle}
         onChange={(subtitle) => set({ subtitle })}
         placeholder="Subtitle (optional)"
-        className="w-full border-0 border-b border-sage-200 bg-transparent pb-2 font-serif text-xl text-earth-800 placeholder-sage-400 transition-colors focus:border-primary focus:outline-none dark:border-dark-border dark:text-dark-text"
+        className="w-full border-0 border-b border-sage-200 bg-transparent pb-2 pt-1 font-serif text-xl text-earth-800 placeholder-sage-400 transition-colors focus:border-primary focus:outline-none dark:border-dark-border dark:text-dark-text"
       />
 
       <StoryTextEditor initial={form.content} onChange={(content) => set({ content })} />

@@ -115,19 +115,19 @@ function CalendarPage() {
           <div className="grid grid-cols-7">
             {/* Empty cells before first day */}
             {Array.from({ length: firstDayOfWeek }).map((_, i) => (
-              <div key={`empty-${i}`} className="min-h-14 sm:min-h-[100px] border-b border-r border-sage-100 dark:border-dark-border/30 bg-sage-50/30 dark:bg-dark-surface/20" />
+              <div key={`empty-${i}`} className="min-h-14 lg:min-h-[100px] border-b border-r border-sage-100 dark:border-dark-border/30 bg-sage-50/30 dark:bg-dark-surface/20" />
             ))}
 
             {days.map((day) => {
               const dayEvents = eventsByDay.get(day) ?? []
               const isToday = isCurrentMonth && day === today
               const cell = cn(
-                "min-h-14 sm:min-h-[100px] border-b border-r border-sage-100 dark:border-dark-border/30 p-1 sm:p-2",
+                "min-h-14 lg:min-h-[100px] border-b border-r border-sage-100 dark:border-dark-border/30 p-1 lg:p-2",
                 isToday && "bg-primary/5",
               )
               const number = (
                 <div className={cn(
-                  "text-sm font-medium mb-1 max-sm:text-center sm:text-xs",
+                  "text-sm font-medium mb-1 max-lg:text-center lg:text-xs",
                   isToday ? "text-primary-dark dark:text-primary font-bold" : "text-sage-400",
                 )}>
                   {day}
@@ -141,7 +141,7 @@ function CalendarPage() {
                     <a
                       href={`#day-${day}`}
                       aria-label={`${MONTH_NAMES[month - 1]} ${day}, ${dayEvents.length === 1 ? "1 event" : `${dayEvents.length} events`}`}
-                      className={cn(cell, "sm:hidden")}
+                      className={cn(cell, "lg:hidden")}
                     >
                       {number}
                       <span aria-hidden className="flex flex-wrap justify-center gap-0.5">
@@ -151,10 +151,10 @@ function CalendarPage() {
                       </span>
                     </a>
                   ) : (
-                    <div className={cn(cell, "sm:hidden")}>{number}</div>
+                    <div className={cn(cell, "lg:hidden")}>{number}</div>
                   )}
 
-                  <div className={cn(cell, "hidden min-w-0 sm:block")}>
+                  <div className={cn(cell, "hidden min-w-0 lg:block")}>
                     {number}
                     <div className="space-y-0.5">
                       {dayEvents.slice(0, 3).map((e, i) => (

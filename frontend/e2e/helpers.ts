@@ -65,10 +65,13 @@ export { expect }
 
 export const API = "http://127.0.0.1:8000/api/v1"
 
+/** The surname of the big family, for tests about small screens. */
+export const BIG_FAMILY = "Featherstone-Cholmondeley"
+
 /** Someone in the middle of the test family. */
-export async function familyId(request: APIRequestContext): Promise<string> {
+export async function familyId(request: APIRequestContext, name = "Clara"): Promise<string> {
   const people: { id: string; first_name: string }[] = await (
-    await request.get(`${API}/search`, { params: { q: "Clara" }, headers: { Authorization: `Bearer ${token("id")}` } })
+    await request.get(`${API}/search`, { params: { q: name }, headers: { Authorization: `Bearer ${token("id")}` } })
   ).json()
   return people[0]!.id
 }

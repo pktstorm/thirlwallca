@@ -64,6 +64,9 @@ docker/            Docker Compose for local PostgreSQL
 - Loaders used by more than one page live with their query key in `lib/personQueries.ts`
 - Use `LoadState` for "loading" and "couldn't load", never an endless spinner. Dates go through `lib/dates.ts`; `new Date("1946-01-01")` is the day before in Canada
 - Text is never smaller than `text-xs` (12px; ESLint checks). Grey text is `text-sage-400` or darker, never `sage-300`; `e2e/a11y.spec.ts` checks contrast, names for screen readers and fit on a phone for every page, so add new pages there
+- Most people use their phones. Pages fill the screen with `min-h-page` or `h-page` (never `h-screen`): both leave room for the phone's bottom bar, whose height is `--bar` in `index.css`. Anything pinned to the bottom of the window sits above `--bar`. `short:` is for a phone on its side
+- `index.css` makes buttons and boxes big enough for fingers and stops iPhones zooming in, so don't undo it with a smaller `min-h`. Two or more columns in a form start at `sm:`. A row of filters is `FilterChips`; a title that may be long is `GrowingInput`
+- `e2e/phone.spec.ts` opens every page and window as a real phone, upright and on its side, with a big family: nothing may run off the side, hide behind something else, or be under 40px to tap. Add new pages and windows there
 - Icon-only buttons need an `aria-label`. Hide things until hover only with `pointer-fine:`, so touch screens still show them
 - Windows over the page use `components/ui/modal.tsx` (pass `dirty` when something typed would be lost). Ask before deleting with `await confirm({...})` from `components/ui/confirm.tsx`. Wrap pages only editors can use in `EditorsOnly`
 - Forms on a page of their own call `useUnsavedWarning(dirty)`, load with `gcTime: 0`, and mount keyed by id once loaded. Show an error page only when there is no data (`!person`), not on `isError`: a failed refresh keeps the old data

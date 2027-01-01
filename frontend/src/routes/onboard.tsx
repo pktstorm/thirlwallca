@@ -239,7 +239,7 @@ function OnboardPage() {
             <Link to="/setup-link" className="flex w-full items-center justify-center rounded-lg bg-primary-dark py-3 text-base font-semibold text-white transition-colors hover:bg-primary hover:text-gray-900">
               Email me a new link
             </Link>
-            <Link to="/login" className="inline-block text-sm font-medium text-primary-dark dark:text-primary hover:underline">
+            <Link to="/login" className="inline-block py-2.5 text-sm font-medium text-primary-dark dark:text-primary hover:underline">
               Go to sign in
             </Link>
           </div>

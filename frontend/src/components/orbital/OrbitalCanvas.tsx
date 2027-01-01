@@ -20,6 +20,19 @@ const MAX_ZOOM = 4
 const ZOOM_STEP = 1.2  // multiplier per zoom-button click
 const WHEEL_ZOOM_FACTOR = 0.0015  // sensitivity of wheel zoom
 
+interface Transform {
+  panX: number
+  panY: number
+  zoom: number
+}
+
+/** Zoom while keeping the point under the cursor or fingers where it is. */
+function zoomAbout(t: Transform, x: number, y: number, factor: number): Transform {
+  const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, t.zoom * factor))
+  const ratio = zoom / t.zoom
+  return { zoom, panX: x - (x - t.panX) * ratio, panY: y - (y - t.panY) * ratio }
+}
+
 export function OrbitalCanvas({ focusPersonId }: Props) {
   // Container DOM node is tracked via state (not a plain ref) so effects re-run when it mounts.
   // The component has early returns for the loading/error/no-data branches, which means the
@@ -106,23 +119,48 @@ export function OrbitalCanvas({ focusPersonId }: Props) {
       const rect = containerEl.getBoundingClientRect()
       const cursorX = e.clientX - rect.left - rect.width / 2
       const cursorY = e.clientY - rect.top - rect.height / 2
-      setTransform((t) => {
-        const factor = Math.exp(-e.deltaY * WHEEL_ZOOM_FACTOR)
-        const newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, t.zoom * factor))
-        if (newZoom === t.zoom) return t
-        // Keep the world-point under the cursor stationary:
-        //   world = (cursor - pan) / zoom, must equal (cursor - newPan) / newZoom
-        //   newPan = cursor - (cursor - pan) * (newZoom / zoom)
-        const ratio = newZoom / t.zoom
-        return {
-          zoom: newZoom,
-          panX: cursorX - (cursorX - t.panX) * ratio,
-          panY: cursorY - (cursorY - t.panY) * ratio,
-        }
-      })
+      setTransform((t) => zoomAbout(t, cursorX, cursorY, Math.exp(-e.deltaY * WHEEL_ZOOM_FACTOR)))
     }
     containerEl.addEventListener("wheel", onWheel, { passive: false })
     return () => containerEl.removeEventListener("wheel", onWheel)
+  }, [containerEl])
+
+  // One finger drags, two pinch. Each move is measured from the last, so lifting
+  // or adding a finger part-way through doesn't make the picture jump.
+  useEffect(() => {
+    if (!containerEl) return
+    let last: { x: number; y: number; spread: number } | null = null
+    const read = (e: TouchEvent) => {
+      const [a, b] = [e.touches[0], e.touches[1]]
+      if (!a) return null
+      const rect = containerEl.getBoundingClientRect()
+      return {
+        x: (b ? (a.clientX + b.clientX) / 2 : a.clientX) - rect.left - rect.width / 2,
+        y: (b ? (a.clientY + b.clientY) / 2 : a.clientY) - rect.top - rect.height / 2,
+        spread: b ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) : 0,
+      }
+    }
+    const onFingers = (e: TouchEvent) => {
+      last = read(e)
+    }
+    const onMove = (e: TouchEvent) => {
+      const from = last
+      const to = read(e)
+      last = to
+      if (!from || !to) return
+      const factor = from.spread && to.spread ? to.spread / from.spread : 1
+      setTransform((t) => zoomAbout({ ...t, panX: t.panX + to.x - from.x, panY: t.panY + to.y - from.y }, to.x, to.y, factor))
+    }
+    containerEl.addEventListener("touchstart", onFingers, { passive: true })
+    containerEl.addEventListener("touchend", onFingers)
+    containerEl.addEventListener("touchcancel", onFingers)
+    containerEl.addEventListener("touchmove", onMove, { passive: true })
+    return () => {
+      containerEl.removeEventListener("touchstart", onFingers)
+      containerEl.removeEventListener("touchend", onFingers)
+      containerEl.removeEventListener("touchcancel", onFingers)
+      containerEl.removeEventListener("touchmove", onMove)
+    }
   }, [containerEl])
 
   const handleMouseDown = useCallback(
@@ -208,7 +246,7 @@ export function OrbitalCanvas({ focusPersonId }: Props) {
   return (
     <div
       ref={setContainerEl}
-      className="relative w-full h-full overflow-hidden text-earth-900 dark:text-dark-text select-none"
+      className="relative w-full h-full touch-none overflow-hidden text-earth-900 dark:text-dark-text select-none"
       style={{ cursor: isDragging ? "grabbing" : "grab" }}
       onMouseDown={handleMouseDown}
     >
@@ -263,7 +301,7 @@ export function OrbitalCanvas({ focusPersonId }: Props) {
 
       {/* Zoom + reset controls. Stop propagation so clicking them doesn't start a drag. */}
       <div
-        className="absolute bottom-44 sm:bottom-32 right-3 sm:right-4 z-10 flex flex-col gap-0 rounded-xl overflow-hidden shadow-lg dark:shadow-black/20 border border-sage-200 dark:border-dark-border"
+        className="absolute bottom-20 lg:bottom-50 right-3 sm:right-4 z-10 flex flex-col gap-0 rounded-xl overflow-hidden shadow-lg dark:shadow-black/20 border border-sage-200 dark:border-dark-border"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <button
@@ -291,7 +329,7 @@ export function OrbitalCanvas({ focusPersonId }: Props) {
       </div>
 
       {layout.rings.filter((r) => r.hemisphere === "top").length === 0 && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 text-xs px-3 py-1 rounded-full bg-sage-50 dark:bg-dark-surface text-sage-500 border border-sage-200 dark:border-dark-border pointer-events-none">
+        <div className="absolute top-32 left-1/2 -translate-x-1/2 text-xs px-3 py-1 rounded-full bg-sage-50 dark:bg-dark-surface text-sage-500 border border-sage-200 dark:border-dark-border pointer-events-none">
           No ancestors recorded
         </div>
       )}

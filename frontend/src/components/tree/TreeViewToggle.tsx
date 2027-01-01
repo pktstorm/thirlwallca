@@ -32,8 +32,8 @@ export function TreeViewToggle({ nodeCount, disabled }: TreeViewToggleProps) {
             : "text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text"
         } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
       >
-        <GitBranch className="h-3.5 w-3.5" />
-        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Branch</span>
+        <GitBranch className="hidden sm:block h-3.5 w-3.5" />
+        <span className="whitespace-nowrap">Branch</span>
       </button>
       <div className="w-px h-5 bg-sage-200 dark:bg-dark-border" />
       <button
@@ -46,8 +46,8 @@ export function TreeViewToggle({ nodeCount, disabled }: TreeViewToggleProps) {
             : "text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text"
         } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
       >
-        <Orbit className="h-3.5 w-3.5" />
-        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Orbital</span>
+        <Orbit className="hidden sm:block h-3.5 w-3.5" />
+        <span className="whitespace-nowrap">Orbital</span>
       </button>
       <div className="w-px h-5 bg-sage-200 dark:bg-dark-border" />
       <button
@@ -58,11 +58,11 @@ export function TreeViewToggle({ nodeCount, disabled }: TreeViewToggleProps) {
             : "text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text"
         }`}
       >
-        <TreePine className="h-3.5 w-3.5" />
-        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Full Tree</span>
+        <TreePine className="hidden sm:block h-3.5 w-3.5" />
+        <span className="whitespace-nowrap">Full Tree</span>
       </button>
-      <div className="w-px h-5 bg-sage-200 dark:bg-dark-border" />
-      <span className="px-2.5 py-2 text-xs text-sage-400 dark:text-dark-text-muted tabular-nums">
+      <div className="hidden sm:block w-px h-5 bg-sage-200 dark:bg-dark-border" />
+      <span title="People shown" className="hidden sm:block px-2.5 py-2 text-xs text-sage-400 dark:text-dark-text-muted tabular-nums">
         {nodeCount}
       </span>
     </div>

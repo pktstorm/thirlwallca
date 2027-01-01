@@ -13,7 +13,7 @@ export function OrbitalControlsPanel() {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="absolute top-4 right-4 z-10 bg-white/90 dark:bg-dark-card/90 backdrop-blur-sm p-2.5 rounded-xl border border-sage-200 dark:border-dark-border shadow-sm dark:shadow-black/20 text-earth-900 dark:text-dark-text hover:bg-sage-50 dark:hover:bg-dark-surface"
+        className="absolute right-2 top-30 z-10 sm:right-4 sm:top-20 bg-white/90 dark:bg-dark-card/90 backdrop-blur-sm p-2.5 rounded-xl border border-sage-200 dark:border-dark-border shadow-sm dark:shadow-black/20 text-earth-900 dark:text-dark-text hover:bg-sage-50 dark:hover:bg-dark-surface"
         aria-label="Orbital settings"
         title="Orbital settings"
       >
@@ -23,7 +23,7 @@ export function OrbitalControlsPanel() {
   }
 
   return (
-    <div className="absolute top-4 right-4 z-10 w-72 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md rounded-xl border border-sage-200 dark:border-dark-border shadow-lg dark:shadow-black/30 text-earth-900 dark:text-dark-text">
+    <div className="absolute right-2 top-30 z-[35] max-h-[calc(100%-8rem)] w-72 overflow-y-auto overscroll-contain sm:right-4 sm:top-20 sm:max-h-[calc(100%-6rem)] bg-white/95 dark:bg-dark-card/95 backdrop-blur-md rounded-xl border border-sage-200 dark:border-dark-border shadow-lg dark:shadow-black/30 text-earth-900 dark:text-dark-text">
       <header className="flex items-center justify-between px-4 py-3 border-b border-sage-200 dark:border-dark-border">
         <h3 className="text-sm font-semibold">Orbital settings</h3>
         <button onClick={() => setOpen(false)} aria-label="Close" className="text-sage-500 hover:text-earth-900 dark:hover:text-dark-text">

@@ -176,8 +176,8 @@ function ChartPage() {
       <AppHeader />
 
       {/* Controls row — simplified on mobile */}
-      <div className="absolute top-14 sm:top-16 left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-30 pointer-events-auto flex items-center gap-1.5 sm:gap-2 justify-center">
-        <div className="hidden sm:block">
+      <div className="absolute top-[4.25rem] sm:top-20 left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-30 pointer-events-auto flex items-center gap-1.5 sm:gap-2 justify-center">
+        <div className="hidden lg:block">
           <Breadcrumbs items={[{ label: breadcrumbLabel, active: true }]} />
         </div>
         <TreeViewToggle nodeCount={nodeCount} disabled={!linkedPersonId} />
@@ -250,22 +250,22 @@ function ChartPage() {
         onCenterOnTree={centerOnPerson ?? undefined}
       />
 
-      {/* Time slider - desktop, generation filter - mobile */}
+      {/* Which years to show */}
       {mergedData && treeViewMode !== "orbital" && (
         <>
-          {/* Desktop: time slider */}
-          <div className="absolute bottom-4 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:bottom-6 z-30 pointer-events-auto hidden sm:block">
+          {/* Where it fits between the other two */}
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 pointer-events-auto hidden lg:block">
             <TimeSlider minYear={minYear} maxYear={maxYear} />
           </div>
-          {/* Mobile: generation filter dropdown — above bottom nav */}
-          <div className="absolute bottom-16 left-14 z-30 pointer-events-auto sm:hidden">
+          {/* Otherwise a list to choose from */}
+          <div className="absolute bottom-4 right-3 sm:right-4 z-30 pointer-events-auto lg:hidden">
             <GenerationFilter minYear={minYear} maxYear={maxYear} />
           </div>
         </>
       )}
 
-      {/* Add Member button — above bottom nav on mobile */}
-      <div className="absolute bottom-28 left-4 sm:bottom-6 sm:left-6 z-30 pointer-events-auto">
+      {/* Add Member button */}
+      <div className="absolute bottom-3 left-3 lg:bottom-6 lg:left-6 z-30 pointer-events-auto">
         <AddMemberButton
           existingPersons={existingPersons}
           onCreated={handleMemberCreated}

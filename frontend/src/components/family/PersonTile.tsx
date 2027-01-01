@@ -6,7 +6,7 @@ const SIZES = {
   xs: "h-10 w-10 text-sm",
   sm: "h-14 w-14 text-lg sm:h-16 sm:w-16",
   md: "h-20 w-20 text-2xl",
-  xl: "h-28 w-28 text-4xl sm:h-32 sm:w-32",
+  xl: "h-24 w-24 text-3xl sm:text-4xl sm:h-32 sm:w-32",
 }
 
 // Muted tints, one per surname, so branches of the family read as families.
@@ -60,12 +60,15 @@ export function PersonTile({
   relation,
   hint,
   inScene = true,
+  tight = false,
 }: {
   person: FamilyPerson
   size?: "sm" | "md"
   relation?: string | null
   hint?: string | null
   inScene?: boolean
+  /** Four to a row on a phone, where a long surname only just fits */
+  tight?: boolean
 }) {
   return (
     <Link
@@ -73,9 +76,9 @@ export function PersonTile({
       params={{ personId: person.id }}
       data-out={inScene ? person.id : undefined}
       className={cn(
-        "group flex flex-col items-center rounded-2xl p-2 text-center outline-none transition-colors",
+        "group flex flex-col items-center rounded-2xl px-1 py-2 text-center sm:px-2 outline-none transition-colors",
         "hover:bg-white/60 focus-visible:bg-white/80 focus-visible:ring-2 focus-visible:ring-primary-dark dark:hover:bg-white/10 dark:focus-visible:bg-white/15 dark:focus-visible:ring-primary",
-        size === "md" ? "w-36" : "w-[5.4rem] sm:w-28",
+        size === "md" ? "w-36" : tight ? "w-[5.4rem] sm:w-28" : "w-26 sm:w-28",
       )}
     >
       <Portrait
@@ -85,7 +88,7 @@ export function PersonTile({
         className="transition-shadow group-hover:shadow-lg group-hover:ring-4 group-hover:ring-primary/50"
       />
       <span className="scene-text mt-2 w-full">
-        <span className={cn("block break-words font-medium leading-tight text-earth-900 dark:text-white", size === "md" ? "text-base" : "text-sm")}>
+        <span className={cn("block break-words font-medium leading-tight text-earth-900 dark:text-white", size === "md" ? "text-base" : tight ? "text-xs sm:text-sm" : "text-sm")}>
           {person.firstName} {person.lastName}
         </span>
         <span className="mt-0.5 block text-xs text-earth-800 dark:text-sage-200">{formatYears(person)}</span>

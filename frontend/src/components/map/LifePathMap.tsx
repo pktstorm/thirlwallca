@@ -231,7 +231,7 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
 
       {/* Timeline controls */}
       <div className="bg-black/70 backdrop-blur-sm px-4 py-3">
-        <div className="flex items-center gap-3 max-w-2xl mx-auto">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-w-2xl mx-auto sm:flex-nowrap">
           <button aria-label={isPlaying ? "Pause" : "Play"} onClick={isPlaying ? () => setIsPlaying(false) : handlePlay}
             className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-earth-900 hover:bg-primary-dark hover:text-white transition-colors">
             {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
@@ -241,23 +241,28 @@ export function LifePathMap({ personId, personName, onClose }: LifePathMapProps)
           </button>
 
           {/* Progress bar */}
-          <div className="flex-1 flex items-center gap-1">
+          <div className="order-last flex w-full items-center gap-1 sm:order-none sm:w-auto sm:flex-1">
             {stops.map((stop, i) => (
               <button
                 key={i}
                 onClick={() => { setCurrentStep(i); setIsPlaying(false) }}
-                className={cn(
-                  "flex-1 h-2 rounded-full transition-all cursor-pointer",
-                  i <= currentStep ? "bg-primary" : "bg-white/20",
-                  i === currentStep && "h-3",
-                )}
+                aria-label={`${stop.place_type}: ${stop.city} ${stop.year ? `(${stop.year})` : ""}`}
                 title={`${stop.place_type}: ${stop.city} ${stop.year ? `(${stop.year})` : ""}`}
-              />
+                className="flex h-10 min-w-0 flex-1 cursor-pointer items-center"
+              >
+                <span
+                  className={cn(
+                    "w-full rounded-full transition-all",
+                    i <= currentStep ? "bg-primary" : "bg-white/20",
+                    i === currentStep ? "h-3" : "h-2",
+                  )}
+                />
+              </button>
             ))}
           </div>
 
           {/* Current stop label */}
-          <div className="text-right min-w-[120px]">
+          <div className="ml-auto min-w-0 text-right sm:min-w-[120px]">
             {center && (
               <>
                 <p className="text-white text-xs font-medium capitalize">{center.place_type}</p>

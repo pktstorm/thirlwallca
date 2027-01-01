@@ -10,10 +10,15 @@ interface FindPersonProps {
   relationTo?: (id: string) => string | null
   placeholder?: string
   autoFocus?: boolean
+  /** Sits between the logo and the account button, so the list needs to be wider than the box */
+  inHeader?: boolean
 }
 
+/** Beside the logo on a phone or tablet, where a row of its own would take room from the page. */
+const IN_HEADER = "max-lg:absolute max-lg:left-29 max-lg:right-27 max-lg:top-2 max-lg:z-50 max-lg:mx-auto max-lg:w-auto max-lg:max-w-md sm:max-lg:left-58 sm:max-lg:right-30"
+
 /** Type a few letters of anyone's name and go straight to them. */
-export function FindPerson({ graph, onSelect, relationTo, placeholder = "Find anyone in the family", autoFocus }: FindPersonProps) {
+export function FindPerson({ graph, onSelect, relationTo, placeholder = "Find anyone in the family", autoFocus, inHeader }: FindPersonProps) {
   const listId = useId()
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
@@ -28,7 +33,7 @@ export function FindPerson({ graph, onSelect, relationTo, placeholder = "Find an
   }
 
   return (
-    <div className="relative w-full">
+    <div className={cn("relative w-full", inHeader && IN_HEADER)}>
       <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-earth-800 dark:text-sage-200" />
       <input
         type="text"
@@ -63,13 +68,16 @@ export function FindPerson({ graph, onSelect, relationTo, placeholder = "Find an
             setOpen(false)
           }
         }}
-        className="h-12 w-full rounded-full border border-black/5 bg-white/95 pl-12 pr-4 text-base text-earth-900 shadow-md outline-none placeholder:text-earth-800/80 focus:ring-2 focus:ring-primary-dark dark:border-white/10 dark:bg-dark-card dark:text-white dark:placeholder:text-sage-200/80 dark:focus:ring-primary"
+        className="h-12 w-full text-ellipsis rounded-full border border-black/5 bg-white/95 pl-11 pr-3 sm:pl-12 sm:pr-4 text-base text-earth-900 shadow-md outline-none placeholder:text-earth-800/80 focus:ring-2 focus:ring-primary-dark dark:border-white/10 dark:bg-dark-card dark:text-white dark:placeholder:text-sage-200/80 dark:focus:ring-primary"
       />
       {showing && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute inset-x-0 top-14 z-50 max-h-[60vh] overflow-y-auto rounded-2xl border border-black/5 bg-white p-1.5 text-left shadow-2xl dark:border-white/10 dark:bg-dark-card"
+          className={cn(
+            "absolute inset-x-0 top-14 z-50 max-h-[45dvh] overflow-y-auto rounded-2xl border border-black/5 bg-white p-1.5 text-left shadow-2xl sm:max-h-[60dvh] dark:border-white/10 dark:bg-dark-card",
+            inHeader && "max-sm:-left-26 max-sm:right-auto max-sm:w-[calc(100vw-1.5rem)]",
+          )}
         >
           {results.map((p, i) => (
             <li

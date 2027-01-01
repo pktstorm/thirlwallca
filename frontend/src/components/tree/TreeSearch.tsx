@@ -242,7 +242,7 @@ export function TreeSearch({ treeNodes }: TreeSearchProps) {
           setMobileExpanded(true)
           setTimeout(() => inputRef.current?.focus(), 50)
         }}
-        className={`sm:hidden flex items-center justify-center w-9 h-9 rounded-xl bg-white/90 dark:bg-dark-card/90 backdrop-blur-sm border border-sage-200 dark:border-dark-border shadow-sm dark:shadow-black/20 text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors ${mobileExpanded ? "hidden" : ""}`}
+        className={`sm:hidden flex items-center justify-center w-10 h-10 rounded-xl bg-white/90 dark:bg-dark-card/90 backdrop-blur-sm border border-sage-200 dark:border-dark-border shadow-sm dark:shadow-black/20 text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors ${mobileExpanded ? "hidden" : ""}`}
         aria-label="Search tree"
       >
         <Search className="h-4 w-4" />

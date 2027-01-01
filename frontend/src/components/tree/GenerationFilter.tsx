@@ -48,14 +48,14 @@ export function GenerationFilter({ minYear, maxYear }: GenerationFilterProps) {
         className="flex items-center gap-1.5 bg-white/90 dark:bg-dark-card/90 backdrop-blur-sm rounded-xl border border-sage-200 dark:border-dark-border shadow-sm dark:shadow-black/20 px-3 py-2 text-xs font-medium text-earth-900 dark:text-dark-text"
       >
         <Clock className="w-3.5 h-3.5 text-sage-400 dark:text-dark-text-muted" />
-        <span className="max-w-24 truncate">{activeLabel}</span>
+        <span className="whitespace-nowrap">{activeLabel}</span>
         <ChevronDown className="w-3 h-3 text-sage-400" />
       </button>
 
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <ul className="absolute bottom-full mb-1 left-0 z-50 bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-lg dark:shadow-black/30 py-1 min-w-[160px]">
+          <ul className="absolute bottom-full mb-1 right-0 z-50 bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-lg dark:shadow-black/30 py-1 min-w-[160px]">
             {GENERATION_SPANS.map((span) => (
               <li key={span.label}>
                 <button
