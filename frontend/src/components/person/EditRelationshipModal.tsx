@@ -20,11 +20,13 @@ export function EditRelationshipModal({ open, onClose, relationship, otherPerson
   const isSpouse = relationship.relationship === "spouse"
 
   const [marriageDate, setMarriageDate] = useState(relationship.marriageDate ?? "")
+  const [marriageApprox, setMarriageApprox] = useState(relationship.marriageDateApprox)
   const [divorceDate, setDivorceDate] = useState(relationship.divorceDate ?? "")
   const [marriagePlace, setMarriagePlace] = useState(relationship.marriagePlaceText ?? "")
   const [notes, setNotes] = useState(relationship.notes ?? "")
   const dirty =
     marriageDate !== (relationship.marriageDate ?? "") ||
+    marriageApprox !== relationship.marriageDateApprox ||
     divorceDate !== (relationship.divorceDate ?? "") ||
     marriagePlace !== (relationship.marriagePlaceText ?? "") ||
     notes !== (relationship.notes ?? "")
@@ -33,6 +35,7 @@ export function EditRelationshipModal({ open, onClose, relationship, otherPerson
     mutationFn: async () => {
       await api.put(`/relationships/${relationship.id}`, {
         marriage_date: marriageDate || null,
+        marriage_date_approx: marriageApprox,
         divorce_date: divorceDate || null,
         marriage_place_text: marriagePlace || null,
         notes: notes || null,
@@ -88,6 +91,10 @@ export function EditRelationshipModal({ open, onClose, relationship, otherPerson
                 <label htmlFor="edit-relationship-modal-marriage-date" className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1">Marriage Date</label>
                 <input id="edit-relationship-modal-marriage-date" type="date" value={marriageDate} onChange={(e) => setMarriageDate(e.target.value)}
                   className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
+                <label className="mt-2 flex items-center gap-2 text-xs text-sage-600 dark:text-dark-text-muted">
+                  <input type="checkbox" checked={marriageApprox} onChange={(e) => setMarriageApprox(e.target.checked)} />
+                  Approximate date
+                </label>
               </div>
 
               {/* Marriage place */}

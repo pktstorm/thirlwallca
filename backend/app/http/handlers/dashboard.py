@@ -199,6 +199,7 @@ async def get_dashboard(
             Relationship.relationship == "spouse",
             extract("month", Relationship.marriage_date) == month,
             extract("day", Relationship.marriage_date) == day,
+            Relationship.marriage_date_approx.is_(False),
         )
     )
     for rel in marriages.scalars().all():

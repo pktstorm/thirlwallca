@@ -10,6 +10,7 @@ class RelationshipCreate(BaseModel):
     related_person_id: uuid.UUID
     relationship: RelationshipType
     marriage_date: date | None = None
+    marriage_date_approx: bool = False
     divorce_date: date | None = None
     marriage_place_text: str | None = None
     notes: str | None = None
@@ -18,6 +19,7 @@ class RelationshipCreate(BaseModel):
 class RelationshipUpdate(BaseModel):
     relationship: RelationshipType | None = None
     marriage_date: date | None = None
+    marriage_date_approx: bool | None = None
     divorce_date: date | None = None
     marriage_place_text: str | None = None
     notes: str | None = None
@@ -29,6 +31,7 @@ class RelationshipResponse(BaseModel):
     related_person_id: uuid.UUID
     relationship: str
     marriage_date: date | None
+    marriage_date_approx: bool
     divorce_date: date | None
     marriage_place_text: str | None = None
     notes: str | None = None

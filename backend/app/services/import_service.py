@@ -362,6 +362,7 @@ async def _create_relationship_safe(
     rel_type: str,
     summary: ImportSummary,
     marriage_date: date | None = None,
+    marriage_date_approx: bool = False,
     divorce_date: date | None = None,
     marriage_place_text: str | None = None,
     marriage_location_id: uuid.UUID | None = None,
@@ -385,6 +386,7 @@ async def _create_relationship_safe(
         changed = False
         if marriage_date and not existing.marriage_date:
             existing.marriage_date = marriage_date
+            existing.marriage_date_approx = marriage_date_approx
             changed = True
         if divorce_date and not existing.divorce_date:
             existing.divorce_date = divorce_date
@@ -404,6 +406,7 @@ async def _create_relationship_safe(
         related_person_id=related_person_id,
         relationship=rel_type,
         marriage_date=marriage_date,
+        marriage_date_approx=marriage_date_approx,
         divorce_date=divorce_date,
         marriage_place_text=marriage_place_text,
         marriage_location_id=marriage_location_id,
@@ -559,6 +562,7 @@ async def import_gedcom(
                         rel_type="spouse",
                         summary=summary,
                         marriage_date=marriage_dt,
+                        marriage_date_approx=family.marriage_date.is_approx if family.marriage_date else False,
                         divorce_date=divorce_dt,
                         marriage_place_text=marriage_place_text,
                         marriage_location_id=marriage_location_id,

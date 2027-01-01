@@ -81,6 +81,7 @@ class Relationship(Base):
     related_person_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("persons.id", ondelete="CASCADE"), nullable=False)
     relationship: Mapped[RelationshipType] = mapped_column(Enum(RelationshipType, name="relationship_type"), nullable=False)
     marriage_date: Mapped[str | None] = mapped_column(Date, nullable=True)
+    marriage_date_approx: Mapped[bool] = mapped_column(Boolean, default=False)
     divorce_date: Mapped[str | None] = mapped_column(Date, nullable=True)
     marriage_place_text: Mapped[str | None] = mapped_column(String(255), nullable=True)
     marriage_location_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("locations.id"), nullable=True)
