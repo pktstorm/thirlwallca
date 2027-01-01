@@ -4,6 +4,15 @@ exec > /var/log/user-data.log 2>&1
 
 echo "=== Starting Thirlwall.ca server provisioning ==="
 
+# ---------------------------------------------------------------------------
+# Swap: with 1 GB of memory, a system update alone can use it all
+# ---------------------------------------------------------------------------
+dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+chmod 600 /swapfile
+mkswap /swapfile
+swapon /swapfile
+echo "/swapfile none swap sw 0 0" >> /etc/fstab
+
 # Update system
 dnf update -y
 
