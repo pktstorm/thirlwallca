@@ -1,7 +1,7 @@
 """Changes are saved whole, recorded, and refused with a reason when they make no sense."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 from fastapi.routing import APIRoute
@@ -9,12 +9,13 @@ from sqlalchemy import select
 
 from app.deps import get_db
 from app.domain.enums import UserRole
-from app.domain.models import AuditLog, Comment, FamilyTradition, Location, Person, Story, User
+from app.domain.models import AuditLog, Comment, FamilyTradition, Location, Person, Relationship, Story, User
+from app.http.handlers.dashboard import FAMILY_TIME
 from app.main import create_app
 from app.services import location_service
 from app.services.change_log import act_as
 from app.services.family_graph import generations
-from app.services.gedcom_service import parse_gedcom
+from app.services.gedcom_service import _parse_date, parse_gedcom
 from app.services.import_service import import_gedcom
 from .test_access_control import person, user
 
@@ -175,6 +176,31 @@ async def test_approximate_birthdays_are_left_off_the_calendar(client_for, add):
     async with client_for(await add(user())) as client:
         listed = (await client.get("/calendar?month=1")).text
     assert str(exact.id) in listed and str(unsure.id) not in listed
+
+
+async def test_weddings_known_only_by_year_are_nobodys_anniversary(client_for, add):
+    today = datetime.now(FAMILY_TIME).date().replace(year=1904)
+    async def wedding(name, approx):
+        one, other = await add(person(name)), await add(person(name))
+        return await add(Relationship(person_id=one.id, related_person_id=other.id, relationship="spouse",
+                                      marriage_date=today, marriage_date_approx=approx))
+
+    exact, unsure = await wedding("Exactwed", False), await wedding("Unsurewed", True)
+    async with client_for(await add(user())) as client:
+        for page in ("/dashboard", f"/calendar?month={today.month}", "/calendar/ical"):
+            shown = (await client.get(page)).text
+            assert "Exactwed" in shown and "Unsurewed" not in shown, page
+    async with client_for(await add(user(UserRole.EDITOR))) as editor:
+        # Once someone finds the real day, it counts
+        saved = await editor.put(f"/relationships/{unsure.id}", json={"marriage_date_approx": False})
+        assert saved.json()["marriage_date_approx"] is False
+        assert "Unsurewed" in (await editor.get("/dashboard")).text
+    assert exact.marriage_date_approx is False
+
+
+@pytest.mark.parametrize(("written", "approx"), [("3 JUN 1880", False), ("JUN 1880", True), ("1880", True), ("ABT 3 JUN 1880", True)])
+def test_imported_dates_say_when_the_day_is_a_guess(written, approx):
+    assert _parse_date(written).is_approx is approx
 
 
 def test_generations_count_down_from_the_oldest():

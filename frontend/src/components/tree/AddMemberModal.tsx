@@ -27,6 +27,7 @@ interface RelationshipEntry {
   connectTo: string
   relationshipType: RelationshipType
   marriageDate: string
+  marriageApprox: boolean
 }
 
 interface FormState {
@@ -62,7 +63,7 @@ const initialFormState: FormState = {
 }
 
 function makeRelationshipEntry(connectTo = "", relationshipType: RelationshipType = "child"): RelationshipEntry {
-  return { connectTo, relationshipType, marriageDate: "" }
+  return { connectTo, relationshipType, marriageDate: "", marriageApprox: false }
 }
 
 // ── Typeahead combobox for person selection ──
@@ -275,7 +276,7 @@ export function AddMemberModal({
   }, [open, defaultConnectTo, defaultRelationship])
 
   const updateRelationship = useCallback(
-    (index: number, field: keyof RelationshipEntry, value: string) => {
+    (index: number, field: keyof RelationshipEntry, value: string | boolean) => {
       setRelationships((prev) =>
         prev.map((r, i) => (i === index ? { ...r, [field]: value } : r)),
       )
@@ -375,6 +376,7 @@ export function AddMemberModal({
               related_person_id: rel.connectTo,
               relationship: "spouse",
               marriage_date: rel.marriageDate || null,
+              marriage_date_approx: rel.marriageApprox,
             }
             break
         }
@@ -723,6 +725,10 @@ export function AddMemberModal({
                               }
                               className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2 px-3 text-sm dark:text-dark-text focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
                             />
+                            <label className="mt-2 flex items-center gap-2 text-xs text-sage-600 dark:text-dark-text-muted">
+                              <input type="checkbox" checked={rel.marriageApprox} onChange={(e) => updateRelationship(index, "marriageApprox", e.target.checked)} />
+                              Approximate date
+                            </label>
                           </div>
                         )}
                       </>

@@ -69,6 +69,7 @@ interface RelationshipApiResponse {
   related_person_id: string
   relationship: "parent_child" | "spouse"
   marriage_date: string | null
+  marriage_date_approx: boolean
   divorce_date: string | null
   marriage_place_text: string | null
   notes: string | null
@@ -104,6 +105,7 @@ function mapApiRelationship(data: RelationshipApiResponse): Relationship {
     relatedPersonId: data.related_person_id,
     relationship: data.relationship,
     marriageDate: data.marriage_date,
+    marriageDateApprox: data.marriage_date_approx,
     divorceDate: data.divorce_date,
     marriagePlaceText: data.marriage_place_text ?? null,
     notes: data.notes,

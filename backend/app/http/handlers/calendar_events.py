@@ -93,6 +93,7 @@ async def list_calendar_events(
         .where(
             Relationship.marriage_date.isnot(None),
             extract("month", Relationship.marriage_date) == month,
+            Relationship.marriage_date_approx.is_(False),
         )
     )
     marriage_result = await db.execute(marriage_stmt)
@@ -137,7 +138,7 @@ async def get_ical(
     ]
 
     # --- Births ---
-    birth_result = await db.execute(select(Person).where(Person.birth_date.isnot(None)))
+    birth_result = await db.execute(select(Person).where(Person.birth_date.isnot(None), Person.birth_date_approx.is_(False)))
     for p in birth_result.scalars().all():
         d = p.birth_date
         name = f"{p.first_name} {p.last_name}"
@@ -149,7 +150,7 @@ async def get_ical(
         lines.append("END:VEVENT")
 
     # --- Deaths ---
-    death_result = await db.execute(select(Person).where(Person.death_date.isnot(None)))
+    death_result = await db.execute(select(Person).where(Person.death_date.isnot(None), Person.death_date_approx.is_(False)))
     for p in death_result.scalars().all():
         d = p.death_date
         name = f"{p.first_name} {p.last_name}"
@@ -162,7 +163,9 @@ async def get_ical(
 
     # --- Marriages ---
     marriage_result = await db.execute(
-        select(Relationship).where(Relationship.marriage_date.isnot(None))
+        select(Relationship).where(
+            Relationship.marriage_date.isnot(None), Relationship.marriage_date_approx.is_(False)
+        )
     )
     marriages = marriage_result.scalars().all()
     if marriages:

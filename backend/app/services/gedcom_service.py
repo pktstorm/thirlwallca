@@ -132,7 +132,7 @@ def _parse_date(s: str) -> GedcomDate | None:
             day = int(parts[0])
             month = _MONTHS.get(parts[1].upper(), 1)
             year = int(parts[2])
-            return GedcomDate(value=date(year, month, day), is_approx=False, raw=s)
+            return GedcomDate(value=date(year, month, day), is_approx=cleaned != s, raw=s)
         elif len(parts) == 2:
             # "JUL 1946" (month + year)
             month = _MONTHS.get(parts[0].upper())

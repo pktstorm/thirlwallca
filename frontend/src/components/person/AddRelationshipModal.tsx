@@ -194,6 +194,7 @@ export function AddRelationshipModal({
   const [connectTo, setConnectTo] = useState("")
   const [relationshipType, setRelationshipType] = useState<RelationshipType>("child")
   const [marriageDate, setMarriageDate] = useState("")
+  const [marriageApprox, setMarriageApprox] = useState(false)
   const [marriagePlace, setMarriagePlace] = useState("")
   const [success, setSuccess] = useState(false)
 
@@ -215,6 +216,7 @@ export function AddRelationshipModal({
       setConnectTo("")
       setRelationshipType("child")
       setMarriageDate("")
+      setMarriageApprox(false)
       setMarriagePlace("")
       setSuccess(false)
     }
@@ -248,6 +250,7 @@ export function AddRelationshipModal({
             related_person_id: connectTo,
             relationship: "spouse",
             marriage_date: marriageDate || null,
+            marriage_date_approx: marriageApprox,
             marriage_place_text: marriagePlace || null,
           }
           break
@@ -354,6 +357,10 @@ export function AddRelationshipModal({
                         onChange={(e) => setMarriageDate(e.target.value)}
                         className="w-full rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface py-2.5 px-4 text-sm dark:text-dark-text focus:border-primary-dark focus:ring-2 focus:ring-primary-dark/20 focus:outline-none transition-colors"
                       />
+                      <label className="mt-2 flex items-center gap-2 text-xs text-sage-600 dark:text-dark-text-muted">
+                        <input type="checkbox" checked={marriageApprox} onChange={(e) => setMarriageApprox(e.target.checked)} />
+                        Approximate date
+                      </label>
                     </div>
                     <div>
                       <label htmlFor="add-relationship-modal-marriage-place" className="block text-sm font-medium text-gray-700 dark:text-dark-text mb-1.5">
