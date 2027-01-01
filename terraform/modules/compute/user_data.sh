@@ -17,9 +17,9 @@ echo "/swapfile none swap sw 0 0" >> /etc/fstab
 dnf update -y
 
 # ---------------------------------------------------------------------------
-# PostgreSQL 15, the version the nightly backups come from (docs/backups.md)
+# PostgreSQL 18, the version the nightly backups come from (docs/backups.md)
 # ---------------------------------------------------------------------------
-dnf install -y postgresql15-server postgresql15-server-devel postgresql15-contrib rsync
+dnf install -y postgresql18-server postgresql18-contrib rsync
 postgresql-setup --initdb
 systemctl enable postgresql
 systemctl start postgresql
