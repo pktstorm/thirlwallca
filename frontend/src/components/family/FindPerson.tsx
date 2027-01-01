@@ -15,7 +15,7 @@ interface FindPersonProps {
 }
 
 /** Beside the logo on a phone or tablet, where a row of its own would take room from the page. */
-const IN_HEADER = "max-lg:absolute max-lg:left-29 max-lg:right-27 max-lg:top-2 max-lg:z-50 max-lg:mx-auto max-lg:w-auto max-lg:max-w-md sm:max-lg:left-52 sm:max-lg:right-30"
+const IN_HEADER = "max-lg:absolute max-lg:left-29 max-lg:right-27 max-lg:top-2 max-lg:z-50 max-lg:mx-auto max-lg:w-auto max-lg:max-w-md sm:max-lg:left-58 sm:max-lg:right-30"
 
 /** Type a few letters of anyone's name and go straight to them. */
 export function FindPerson({ graph, onSelect, relationTo, placeholder = "Find anyone in the family", autoFocus, inHeader }: FindPersonProps) {

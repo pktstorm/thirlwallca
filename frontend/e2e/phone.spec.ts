@@ -81,6 +81,17 @@ async function start(page: Page, id: string) {
     }),
   )
   await page.route("**/api/v1/media/*/tags", (route) => route.fulfill({ json: [{ person_id: id, person_name: `Wilhelmina ${BIG_FAMILY}` }] }))
+  // Someone who moved a lot
+  await page.route("**/api/v1/map/ancestor-trail/*", (route) =>
+    route.fulfill({
+      json: {
+        places: ["Hexham", "Liverpool", "Ottawa", "Peterborough", "Vancouver", "Niagara-on-the-Lake"].map((city, i) => ({
+          person_id: id, person_name: "Wilhelmina", place_type: i === 0 ? "birth" : i === 5 ? "death" : "residence", location_id: `${i}`,
+          latitude: 45 + i, longitude: -75 + i, city, region: null, country: null, year: 1930 + i * 10, generation: 0,
+        })),
+      },
+    }),
+  )
   await page.route("**/media/media/x/*", (route) =>
     route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><rect width="100%" height="100%" fill="#7a9"/></svg>' }),
   )
@@ -112,6 +123,7 @@ const dialog = (page: Page) => page.getByRole("dialog")
 const OPENED: [string, string, ((page: Page) => Promise<void>)[], (page: Page) => Locator][] = [
   ["the menu", "/home", [press("More")], dialog],
   ["the account menu", "/home", [press(/your account/)], (page) => page.getByRole("button", { name: "Sign out" }).locator("..")],
+  ["the family tour", "/home", [press("Meet Your Family")], dialog],
   ["editing a profile", "/person/:id", [press("Edit Profile")], dialog],
   ["adding a relationship", "/person/:id", [press("Add Relationship")], dialog],
   ["a life path", "/person/:id", [press("Life Path")], dialog],
