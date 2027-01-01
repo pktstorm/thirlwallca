@@ -158,7 +158,7 @@ function MediaGalleryPage() {
 
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       {/* Header */}
       <AppHeader />
 

@@ -4,7 +4,7 @@ import { AppHeader } from "../layout/AppHeader"
 /** Full-screen frame shared by every tree page, with its loading and error states. */
 export function FamilyShell({ children }: { children: ReactNode }) {
   return (
-    <div className="relative isolate h-dvh w-screen overflow-hidden bg-[#e6f3ee] dark:bg-bg-dark">
+    <div className="relative isolate h-page w-full overflow-hidden bg-[#e6f3ee] dark:bg-bg-dark">
       <AppHeader hideSearch />
       {children}
     </div>

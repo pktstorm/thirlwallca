@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { FileSearch, Plus, Check, AlertTriangle, Lightbulb, CheckCircle } from "lucide-react"
 import { api } from "../../lib/api"
 import { LoadState } from "../../components/layout/ProblemPage"
+import { FilterChips } from "../../components/ui/filter-chips"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { cn } from "../../lib/utils"
@@ -64,9 +65,9 @@ function ResearchPage() {
   })
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
-      <div className="max-w-3xl mx-auto px-4 pt-20 pb-20 sm:pt-24 sm:pb-12">
+      <div className="max-w-3xl mx-auto px-4 pt-20 pb-8 sm:pt-24 sm:pb-12">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-4">
             <FileSearch className="h-7 w-7 text-primary-dark dark:text-primary" />
@@ -76,15 +77,12 @@ function ResearchPage() {
         </div>
 
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1 bg-white/80 dark:bg-dark-card/80 rounded-xl border border-sage-200 dark:border-dark-border p-1">
-            {[{ value: "", label: "All" }, ...Object.entries(STATUS_CONFIG).map(([k, v]) => ({ value: k, label: v.label }))].map((s) => (
-              <button key={s.value} onClick={() => setStatusFilter(s.value)}
-                className={cn("px-2.5 py-1 rounded-lg text-xs font-medium transition-colors",
-                  statusFilter === s.value ? "bg-primary/10 text-primary-dark dark:text-primary" : "text-sage-400 hover:text-earth-900")}>
-                {s.label}
-              </button>
-            ))}
-          </div>
+          <FilterChips
+            label="Show"
+            options={[{ value: "", label: "All" }, ...Object.entries(STATUS_CONFIG).map(([value, { label }]) => ({ value, label }))]}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
           <button onClick={() => setShowForm(true)}
             className="flex items-center gap-1.5 px-3 py-2 bg-primary text-earth-900 font-medium text-sm rounded-xl hover:bg-primary-dark hover:text-white transition-colors">
             <Plus className="h-4 w-4" /> Add Note
@@ -125,18 +123,18 @@ function ResearchPage() {
                 <div className="flex items-start gap-3">
                   <Icon className={cn("h-4 w-4 flex-shrink-0 mt-1", cfg.color.split(" ")[1])} />
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className={cn("text-xs font-bold uppercase px-1.5 py-0.5 rounded border", cfg.color)}>{cfg.label}</span>
-                      <h3 className="text-sm font-semibold text-earth-900 dark:text-dark-text">{note.title}</h3>
+                      <h3 className="min-w-0 text-sm font-semibold text-earth-900 dark:text-dark-text">{note.title}</h3>
                     </div>
                     <p className="text-sm text-earth-800 dark:text-dark-text leading-relaxed whitespace-pre-wrap">{note.body}</p>
-                    <div className="flex items-center gap-3 mt-2 text-xs text-sage-400">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 text-xs text-sage-400">
                       <span>{note.author_name}</span>
                       <span>{timeAgo(note.updated_at)}</span>
                       {note.status !== "resolved" && (canEdit || note.author_id === user?.id) && (
                         <button onClick={() => updateStatusMutation.mutate({ id: note.id, newStatus: "resolved" })}
-                          className="text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary flex items-center gap-0.5 font-medium">
-                          <Check className="h-2.5 w-2.5" /> Resolve
+                          className="text-primary-dark dark:text-primary hover:text-primary-dark dark:hover:text-primary flex items-center gap-1 font-medium">
+                          <Check className="h-3.5 w-3.5" /> Resolve
                         </button>
                       )}
                     </div>

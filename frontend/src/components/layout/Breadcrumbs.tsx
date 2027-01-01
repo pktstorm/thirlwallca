@@ -15,7 +15,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
   if (items.length === 0) return null
 
   return (
-    <nav aria-label="Where you are" className="flex w-fit max-w-full items-center overflow-x-auto whitespace-nowrap [scrollbar-width:none] text-xs sm:text-sm font-medium text-sage-400 dark:text-dark-text-muted bg-white dark:bg-dark-card px-3 sm:px-4 py-2 rounded-full border border-sage-200 dark:border-dark-border shadow-sm">
+    <nav aria-label="Where you are" className="flex w-fit max-w-full items-center overflow-x-auto whitespace-nowrap [scrollbar-width:none] text-xs sm:text-sm font-medium text-sage-400 dark:text-dark-text-muted bg-white dark:bg-dark-card px-3 sm:px-4 py-2 pointer-coarse:py-0.5 rounded-full border border-sage-200 dark:border-dark-border shadow-sm">
       <Link to="/home" aria-label="Home" className="flex-shrink-0 p-1 transition-colors hover:text-primary-dark dark:hover:text-primary">
         <Home className="h-4 w-4" />
       </Link>

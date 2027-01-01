@@ -454,9 +454,9 @@ function PersonProfilePage() {
   // ── Loading ──
   if (personLoading) {
     return (
-      <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+      <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
         <AppHeader />
-        <div className="flex items-center justify-center h-screen">
+        <div className="flex items-center justify-center min-h-page">
           <div className="flex flex-col items-center gap-3">
             <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin" />
             <p className="text-sage-400 dark:text-dark-text-muted text-sm">Loading profile...</p>
@@ -469,9 +469,9 @@ function PersonProfilePage() {
   // ── Error ──
   if (!person) {
     return (
-      <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+      <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
         <AppHeader />
-        <div className="flex items-center justify-center h-screen">
+        <div className="flex items-center justify-center min-h-page">
           <div className="bg-white dark:bg-dark-card rounded-xl border border-sage-200 dark:border-dark-border shadow-sm px-8 py-6 max-w-md text-center space-y-3">
             <p className="text-red-600 font-semibold text-lg">
               Could not load profile
@@ -495,7 +495,7 @@ function PersonProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       {/* ── Hero Section ── */}
       <div className="relative bg-gradient-to-br from-bg-dark via-primary-darker to-bg-dark overflow-hidden">
         {/* Subtle texture overlay */}

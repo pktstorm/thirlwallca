@@ -35,7 +35,7 @@ export function ConfirmDialog() {
   return (
     <AlertDialog.Root open={!!question} onOpenChange={(open) => !open && answer(false)}>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4">
+        <AlertDialog.Overlay className="fixed inset-0 z-[60] grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-black/50 p-4">
           <AlertDialog.Content className="w-full max-w-sm rounded-2xl border border-sage-200 bg-white p-6 shadow-xl dark:border-dark-border dark:bg-dark-card">
             <AlertDialog.Title className="text-lg font-bold text-earth-900 dark:text-dark-text">{question?.title}</AlertDialog.Title>
             <AlertDialog.Description className="mt-2 text-sm leading-relaxed text-sage-500">{question?.body}</AlertDialog.Description>

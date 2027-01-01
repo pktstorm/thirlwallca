@@ -46,7 +46,7 @@ function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader hideSearch />
 
       <main className="mx-auto max-w-2xl px-4 pt-20 pb-12">

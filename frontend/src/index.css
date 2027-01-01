@@ -203,7 +203,13 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     transition: background-color 0.3s ease, color 0.3s ease;
+    overflow-wrap: break-word;
     @apply bg-background text-foreground;
+  }
+
+  /* Long links and file names wrap rather than making the page wider */
+  :is(p, h1, h2, h3, h4, li, dd, td) {
+    overflow-wrap: anywhere;
   }
 
   * {
@@ -250,9 +256,64 @@
   }
 }
 
-/* Mobile bottom nav safe area for iOS */
-.safe-area-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+/* Room kept clear at the bottom of every page: the phone's navigation bar (MobileBottomNav), and the iPhone home bar */
+:root {
+  --bar: env(safe-area-inset-bottom, 0px);
+}
+@media (width < 40rem) {
+  :root {
+    --bar: calc(3.8125rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+/* The height a page can fill. Not 100vh, which phone browsers measure as if their own bars weren't there */
+@utility h-page {
+  height: calc(100dvh - var(--bar));
+}
+@utility min-h-page {
+  min-height: calc(100dvh - var(--bar));
+}
+
+/* Fingers need bigger targets than a mouse. Links that look like buttons need their own size */
+@layer base {
+  @media (pointer: coarse) {
+    button,
+    select,
+    summary,
+    a:is(.flex, .inline-flex),
+    label:has(> :is([type="checkbox"], [type="radio"])),
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]) {
+      min-height: 2.5rem;
+    }
+    button {
+      min-width: 2.5rem;
+    }
+    /* Keep an icon in the middle of its bigger button */
+    button[aria-label] > svg:only-child {
+      margin-inline: auto;
+    }
+    .react-flow__viewport :is(button, a),
+    [data-sonner-toast] button {
+      min-width: 0;
+      min-height: 0;
+    }
+    input,
+    select,
+    textarea {
+      min-width: 0;
+      font-size: max(1rem, 100%);
+    }
+    /* iPhones draw these wider than the space they are given */
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+  }
+}
+/* iPhones zoom the page in when you type in a box with smaller text than this. Outside the layers, to win over text-sm */
+@media (pointer: coarse) {
+  :is(input, select, textarea):is(.text-xs, .text-sm) {
+    font-size: 1rem;
+  }
 }
 
 /* Generation band alternating backgrounds (applied via JS) */

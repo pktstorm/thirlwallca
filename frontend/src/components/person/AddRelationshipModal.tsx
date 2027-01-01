@@ -281,7 +281,7 @@ export function AddRelationshipModal({
   if (!open) return null
 
   return (
-    <Modal onClose={onClose} dirty={!!connectTo && !success} className="p-8">
+    <Modal onClose={onClose} dirty={!!connectTo && !success} className="p-5 sm:p-8">
         <ModalClose aria-label="Close"
           className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-sage-100 dark:hover:bg-dark-surface text-sage-400 dark:text-dark-text-muted hover:text-earth-900 dark:hover:text-dark-text transition-colors">
             <X className="h-5 w-5" />

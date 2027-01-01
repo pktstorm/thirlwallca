@@ -66,7 +66,7 @@ function EventDetailPage() {
 
   if (!event) {
     return (
-      <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+      <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
         <AppHeader />
         <div className="px-4 pt-24">
           <LoadState error={error} onRetry={refetch} what="this event" />
@@ -79,33 +79,31 @@ function EventDetailPage() {
   const maybeCount = event.rsvp_counts.maybe ?? 0
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       {/* Hero */}
-      <div className="relative">
-        {event.cover_image_url ? (
-          <div className="h-48 sm:h-72 overflow-hidden">
-            <img src={event.cover_image_url} alt="" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-          </div>
-        ) : (
-          <div className="h-40 sm:h-56 bg-gradient-to-br from-primary-darker to-bg-dark" />
+      <div className={cn("relative flex flex-col justify-end bg-gradient-to-br from-primary-darker to-bg-dark pt-20", event.cover_image_url ? "min-h-64 sm:min-h-72" : "sm:min-h-56")}>
+        {event.cover_image_url && (
+          <>
+            <img src={event.cover_image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+          </>
         )}
         <AppHeader hideSearch />
-        <div className="absolute bottom-0 left-0 right-0 p-6">
+        <div className="relative px-4 pb-6 sm:px-6">
           <div className="max-w-4xl mx-auto">
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="text-xs font-bold uppercase tracking-wider text-white/70 bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded">{event.category}</span>
               {event.is_recurring && event.recurrence_note && (
                 <span className="text-xs text-white/60">{event.recurrence_note}</span>
               )}
               {!event.is_past && event.event_date && (
-                <span className="text-xs font-bold text-primary-dark dark:text-primary bg-black/30 backdrop-blur-sm px-2 py-0.5 rounded">{daysFromNow(event.event_date)}</span>
+                <span className="text-xs font-bold text-primary bg-black/30 backdrop-blur-sm px-2 py-0.5 rounded">{daysFromNow(event.event_date)}</span>
               )}
             </div>
             <h1 className="text-2xl sm:text-4xl font-bold text-white">{event.title}</h1>
-            <div className="flex items-center gap-4 mt-2 text-sm text-white/70">
-              {event.event_date && <span className="flex items-center gap-1"><CalendarDays className="h-4 w-4" /> {formatDay(event.event_date, false, "EEEE, MMMM d, yyyy")}{event.end_date && event.end_date !== event.event_date ? ` \u2013 ${formatDay(event.end_date, false, "EEEE, MMMM d, yyyy")}` : ""}</span>}
-              {event.location_text && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {event.location_text}</span>}
+            <div className="mt-2 flex flex-col gap-x-4 gap-y-1 text-sm text-white/80 sm:flex-row sm:flex-wrap">
+              {event.event_date && <span className="flex items-start gap-1.5"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0" /> {formatDay(event.event_date, false, "EEEE, MMMM d, yyyy")}{event.end_date && event.end_date !== event.event_date ? ` \u2013 ${formatDay(event.end_date, false, "EEEE, MMMM d, yyyy")}` : ""}</span>}
+              {event.location_text && <span className="flex items-start gap-1.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {event.location_text}</span>}
             </div>
           </div>
         </div>
@@ -157,7 +155,7 @@ function EventDetailPage() {
               <div className="flex gap-2">
                 <input aria-label="Add a comment" type="text" value={commentText} onChange={(e) => setCommentText(e.target.value)}
                   placeholder="Add a comment..."
-                  className="flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20"
+                  className="min-w-0 flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20"
                   onKeyDown={(e) => { if (e.key === "Enter" && commentText.trim() && !commentMutation.isPending) commentMutation.mutate() }}
                 />
                 <button aria-label="Post comment" onClick={() => commentMutation.mutate()} disabled={!commentText.trim() || commentMutation.isPending}
@@ -231,8 +229,8 @@ function EventDetailPage() {
               Organized by {event.organizer_name}
             </div>
 
-            <Link to="/events" className="flex items-center gap-1 text-xs text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors">
-              <ArrowLeft className="h-3 w-3" /> Back to all events
+            <Link to="/events" className="flex items-center gap-2 text-sm text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors">
+              <ArrowLeft className="h-4 w-4" /> Back to all events
             </Link>
           </div>
         </div>

@@ -26,7 +26,7 @@ export function Modal({ onClose, dirty = false, className, children }: ModalProp
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/60 p-4">
+        <Dialog.Overlay className="fixed inset-0 z-50 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-black/60 p-3 sm:p-4">
           <Dialog.Content
             aria-describedby={undefined}
             // Closing a message in the corner isn't a click outside

@@ -39,7 +39,7 @@ function StoryEditorPage() {
   })
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
       <main className="mx-auto max-w-4xl px-4 pb-16 pt-24 sm:px-6">
         {person.data && story.data !== undefined ? (
@@ -194,7 +194,7 @@ function StoryForm({ personId, personName, story }: { personId: string; personNa
         </span>
       </label>
 
-      <div className="sticky bottom-20 flex items-center justify-end gap-4 rounded-xl border border-sage-200 bg-white px-5 py-3 shadow-lg md:bottom-4 dark:border-dark-border dark:bg-dark-card">
+      <div className="sticky bottom-[calc(var(--bar)+1rem)] flex items-center justify-end gap-4 rounded-xl border border-sage-200 bg-white px-5 py-3 shadow-lg dark:border-dark-border dark:bg-dark-card">
         <p role="status" className="mr-auto text-sm text-sage-500">
           {isPending ? (
             "Saving…"

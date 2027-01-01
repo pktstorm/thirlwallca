@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react"
+import { Fragment, useState, useMemo } from "react"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Cake, Heart, Clock } from "lucide-react"
@@ -13,11 +13,25 @@ export const Route = createFileRoute("/_authenticated/calendar")({
 
 interface CalendarEvent {
   date: string  // MM-DD
-  day: number
-  type: string  // birthday, death_anniversary, wedding_anniversary
+  type: "birthday" | "death_anniversary" | "wedding_anniversary"
   person_name: string
-  person_id: string | null
+  person_id: string
   year_of_event: number | null
+}
+
+const KINDS = {
+  birthday: {
+    emoji: "🎂", verb: "Born", Icon: Cake, color: "text-blue-500", dot: "bg-blue-500",
+    chip: "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300",
+  },
+  wedding_anniversary: {
+    emoji: "💒", verb: "Married", Icon: Heart, color: "text-pink-500", dot: "bg-pink-500",
+    chip: "bg-pink-50 dark:bg-pink-900/20 text-pink-700 dark:text-pink-300",
+  },
+  death_anniversary: {
+    emoji: "🕯️", verb: "Died", Icon: Clock, color: "text-sage-400", dot: "bg-sage-400",
+    chip: "bg-sage-50 dark:bg-dark-surface text-sage-600 dark:text-dark-text-muted",
+  },
 }
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -39,9 +53,8 @@ function CalendarPage() {
   const eventsByDay = useMemo(() => {
     const map = new Map<number, CalendarEvent[]>()
     for (const e of events ?? []) {
-      const list = map.get(e.day) ?? []
-      list.push(e)
-      map.set(e.day, list)
+      const day = Number(e.date.slice(3))
+      map.set(day, [...(map.get(day) ?? []), e])
     }
     return map
   }, [events])
@@ -63,9 +76,9 @@ function CalendarPage() {
   }
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
-      <div className="max-w-4xl mx-auto px-4 pt-20 pb-20 sm:pt-24 sm:pb-12">
+      <div className="max-w-4xl mx-auto px-4 pt-20 pb-8 sm:pt-24 sm:pb-12">
         <div className="text-center mb-6">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-4">
             <CalendarIcon className="h-7 w-7 text-primary-dark dark:text-primary" />
@@ -102,49 +115,61 @@ function CalendarPage() {
           <div className="grid grid-cols-7">
             {/* Empty cells before first day */}
             {Array.from({ length: firstDayOfWeek }).map((_, i) => (
-              <div key={`empty-${i}`} className="min-h-[80px] sm:min-h-[100px] border-b border-r border-sage-100 dark:border-dark-border/30 bg-sage-50/30 dark:bg-dark-surface/20" />
+              <div key={`empty-${i}`} className="min-h-14 sm:min-h-[100px] border-b border-r border-sage-100 dark:border-dark-border/30 bg-sage-50/30 dark:bg-dark-surface/20" />
             ))}
 
             {days.map((day) => {
               const dayEvents = eventsByDay.get(day) ?? []
               const isToday = isCurrentMonth && day === today
+              const cell = cn(
+                "min-h-14 sm:min-h-[100px] border-b border-r border-sage-100 dark:border-dark-border/30 p-1 sm:p-2",
+                isToday && "bg-primary/5",
+              )
+              const number = (
+                <div className={cn(
+                  "text-sm font-medium mb-1 max-sm:text-center sm:text-xs",
+                  isToday ? "text-primary-dark dark:text-primary font-bold" : "text-sage-400",
+                )}>
+                  {day}
+                </div>
+              )
 
               return (
-                <div key={day} className={cn(
-                  "min-h-[80px] sm:min-h-[100px] border-b border-r border-sage-100 dark:border-dark-border/30 p-1 sm:p-2",
-                  isToday && "bg-primary/5",
-                )}>
-                  <div className={cn(
-                    "text-xs font-medium mb-1",
-                    isToday ? "text-primary-dark dark:text-primary font-bold" : "text-sage-400",
-                  )}>
-                    {day}
+                <Fragment key={day}>
+                  {/* A phone has no room for names, so mark the day and jump to the list below */}
+                  {dayEvents.length > 0 ? (
+                    <a
+                      href={`#day-${day}`}
+                      aria-label={`${MONTH_NAMES[month - 1]} ${day}, ${dayEvents.length === 1 ? "1 event" : `${dayEvents.length} events`}`}
+                      className={cn(cell, "sm:hidden")}
+                    >
+                      {number}
+                      <span aria-hidden className="flex flex-wrap justify-center gap-0.5">
+                        {dayEvents.slice(0, 4).map((e, i) => (
+                          <span key={i} className={cn("h-2 w-2 rounded-full", KINDS[e.type].dot)} />
+                        ))}
+                      </span>
+                    </a>
+                  ) : (
+                    <div className={cn(cell, "sm:hidden")}>{number}</div>
+                  )}
+
+                  <div className={cn(cell, "hidden min-w-0 sm:block")}>
+                    {number}
+                    <div className="space-y-0.5">
+                      {dayEvents.slice(0, 3).map((e, i) => (
+                        <Link key={i} to="/person/$personId" params={{ personId: e.person_id }} title={e.person_name}
+                          className={cn("block text-xs leading-tight truncate rounded px-1 py-0.5", KINDS[e.type].chip)}>
+                          {KINDS[e.type].emoji} {e.person_name}
+                          {e.year_of_event && ` (${e.year_of_event})`}
+                        </Link>
+                      ))}
+                      {dayEvents.length > 3 && (
+                        <a href={`#day-${day}`} className="block text-xs text-sage-400 px-1 hover:underline">+{dayEvents.length - 3} more</a>
+                      )}
+                    </div>
                   </div>
-                  <div className="space-y-0.5">
-                    {dayEvents.slice(0, 3).map((e, i) => {
-                      const icon = e.type === "birthday" ? "🎂" : e.type === "wedding_anniversary" ? "💒" : "🕯️"
-                      const content = (
-                        <div className={cn(
-                          "text-xs sm:text-xs leading-tight truncate rounded px-1 py-0.5",
-                          e.type === "birthday" ? "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300"
-                            : e.type === "wedding_anniversary" ? "bg-pink-50 dark:bg-pink-900/20 text-pink-700 dark:text-pink-300"
-                              : "bg-sage-50 dark:bg-dark-surface text-sage-600 dark:text-dark-text-muted",
-                        )}>
-                          <span className="hidden sm:inline">{icon} </span>{e.person_name}
-                          {e.year_of_event && <span className="hidden sm:inline text-xs opacity-60"> ({e.year_of_event})</span>}
-                        </div>
-                      )
-                      return e.person_id ? (
-                        <Link key={i} to="/person/$personId" params={{ personId: e.person_id }}>{content}</Link>
-                      ) : (
-                        <div key={i}>{content}</div>
-                      )
-                    })}
-                    {dayEvents.length > 3 && (
-                      <div className="text-xs text-sage-400 px-1">+{dayEvents.length - 3} more</div>
-                    )}
-                  </div>
-                </div>
+                </Fragment>
               )
             })}
           </div>
@@ -153,23 +178,32 @@ function CalendarPage() {
         {/* Event list for the month */}
         {events && events.length > 0 && (
           <div className="mt-6 space-y-2">
-            <h3 className="text-sm font-bold text-earth-900 dark:text-dark-text mb-3">
+            <h3 className="text-base font-bold text-earth-900 dark:text-dark-text mb-3">
               All Events in {MONTH_NAMES[month - 1]}
             </h3>
-            {[...events].sort((a, b) => a.day - b.day).map((e, i) => {
-              const Icon = e.type === "birthday" ? Cake : e.type === "wedding_anniversary" ? Heart : Clock
-              const color = e.type === "birthday" ? "text-blue-500" : e.type === "wedding_anniversary" ? "text-pink-500" : "text-sage-400"
-              return (
-                <div key={i} className="flex items-center gap-3 bg-white dark:bg-dark-card rounded-lg border border-sage-200 dark:border-dark-border px-3 py-2">
-                  <span className="text-xs font-mono font-bold text-sage-400 w-6 text-right">{e.day}</span>
-                  <Icon className={cn("h-3.5 w-3.5 flex-shrink-0", color)} />
-                  <p className="text-xs text-earth-900 dark:text-dark-text flex-1">
-                    {e.person_name}
-                    {e.year_of_event && <span className="text-sage-400"> &bull; {e.type === "birthday" ? "Born" : e.type === "wedding_anniversary" ? "Married" : "Died"} {e.year_of_event}</span>}
-                  </p>
-                </div>
-              )
-            })}
+            {[...eventsByDay].sort(([a], [b]) => a - b).map(([day, dayEvents]) => (
+              <section key={day} id={`day-${day}`} aria-label={`${MONTH_NAMES[month - 1]} ${day}`}
+                className="flex scroll-mt-4 gap-3 rounded-lg border border-sage-200 bg-white px-3 py-2 target:border-primary-dark dark:border-dark-border dark:bg-dark-card dark:target:border-primary">
+                <span className="w-6 shrink-0 pt-2.5 text-right text-sm font-bold text-sage-400">{day}</span>
+                <ul className="min-w-0 flex-1">
+                  {dayEvents.map((e, i) => {
+                    const { Icon, color, verb } = KINDS[e.type]
+                    return (
+                      <li key={i}>
+                        <Link to="/person/$personId" params={{ personId: e.person_id }}
+                          className="flex items-center gap-3 py-2 text-sm text-earth-900 hover:underline dark:text-dark-text">
+                          <Icon className={cn("h-4 w-4 shrink-0", color)} />
+                          <span className="min-w-0">
+                            {e.person_name}
+                            {e.year_of_event && <span className="text-sage-400"> &bull; {verb} {e.year_of_event}</span>}
+                          </span>
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            ))}
           </div>
         )}
       </div>

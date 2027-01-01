@@ -115,7 +115,7 @@ export function NavSidebar() {
       <SheetContent
         side="left"
         showCloseButton={false}
-        className="w-72 sm:max-w-72 p-0 flex flex-col bg-white dark:bg-dark-card border-sage-200 dark:border-dark-border"
+        className="w-72 sm:max-w-72 p-0 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] flex flex-col bg-white dark:bg-dark-card border-sage-200 dark:border-dark-border"
       >
         {/* Header */}
         <SheetHeader className="p-5 pb-4">

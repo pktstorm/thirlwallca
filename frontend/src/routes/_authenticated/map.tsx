@@ -225,7 +225,7 @@ function MapPage() {
   }, [mapMode, ancestorTrail])
 
   return (
-    <div className="h-screen w-screen bg-sage-50 dark:bg-bg-dark relative overflow-hidden">
+    <div className="h-page w-full bg-sage-50 dark:bg-bg-dark relative overflow-hidden">
       <AppHeader />
 
       {/* Top controls row — simplified on mobile */}

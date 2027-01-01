@@ -8,7 +8,7 @@ export function EditorsOnly({ children }: { children: ReactNode }) {
   const role = useAuthStore((s) => s.user?.role)
   if (role !== "viewer") return role ? children : null
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
       <main className="mx-auto max-w-md space-y-4 px-4 pt-32 text-center">
         <h1 className="text-2xl font-bold text-earth-900 dark:text-dark-text">Only editors can add this</h1>

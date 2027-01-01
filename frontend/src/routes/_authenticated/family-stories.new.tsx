@@ -37,9 +37,9 @@ function FamilyStoryPage() {
   })
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
-      <div className="max-w-3xl mx-auto px-4 pt-20 pb-20 sm:pt-24 sm:pb-12">
+      <div className="max-w-3xl mx-auto px-4 pt-20 pb-8 sm:pt-24 sm:pb-12">
         <h1 className="text-2xl font-bold text-earth-900 dark:text-dark-text mb-6">{editId ? "Edit Story" : "New Family Story"}</h1>
         {editId && !story.data ? (
           <LoadState error={story.error} onRetry={() => void story.refetch()} what="this story" />
@@ -140,7 +140,7 @@ function FamilyStoryForm({ editId, story }: { editId: string | null; story?: Fam
           className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Category */}
         <div>
           <label htmlFor="family-stories-new-category" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Category</label>
@@ -187,7 +187,7 @@ function FamilyStoryForm({ editId, story }: { editId: string | null; story?: Fam
         {linkedPersons && linkedPersons.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-2">
             {linkedPersons.map((p) => (
-              <span key={p.id} className="flex items-center gap-1.5 bg-primary/10 text-primary-dark dark:text-primary text-xs font-medium px-2.5 py-1 rounded-full">
+              <span key={p.id} className="flex items-center gap-1.5 bg-primary/10 text-primary-dark dark:text-primary text-xs font-medium px-2.5 py-1 pointer-coarse:py-0 pointer-coarse:pr-0 rounded-full">
                 {p.first_name} {p.last_name}
                 <button aria-label="Remove this person" onClick={() => setPersonIds(personIds.filter((id) => id !== p.id))} className="hover:text-red-500">
                   <X className="h-3 w-3" />

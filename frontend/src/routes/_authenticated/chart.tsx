@@ -165,7 +165,7 @@ function ChartPage() {
   const nodeCount = mergedData?.nodes.length ?? 0
 
   return (
-    <div className="h-screen w-screen bg-sage-50 dark:bg-bg-dark relative overflow-hidden">
+    <div className="h-page w-full bg-sage-50 dark:bg-bg-dark relative overflow-hidden">
       {/* Dot pattern background */}
       <div
         className="absolute inset-0 pointer-events-none [background-image:radial-gradient(circle,#c5d6cb_1px,transparent_1px)] dark:[background-image:radial-gradient(circle,rgba(48,232,110,0.15)_1px,transparent_1px)]"
