@@ -154,24 +154,25 @@ export function PersonCard({ person }: PersonCardProps) {
       </div>
 
       {/* Footer with action buttons */}
-      <div className="px-5 py-3 border-t border-sage-100 dark:border-dark-border flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="px-5 py-3 pointer-coarse:px-3 pointer-coarse:py-1 border-t border-sage-100 dark:border-dark-border flex items-center justify-between">
+        <div className="flex items-center gap-2 pointer-coarse:gap-0">
           <Link
             to="/tree/$personId"
             params={{ personId: person.id }}
-            className="text-xs font-medium text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors flex items-center gap-1"
+            className="text-xs font-medium text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors flex items-center justify-center pointer-coarse:w-11"
             title="Show on Tree"
+            aria-label="Show in the tree"
           >
-            <TreePine className="h-3.5 w-3.5" />
+            <TreePine className="h-3.5 w-3.5 pointer-coarse:h-5 pointer-coarse:w-5" />
           </Link>
           <Link
             to="/map"
             search={{ person: person.id }}
-            className="text-xs font-medium text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors flex items-center gap-1"
+            className="text-xs font-medium text-sage-400 hover:text-primary-dark dark:hover:text-primary transition-colors flex items-center justify-center pointer-coarse:w-11"
             title="Show on Map"
             aria-label="Show on the map"
           >
-            <MapPinIcon className="h-3.5 w-3.5" />
+            <MapPinIcon className="h-3.5 w-3.5 pointer-coarse:h-5 pointer-coarse:w-5" />
           </Link>
         </div>
         <Link

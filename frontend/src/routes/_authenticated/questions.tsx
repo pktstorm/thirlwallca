@@ -80,9 +80,9 @@ function QuestionsPage() {
   })
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
-      <div className="max-w-3xl mx-auto px-4 pt-20 pb-20 sm:pt-24 sm:pb-12">
+      <div className="max-w-3xl mx-auto px-4 pt-20 pb-8 sm:pt-24 sm:pb-12">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-4">
             <MessageCircle className="h-7 w-7 text-primary-dark dark:text-primary" />
@@ -129,7 +129,7 @@ function QuestionsPage() {
                 <MessageCircle className={cn("h-4 w-4 flex-shrink-0 mt-1", q.is_resolved ? "text-sage-400" : "text-primary-dark dark:text-primary")} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-earth-900 dark:text-dark-text">{q.title}</p>
-                  <div className="flex items-center gap-2 mt-1 text-xs text-sage-400">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-sage-400">
                     <span>{q.author_name}</span>
                     <span>•</span>
                     <span>{timeAgo(q.created_at)}</span>
@@ -138,7 +138,7 @@ function QuestionsPage() {
                     {q.is_resolved && <span className="bg-primary/10 text-primary-dark dark:text-primary px-1.5 py-0.5 rounded-full font-bold">Answered</span>}
                   </div>
                 </div>
-                <ChevronDown className={cn("h-3.5 w-3.5 text-sage-400 transition-transform", expandedId === q.id && "rotate-180")} />
+                <ChevronDown className={cn("h-4 w-4 shrink-0 text-sage-400 transition-transform", expandedId === q.id && "rotate-180")} />
               </button>
 
               {expandedId === q.id && (
@@ -158,7 +158,7 @@ function QuestionsPage() {
 
                   <div className="flex gap-2 pt-2">
                     <input aria-label="Write an answer" type="text" value={drafts[q.id] ?? ""} onChange={(e) => setDrafts((d) => ({ ...d, [q.id]: e.target.value }))} placeholder="Write an answer..."
-                      className="flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
+                      className="min-w-0 flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
                     <button aria-label="Post answer" onClick={() => answerMutation.mutate(q.id)} disabled={!drafts[q.id]?.trim() || answerMutation.isPending}
                       className="px-3 py-2 bg-primary-dark text-white rounded-lg hover:bg-primary hover:text-earth-900 transition-colors disabled:opacity-50">
                       <Send className="h-4 w-4" />

@@ -108,7 +108,7 @@ function EventForm({
         className="w-full rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm text-earth-900 dark:text-dark-text placeholder:text-sage-400 focus:outline-none focus:ring-2 focus:ring-primary-dark/20 resize-none"
       />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="timeline-event-editor-date" className="text-xs font-medium text-sage-400 dark:text-dark-text-muted uppercase tracking-wider mb-1 block">Date</label>
           <input id="timeline-event-editor-date"

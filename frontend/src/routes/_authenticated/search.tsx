@@ -189,12 +189,12 @@ function SearchPage() {
   const pageNumbers = Array.from({ length: Math.min(5, pageCount) }, (_, i) => firstShown + i)
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       {/* Header */}
       <AppHeader hideSearch />
 
       {/* Main content with sidebar */}
-      <div className="flex h-[calc(100vh-0px)] pt-16">
+      <div className="flex h-page pt-14 sm:pt-16">
         {/* Filter sidebar */}
         <FilterSidebar
           availablePlaces={options?.places ?? []}
@@ -214,7 +214,7 @@ function SearchPage() {
 
         {/* Main content area */}
         <main className="flex-1 overflow-y-auto">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
             {/* Breadcrumbs */}
             <div className="mb-6">
               <Breadcrumbs
@@ -233,14 +233,14 @@ function SearchPage() {
                   type="text"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
-                  placeholder="Search by name, place, or keyword..."
-                  className="block w-full pl-12 pr-4 py-3 border-2 border-sage-200 dark:border-dark-border rounded-lg bg-white dark:bg-dark-surface text-earth-900 dark:text-dark-text placeholder-sage-400 dark:placeholder-dark-text-muted focus:outline-none focus:border-primary transition-colors text-base"
+                  placeholder="A name, place or keyword"
+                  className="block w-full pl-12 pr-14 py-3 lg:pr-4 border-2 border-sage-200 dark:border-dark-border rounded-lg bg-white dark:bg-dark-surface text-earth-900 dark:text-dark-text placeholder-sage-400 dark:placeholder-dark-text-muted focus:outline-none focus:border-primary transition-colors text-base"
                 />
                 {/* Mobile filter toggle */}
                 <button aria-label="Filters"
                   type="button"
                   onClick={() => setFilterSidebarOpen(true)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-sage-400 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary lg:hidden"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-sage-400 dark:text-dark-text-muted hover:text-primary-dark dark:hover:text-primary lg:hidden"
                 >
                   <SlidersHorizontal className="h-5 w-5" />
                 </button>

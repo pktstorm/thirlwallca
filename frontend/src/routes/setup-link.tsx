@@ -29,7 +29,7 @@ function SetupLinkPage() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden flex items-center justify-center">
+    <div className="relative min-h-dvh w-full overflow-hidden flex items-center justify-center">
       <AuthBackground />
 
       <main className="relative z-10 w-full max-w-md px-4 py-12">

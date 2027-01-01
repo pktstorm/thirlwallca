@@ -104,14 +104,14 @@ function HomePage() {
   const adminStats = dashboard?.admin_stats
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
 
-      <div className="max-w-6xl mx-auto px-4 pt-18 pb-20 sm:pt-22 sm:pb-10">
+      <div className="max-w-6xl mx-auto px-4 pt-18 pb-8 sm:pt-22 sm:pb-10">
 
         {/* ═══ HERO: Greeting + Stats Banner ═══ */}
         <section className="pt-2 sm:pt-4 pb-6" aria-label="Welcome and family overview">
-          <div className="flex items-start justify-between mb-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-earth-900 dark:text-dark-text leading-tight">
                 {greeting}, {user?.displayName?.split(" ")[0] ?? "there"}
@@ -131,9 +131,9 @@ function HomePage() {
             )}
           </div>
 
-          {/* Stats row — scrollable on mobile */}
+          {/* Stats */}
           {stats && (
-            <div className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1 sm:grid sm:grid-cols-5 sm:overflow-visible">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 max-sm:[&>:first-child]:col-span-2">
               <StatPill icon={<Users className="h-5 w-5" />} value={stats.total_persons} label="People" to="/search" />
               <StatPill icon={<TreePine className="h-5 w-5" />} value={stats.total_generations} label="Generations" to="/tree" />
               <StatPill icon={<Globe className="h-5 w-5" />} value={stats.countries_lived_in} label="Countries" to="/map" />
@@ -158,7 +158,7 @@ function HomePage() {
                     <Calendar className="h-4 w-4 text-primary-dark dark:text-primary" />
                     On This Day
                   </h2>
-                  <div className="space-y-2">
+                  <div className="grid gap-2">
                     {dashboard.on_this_day.map((item, i) => {
                       const Icon = item.type === "birth" ? Cake : item.type === "marriage" ? Heart : Clock
                       const colors = item.type === "birth"

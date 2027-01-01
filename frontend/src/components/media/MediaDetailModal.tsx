@@ -286,7 +286,7 @@ export function MediaDetailModal({ media, onClose }: MediaDetailModalProps) {
                 <MapPin className="h-3 w-3" /> Location
               </label>
               {editing ? (
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
                   <input id="media-detail-modal-location" type="text" value={locationCity} onChange={(e) => setLocationCity(e.target.value)} placeholder="City"
                     className="rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-2.5 py-1.5 text-xs focus:outline-none" />
                   <input aria-label="Region" type="text" value={locationRegion} onChange={(e) => setLocationRegion(e.target.value)} placeholder="Region"

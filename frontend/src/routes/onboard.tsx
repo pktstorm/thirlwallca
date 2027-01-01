@@ -215,7 +215,7 @@ function OnboardPage() {
   // Loading state
   if (validating) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-sage-50 dark:bg-bg-dark">
+      <div className="min-h-dvh flex items-center justify-center bg-sage-50 dark:bg-bg-dark">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-primary-dark dark:text-primary" />
           <p className="text-sm text-sage-400 dark:text-dark-text-muted">Validating your link...</p>
@@ -227,7 +227,7 @@ function OnboardPage() {
   // Invalid token
   if (invalidMessage) {
     return (
-      <div className="relative min-h-screen w-full overflow-hidden flex items-center justify-center">
+      <div className="relative min-h-dvh w-full overflow-hidden flex items-center justify-center">
         <AuthBackground />
         <main className="relative z-10 w-full max-w-md px-4">
           <div className="glass-card rounded-xl p-8 text-center space-y-4">
@@ -249,7 +249,7 @@ function OnboardPage() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden flex items-center justify-center">
+    <div className="relative min-h-dvh w-full overflow-hidden flex items-center justify-center">
       <AuthBackground />
 
       <main className="relative z-10 w-full max-w-md px-4 py-12">

@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query"
 import { CalendarDays, Plus, MapPin, Users, Clock } from "lucide-react"
 import { api } from "../../lib/api"
 import { LoadState } from "../../components/layout/ProblemPage"
+import { FilterChips } from "../../components/ui/filter-chips"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
-import { cn } from "../../lib/utils"
 import { daysFromNow, formatDay } from "../../lib/dates"
 
 export const Route = createFileRoute("/_authenticated/events/")({
@@ -53,9 +53,9 @@ function EventsPage() {
   const past = events?.filter((e) => e.is_past) ?? []
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
-      <div className="max-w-5xl mx-auto px-4 pt-20 pb-20 sm:pt-24 sm:pb-12">
+      <div className="max-w-5xl mx-auto px-4 pt-20 pb-8 sm:pt-24 sm:pb-12">
         <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-earth-900 dark:text-dark-text">Family Events</h1>
@@ -70,15 +70,7 @@ function EventsPage() {
 
         {/* Filters */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1 bg-white/80 dark:bg-dark-card/80 rounded-xl border border-sage-200 dark:border-dark-border p-1">
-            {CATEGORIES.map((cat) => (
-              <button key={cat.value} onClick={() => setCategory(cat.value)}
-                className={cn("px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap",
-                  category === cat.value ? "bg-primary/10 text-primary-dark dark:text-primary" : "text-sage-400 hover:text-earth-900")}>
-                {cat.label}
-              </button>
-            ))}
-          </div>
+          <FilterChips label="Show" options={CATEGORIES} value={category} onChange={setCategory} />
           <label className="flex items-center gap-2 text-sm text-earth-900 dark:text-dark-text">
             <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)}
               className="rounded border-sage-300 text-primary-dark dark:text-primary" />

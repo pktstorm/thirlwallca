@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { ExternalLink, User, ArrowLeft, Edit, Loader2 } from "lucide-react"
 import { api } from "../../lib/api"
 import { LoadState } from "../../components/layout/ProblemPage"
+import { cn } from "../../lib/utils"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 
@@ -34,9 +35,9 @@ function FamilyStoryDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+      <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
         <AppHeader />
-        <div className="flex items-center justify-center h-screen">
+        <div className="flex items-center justify-center min-h-page">
           <Loader2 className="h-8 w-8 animate-spin text-primary-dark dark:text-primary" />
         </div>
       </div>
@@ -45,9 +46,9 @@ function FamilyStoryDetailPage() {
 
   if (!story) {
     return (
-      <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+      <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
         <AppHeader />
-        <div className="flex items-center justify-center h-screen">
+        <div className="flex items-center justify-center min-h-page">
           <LoadState error={error ?? new Error("It may have been removed.")} onRetry={() => void refetch()} what="this story" />
         </div>
       </div>
@@ -55,29 +56,27 @@ function FamilyStoryDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       {/* Hero */}
-      <div className="relative">
-        {story.cover_image_url ? (
-          <div className="h-64 sm:h-96 overflow-hidden">
-            <img src={story.cover_image_url} alt="" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-          </div>
-        ) : (
-          <div className="h-48 sm:h-64 bg-gradient-to-br from-primary-darker to-bg-dark" />
+      <div className={cn("relative flex flex-col justify-end bg-gradient-to-br from-primary-darker to-bg-dark pt-20", story.cover_image_url ? "min-h-72 sm:min-h-96" : "sm:min-h-64")}>
+        {story.cover_image_url && (
+          <>
+            <img src={story.cover_image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+          </>
         )}
 
         <AppHeader hideSearch />
 
-        <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8">
+        <div className="relative px-4 pb-6 sm:p-8">
           <div className="max-w-4xl mx-auto">
             <div className="flex items-center gap-2 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-white/70 bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded">{story.category}</span>
               {!story.published && <span className="text-xs font-bold uppercase tracking-wider text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded">Draft</span>}
             </div>
-            <h1 className="text-3xl sm:text-5xl font-bold text-white leading-tight">{story.title}</h1>
+            <h1 className="text-balance text-3xl sm:text-5xl font-bold text-white leading-tight">{story.title}</h1>
             {story.subtitle && <p className="text-lg text-white/70 mt-2">{story.subtitle}</p>}
-            <p className="text-sm text-white/50 mt-3">By {story.author_name}</p>
+            <p className="text-sm text-white/70 mt-3">By {story.author_name}</p>
           </div>
         </div>
       </div>

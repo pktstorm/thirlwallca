@@ -171,14 +171,14 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
   return (
     <Modal onClose={onClose} dirty={!!file} className="max-w-lg">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-sage-200 dark:border-dark-border">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-sage-200 dark:border-dark-border">
           <ModalTitle className="text-lg font-bold text-earth-900 dark:text-dark-text">Add a photo or file</ModalTitle>
           <ModalClose aria-label="Close" className="p-1 text-sage-400 hover:text-earth-900 transition-colors">
             <X className="h-5 w-5" />
           </ModalClose>
         </div>
 
-        <div className="px-6 py-5 space-y-4">
+        <div className="px-4 sm:px-6 py-5 space-y-4">
           {error && (
             <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800/30 rounded-lg px-3 py-2 text-sm text-red-600">{error}</div>
           )}
@@ -188,7 +188,7 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
             <button onClick={() => fileInputRef.current?.click()}
               className="w-full border-2 border-dashed border-sage-200 dark:border-dark-border rounded-xl p-8 text-center hover:border-primary/40 transition-colors">
               <Upload className="h-8 w-8 text-sage-400 mx-auto mb-2" />
-              <p className="text-sm text-sage-400">Click to select a photo or document</p>
+              <p className="text-sm text-sage-400">Choose a photo or document</p>
             </button>
           ) : (
             <div className="relative">
@@ -230,7 +230,7 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
             </label>
             <div className="flex items-center gap-2">
               <input id="media-upload-modal-date-taken" type="date" value={dateTaken} onChange={(e) => setDateTaken(e.target.value)}
-                className="flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
+                className="min-w-0 flex-1 rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
               <label className="flex items-center gap-1.5 text-xs text-sage-400">
                 <input type="checkbox" checked={dateApprox} onChange={(e) => setDateApprox(e.target.checked)}
                   className="rounded border-sage-300 text-primary-dark dark:text-primary" />
@@ -244,7 +244,7 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
             <label htmlFor="media-upload-modal-location" className="block text-xs font-medium text-sage-600 dark:text-dark-text-muted mb-1 flex items-center gap-1">
               <MapPin className="h-3 w-3" /> Location
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <input id="media-upload-modal-location" type="text" value={locationCity} onChange={(e) => setLocationCity(e.target.value)} placeholder="City"
                 className="rounded-lg border border-sage-200 dark:border-dark-border bg-sage-50 dark:bg-dark-surface px-3 py-2 text-sm focus:outline-none" />
               <input aria-label="Region" type="text" value={locationRegion} onChange={(e) => setLocationRegion(e.target.value)} placeholder="Region"
@@ -260,7 +260,7 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
             {taggedPersons && taggedPersons.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {taggedPersons.map((p) => (
-                  <span key={p.id} className="flex items-center gap-1 bg-primary/10 text-primary-dark dark:text-primary text-xs font-medium px-2 py-0.5 rounded-full">
+                  <span key={p.id} className="flex items-center gap-1 bg-primary/10 text-primary-dark dark:text-primary text-xs font-medium px-2 py-0.5 pointer-coarse:py-0 pointer-coarse:pr-0 rounded-full">
                     {p.first_name} {p.last_name}
                     <button aria-label={`Remove ${p.first_name}`} onClick={() => setPersonIds(personIds.filter((id) => id !== p.id))} className="hover:text-red-500">
                       <X className="h-3 w-3" />
@@ -299,7 +299,7 @@ export function MediaUploadModal({ open, onClose, defaultPersonId }: MediaUpload
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-sage-200 dark:border-dark-border flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 border-t border-sage-200 dark:border-dark-border flex items-center justify-between">
           {uploading && (
             <div className="flex items-center gap-2 text-sm text-sage-400">
               <Loader2 className="h-4 w-4 animate-spin" />

@@ -388,3 +388,19 @@ test("a dropped connection doesn't throw away what is on the screen", async ({ p
   await expect(page.getByText("Scotland").first()).toBeVisible()
   problems.length = 0
 })
+
+test("the calendar shows birthdays on their day", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-09-10T12:00:00"))
+  await signIn(page)
+  await page.goto("/calendar")
+  while ((await page.getByRole("heading", { level: 2 }).textContent()) !== "January 2026")
+    await page.getByRole("button", { name: "Previous month" }).click()
+  const day = page.getByRole("region", { name: "January 1" })
+  await expect(day).toContainText("Clara Testperson • Born 1930")
+
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.getByRole("link", { name: /^January 1, \d+ events$/ }).click()
+  await expect(day).toBeInViewport()
+  await day.getByRole("link", { name: /Clara/ }).click()
+  await expect(page).toHaveURL(/\/person\//)
+})

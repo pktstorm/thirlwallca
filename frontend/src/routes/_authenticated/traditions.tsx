@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { UtensilsCrossed, Bookmark, Plus, X, Check, Loader2, ChevronDown } from "lucide-react"
 import { api } from "../../lib/api"
 import { LoadState } from "../../components/layout/ProblemPage"
+import { FilterChips } from "../../components/ui/filter-chips"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
 import { cn } from "../../lib/utils"
@@ -116,9 +117,9 @@ function TraditionsPage() {
   })
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
-      <div className="max-w-3xl mx-auto px-4 pt-20 pb-20 sm:pt-24 sm:pb-12">
+      <div className="max-w-3xl mx-auto px-4 pt-20 pb-8 sm:pt-24 sm:pb-12">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-4">
             <UtensilsCrossed className="h-7 w-7 text-primary-dark dark:text-primary" />
@@ -129,22 +130,7 @@ function TraditionsPage() {
 
         {/* Category filter + add button */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1 bg-white/80 dark:bg-dark-card/80 rounded-xl border border-sage-200 dark:border-dark-border p-1">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.value}
-                onClick={() => setCategoryFilter(cat.value)}
-                className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
-                  categoryFilter === cat.value
-                    ? "bg-primary/10 text-primary-dark dark:text-primary"
-                    : "text-sage-400 hover:text-earth-900 dark:hover:text-dark-text",
-                )}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
+          <FilterChips label="Show" options={CATEGORIES} value={categoryFilter} onChange={setCategoryFilter} />
           {canEdit && (
             <button
               onClick={() => setShowForm(true)}
@@ -179,7 +165,7 @@ function TraditionsPage() {
                       {[t.category, t.origin_person_name && `from ${t.origin_person_name}`, t.author_name && `shared by ${t.author_name}`].filter(Boolean).join(" • ")}
                     </p>
                   </div>
-                  <ChevronDown className={cn("h-4 w-4 text-sage-400 transition-transform", isExpanded && "rotate-180")} />
+                  <ChevronDown className={cn("h-4 w-4 shrink-0 text-sage-400 transition-transform", isExpanded && "rotate-180")} />
                 </button>
 
                 {isExpanded && (

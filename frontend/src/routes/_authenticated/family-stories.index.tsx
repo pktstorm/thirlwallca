@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query"
 import { BookOpen, Plus, Users, Image } from "lucide-react"
 import { api } from "../../lib/api"
 import { LoadState } from "../../components/layout/ProblemPage"
+import { FilterChips } from "../../components/ui/filter-chips"
 import { AppHeader } from "../../components/layout/AppHeader"
 import { useAuthStore } from "../../stores/authStore"
-import { cn } from "../../lib/utils"
 
 export const Route = createFileRoute("/_authenticated/family-stories/")({
   component: FamilyStoriesPage,
@@ -44,9 +44,9 @@ function FamilyStoriesPage() {
   })
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
-      <div className="max-w-5xl mx-auto px-4 pt-20 pb-20 sm:pt-24 sm:pb-12">
+      <div className="max-w-5xl mx-auto px-4 pt-20 pb-8 sm:pt-24 sm:pb-12">
         <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-earth-900 dark:text-dark-text">Family Stories</h1>
@@ -62,14 +62,8 @@ function FamilyStoriesPage() {
         </div>
 
         {/* Category filter */}
-        <div className="flex flex-wrap gap-1 bg-white/80 dark:bg-dark-card/80 rounded-xl border border-sage-200 dark:border-dark-border p-1 mb-6">
-          {CATEGORIES.map((cat) => (
-            <button key={cat.value} onClick={() => setCategory(cat.value)}
-              className={cn("px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap",
-                category === cat.value ? "bg-primary/10 text-primary-dark dark:text-primary" : "text-sage-400 hover:text-earth-900")}>
-              {cat.label}
-            </button>
-          ))}
+        <div className="mb-6">
+          <FilterChips label="Show" options={CATEGORIES} value={category} onChange={setCategory} />
         </div>
 
         {!stories && <LoadState error={error} onRetry={refetch} what="the stories" />}

@@ -906,9 +906,9 @@ function AdminPage() {
 
   if (user?.role !== "admin") {
     return (
-      <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+      <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
         <AppHeader />
-        <div className="flex items-center justify-center h-[calc(100vh-64px)]">
+        <div className="flex items-center justify-center min-h-[60dvh]">
           <p className="text-sage-400">Admin access required.</p>
         </div>
       </div>
@@ -916,7 +916,7 @@ function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
 
       <div className="max-w-5xl mx-auto px-4 pt-20 pb-8 sm:pt-24">

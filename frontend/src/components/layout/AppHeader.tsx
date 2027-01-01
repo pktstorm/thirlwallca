@@ -37,9 +37,9 @@ export function AppHeader({ hideSearch = false }: { hideSearch?: boolean } = {})
     : "?"
 
   return (
-    <header className="absolute top-0 left-0 w-full z-40 pointer-events-none px-3 sm:px-4 py-2 sm:py-3 flex justify-between items-start">
+    <header className="absolute top-0 left-0 w-full z-40 pointer-events-none px-3 sm:px-4 py-2 sm:py-3 flex justify-between items-start gap-3">
       {/* Left: Logo + menu */}
-      <div className="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md p-2 pr-3 sm:pr-4 rounded-xl shadow-sm border border-sage-200 dark:border-dark-border">
+      <div className="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md p-1 pr-3 sm:p-2 sm:pr-4 rounded-xl shadow-sm border border-sage-200 dark:border-dark-border">
         <button
           onClick={toggleSidebar}
           aria-label="Open menu"
@@ -57,7 +57,7 @@ export function AppHeader({ hideSearch = false }: { hideSearch?: boolean } = {})
 
       {/* Center: Search */}
       {!hideSearch && (
-        <div className="pointer-events-auto absolute left-1/2 -translate-x-1/2 top-3 w-full max-w-lg px-4 hidden sm:block">
+        <div className="pointer-events-auto mx-auto hidden min-w-0 max-w-lg flex-1 sm:block">
           <form onSubmit={handleSearch} className="relative group">
             <Search className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 h-4 w-4 text-sage-400 dark:text-dark-text-muted group-focus-within:text-primary-dark dark:group-focus-within:text-primary" />
             <input
@@ -76,7 +76,7 @@ export function AppHeader({ hideSearch = false }: { hideSearch?: boolean } = {})
       <div className="pointer-events-auto relative flex items-center gap-1.5 sm:gap-2">
         <button
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 dark:bg-dark-surface backdrop-blur-md flex items-center justify-center shadow-lg hover:bg-sage-100 dark:hover:bg-sage-800 transition-colors text-earth-800 dark:text-dark-text"
+          className="w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-white/95 dark:bg-dark-surface backdrop-blur-md flex items-center justify-center shadow-lg hover:bg-sage-100 dark:hover:bg-sage-800 transition-colors text-earth-800 dark:text-dark-text"
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
         >
           {theme === "dark" ? (
@@ -89,7 +89,7 @@ export function AppHeader({ hideSearch = false }: { hideSearch?: boolean } = {})
           onClick={() => setShowUserMenu(!showUserMenu)}
           aria-label={`${initials}, your account`}
           aria-expanded={showUserMenu}
-          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-primary text-earth-900 flex items-center justify-center shadow-lg hover:bg-primary-dark hover:text-white transition-colors font-bold text-xs sm:text-sm"
+          className="w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-primary text-earth-900 flex items-center justify-center shadow-lg hover:bg-primary-dark hover:text-white transition-colors font-bold text-xs sm:text-sm"
         >
           {initials}
         </button>

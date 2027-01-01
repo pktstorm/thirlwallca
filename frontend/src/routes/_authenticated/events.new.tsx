@@ -47,9 +47,9 @@ function NewEventPage() {
   })
 
   return (
-    <div className="min-h-screen bg-sage-50 dark:bg-bg-dark">
+    <div className="min-h-page bg-sage-50 dark:bg-bg-dark">
       <AppHeader />
-      <div className="max-w-2xl mx-auto px-4 pt-20 pb-20 sm:pt-24 sm:pb-12">
+      <div className="max-w-2xl mx-auto px-4 pt-20 pb-8 sm:pt-24 sm:pb-12">
         <h1 className="text-2xl font-bold text-earth-900 dark:text-dark-text mb-6">Create Event</h1>
 
         <div className="space-y-5">
@@ -59,7 +59,7 @@ function NewEventPage() {
               className="w-full rounded-xl border border-sage-200 dark:border-dark-border bg-white dark:bg-dark-card px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-dark/20" />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="events-new-start-date" className="block text-sm font-medium text-sage-600 dark:text-dark-text-muted mb-1">Start Date</label>
               <input id="events-new-start-date" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)}
