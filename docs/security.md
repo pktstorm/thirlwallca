@@ -35,7 +35,13 @@ This:
 - lets the API's own "not found" and "not allowed" answers through, instead of replacing them with the home page
 - makes the key for photo cookies
 
-To limit where `make ssh` works from, set `allowed_ssh_cidr` when you plan, for example with `TF_VAR_allowed_ssh_cidr=203.0.113.4/32`. Set it every time, or the next apply undoes it. This repository is public, so keep your home address out of it.
+To limit where SSH works from, put your address in `terraform/environments/production/local.auto.tfvars`:
+
+```
+allowed_ssh_cidr = "203.0.113.4/32"
+```
+
+Terraform reads that file by itself, and Git ignores it, because this repository is public. Anyone running Terraform from another computer needs the file too, or their apply opens SSH to everyone again. If your address changes, `make ssh`, `make logs`, `make deploy-be` and the backup commands that use the server stop connecting until you update the file, then plan and apply with `-target=module.network`. The site and the nightly backup aren't affected.
 
 ## 3. Require people to be signed in to see photos
 
