@@ -8,7 +8,7 @@ echo "=== Starting Thirlwall.ca server provisioning ==="
 dnf update -y
 
 # ---------------------------------------------------------------------------
-# PostgreSQL 16 (latest available on AL2023)
+# PostgreSQL 15, the version the nightly backups come from (docs/backups.md)
 # ---------------------------------------------------------------------------
 dnf install -y postgresql15-server postgresql15-server-devel postgresql15-contrib rsync
 postgresql-setup --initdb

@@ -6,7 +6,7 @@ A private, invite-only ancestry website for the Thirlwall family. Features an in
 ## Tech Stack
 - **Frontend**: React 19, TypeScript, Vite, Yarn v4 (`node_modules` linker, not PnP), Tailwind v4, shadcn/ui, TanStack Router + Query, Zustand, MapLibre GL, React Flow, sonner (messages), date-fns, Lucide Icons
 - **Backend**: FastAPI, Python 3.12+, Poetry, SQLAlchemy 2.0 async, Alembic, Pydantic v2, boto3
-- **Database**: PostgreSQL 18 (local via Docker Compose, production on EC2)
+- **Database**: PostgreSQL 15 on EC2 in production and in CI, 18 locally via Docker Compose. Use nothing newer than 15 has
 - **Infrastructure**: Terraform (modular), AWS (Cognito, S3, CloudFront, EC2, Route53, SES, ACM)
 - **Fonts**: Roboto (primary UI), Newsreader (serif for stories)
 

@@ -12,7 +12,7 @@
 #             React Flow, Tesseract.js (OCR)
 #   Backend:  FastAPI, Python 3.12+, Poetry, SQLAlchemy 2.0 async,
 #             Alembic, Pydantic v2, boto3 (Cognito, S3, SES)
-#   Database: PostgreSQL 18
+#   Database: PostgreSQL 15 (production), 18 (local)
 #   Infra:    Terraform (modular), AWS (Cognito, S3, CloudFront,
 #             EC2, Route53, SES, ACM)
 #

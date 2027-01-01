@@ -66,7 +66,7 @@ This hasn't been rehearsed on AWS, so take it slowly.
    docker compose -f docker/docker-compose.yml exec -T postgres pg_restore --list < backups/latest.dump | grep "Dumped from"
    ```
 
-   The new server needs that version or newer. `terraform/modules/compute/user_data.sh` installs 15; change it first if the backup is newer.
+   The new server needs that version or newer. Production runs 15, and `terraform/modules/compute/user_data.sh` installs 15. If production is ever upgraded, change that script too.
 3. Create the server with Terraform. Read the plan carefully: `terraform/modules/compute` has `prevent_destroy` and ignores changes to the setup script.
 4. `make deploy-be`. The new server has a new identity, so SSH may refuse to connect until you run `ssh-keygen -R <its address>`.
 5. `make restore-production FILE=backups/latest.dump`, then `make deploy-be` again.

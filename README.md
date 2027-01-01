@@ -100,7 +100,7 @@ A private, invite-only family ancestry website for the Thirlwall family. Explore
 | Icons | Lucide React |
 | Backend | FastAPI, Python 3.12+, Poetry |
 | ORM | SQLAlchemy 2.0 async, Alembic |
-| Database | PostgreSQL 18 |
+| Database | PostgreSQL 15 in production, 18 locally |
 | Auth | AWS Cognito, JWT, boto3 |
 | Email | AWS SES |
 | Storage | AWS S3 + CloudFront CDN |
