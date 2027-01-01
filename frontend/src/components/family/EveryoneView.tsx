@@ -65,21 +65,22 @@ export function EveryoneView({
   }, [])
 
   return (
-    <main className="absolute inset-0 flex flex-col pt-[4.25rem] sm:pt-20">
-      <div className="mx-auto w-full max-w-6xl px-4 pb-4">
+    <main className="absolute inset-0 flex flex-col pt-[4.25rem] sm:pt-20 short:max-lg:pt-[4.25rem]">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h1 className="font-serif text-3xl font-medium text-earth-900 dark:text-white">
-            Everyone <span className="text-xl italic">· {graph.people.size} people</span>
+          <h1 className="font-serif text-2xl font-medium sm:text-3xl text-earth-900 dark:text-white">
+            Everyone <span className="text-lg italic sm:text-xl">· {graph.people.size} people</span>
           </h1>
           <Link
             to="/chart"
-            className="inline-flex items-center gap-2 rounded-full px-3 py-2 font-medium text-primary-dark underline-offset-4 hover:underline dark:text-primary"
+            className="inline-flex items-center gap-2 rounded-full py-2 text-sm font-medium sm:px-3 sm:text-base text-primary-dark underline-offset-4 hover:underline dark:text-primary"
           >
             <Network className="h-5 w-5" /> Classic chart
           </Link>
         </div>
-        <div className="mt-3 max-w-md">
+        <div className="max-w-md lg:mt-3">
           <FindPerson
+            inHeader
             graph={graph}
             relationTo={relationTo}
             onSelect={(personId) => navigate({ to: "/tree/$personId", params: { personId } })}
@@ -87,7 +88,7 @@ export function EveryoneView({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-24">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-6">
         <div className="mx-auto max-w-6xl space-y-4 px-4">
           {rows.map((row) => (
             <section
@@ -95,7 +96,7 @@ export function EveryoneView({
               ref={row.key === "0" && meId ? mine : undefined}
               aria-labelledby={`row-${row.key}`}
               // Lets the browser skip off-screen rows in very large trees
-              className="rounded-3xl bg-white/80 p-4 [contain-intrinsic-size:auto_14rem] [content-visibility:auto] dark:bg-dark-surface"
+              className="rounded-3xl bg-white/80 px-2 py-4 sm:p-4 [contain-intrinsic-size:auto_14rem] [content-visibility:auto] dark:bg-dark-surface"
             >
               <h2 id={`row-${row.key}`} className="px-2 text-lg font-medium text-earth-900 dark:text-white">
                 {row.title}
@@ -103,7 +104,7 @@ export function EveryoneView({
                   {[`${row.people.length} ${row.people.length === 1 ? "person" : "people"}`, meId && yearSpan(row.people)].filter(Boolean).join(", ")}
                 </span>
               </h2>
-              <div className="mt-2 flex flex-wrap">
+              <div className="mt-2 flex flex-wrap justify-center sm:justify-start">
                 {row.people.map((p) => (
                   <PersonTile key={p.id} person={p} inScene={false} relation={relationTo(p.id)} />
                 ))}

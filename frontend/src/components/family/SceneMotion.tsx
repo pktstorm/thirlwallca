@@ -105,7 +105,7 @@ export class SceneMotion extends Component<Props, State, Map<string, DOMRect> | 
     // Scroll only as far as needed to show the whole card (and a hint of what's
     // below it), so as many of the older generations as possible stay in view.
     const top = focus.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
-    const toFit = top + focus.offsetHeight + 96 - scroller.clientHeight
+    const toFit = top + focus.offsetHeight + Math.min(96, scroller.clientHeight / 12) - scroller.clientHeight
     scroller.scrollTop = Math.max(0, Math.min(toFit, top - 24))
   }
 

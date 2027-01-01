@@ -15,7 +15,7 @@ import { useTimeWalk } from "./useTimeWalk"
 import { usePersonActions } from "../../lib/usePersonActions"
 
 const PILL =
-  "inline-flex h-12 shrink-0 items-center gap-2 rounded-full border border-black/5 bg-white/95 px-4 text-base font-medium text-earth-900 shadow-md transition-colors hover:bg-sage-100 focus-visible:outline-2 focus-visible:outline-primary-dark dark:border-white/10 dark:bg-dark-card dark:text-white dark:hover:bg-dark-surface"
+  "inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-black/5 bg-white/95 px-3 text-sm sm:h-12 sm:px-4 sm:text-base short:max-lg:h-10 font-medium text-earth-900 shadow-md transition-colors hover:bg-sage-100 focus-visible:outline-2 focus-visible:outline-primary-dark dark:border-white/10 dark:bg-dark-card dark:text-white dark:hover:bg-dark-surface"
 
 /** Counts from the last year shown to the new one, like dialling a time machine. */
 function RollingYear({ year }: { year: number }) {
@@ -91,11 +91,11 @@ export function FamilyExplorer({ personId }: { personId: string }) {
         Now showing {person.fullName}, {formatYears(person)}. {relation}
       </p>
 
-      <div className="absolute inset-0 flex flex-col pt-[4.25rem] sm:pt-20">
+      <div className="absolute inset-0 flex flex-col pt-[4.25rem] sm:pt-20 short:max-lg:pt-[4.25rem]">
         {/* Getting around */}
-        <nav aria-label="Family tree" className="relative z-30 flex flex-wrap items-center justify-center gap-2 px-3 pb-2 lg:absolute lg:inset-x-56 lg:top-3 lg:flex-nowrap lg:pb-0">
-          <div className="w-full sm:w-80 lg:order-3 lg:w-auto lg:min-w-0 lg:max-w-sm lg:flex-1">
-            <FindPerson graph={graph} onSelect={goTo} relationTo={relationTo} />
+        <nav aria-label="Family tree" className="flex flex-wrap items-center justify-center gap-2 px-3 pb-2 lg:absolute lg:z-30 lg:inset-x-56 lg:top-3 lg:flex-nowrap lg:pb-0">
+          <div className="lg:order-3 lg:w-auto lg:min-w-0 lg:max-w-sm lg:flex-1">
+            <FindPerson graph={graph} onSelect={goTo} relationTo={relationTo} inHeader />
           </div>
           {canGoBack && (
             <button onClick={() => router.history.back()} className={PILL} aria-label="Go back">
@@ -104,15 +104,15 @@ export function FamilyExplorer({ personId }: { personId: string }) {
           )}
           {meId && meId !== personId && (
             <Link to="/tree/$personId" params={{ personId: meId }} className={PILL}>
-              <House className="h-5 w-5" /> Me
+              <House className="hidden h-5 w-5 sm:block" /> Me
             </Link>
           )}
           <Link to="/tree/everyone" className={`${PILL} lg:order-4`}>
-            <Users className="h-5 w-5" /> Everyone
+            <Users className="hidden h-5 w-5 sm:block" /> Everyone
           </Link>
           {line.length > 2 && !walk.active && (
             <button onClick={() => walk.start(line)} className={`${PILL} lg:order-5`}>
-              <History className="h-5 w-5" />
+              <History className="hidden h-5 w-5 sm:block" />
               <span className="sm:hidden">Back in time</span>
               <span className="hidden sm:inline">Walk back in time</span>
             </button>
@@ -120,12 +120,12 @@ export function FamilyExplorer({ personId }: { personId: string }) {
         </nav>
 
         <div className="flex min-h-0 flex-1">
-          <main data-scroller className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-28 sm:pb-10">
-            <div className="px-5 pt-1 font-serif text-earth-900 lg:absolute lg:left-5 lg:top-24 lg:px-0 dark:text-white">
+          <main data-scroller className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-6 sm:pb-10">
+            <div className="flex items-baseline gap-3 px-5 pt-1 font-serif lg:block text-earth-900 lg:absolute lg:left-5 lg:top-24 lg:px-0 dark:text-white">
               {person.birthYear && (
-                <p className="text-4xl font-medium leading-none lg:text-5xl"><RollingYear year={person.birthYear} /></p>
+                <p className="text-3xl font-medium leading-none lg:text-5xl"><RollingYear year={person.birthYear} /></p>
               )}
-              <p className="mt-1 text-lg italic">{era.name}</p>
+              <p className="text-lg italic lg:mt-1">{era.name}</p>
             </div>
 
             <FamilyScene
@@ -151,7 +151,7 @@ export function FamilyExplorer({ personId }: { personId: string }) {
         <div
           role="group"
           aria-label="Walk back in time"
-          className="absolute inset-x-3 bottom-20 z-40 mx-auto flex max-w-md items-center gap-2 rounded-full bg-earth-900 py-2 pl-5 pr-2 text-white shadow-2xl sm:bottom-6 xl:right-96"
+          className="absolute inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center gap-2 rounded-full bg-earth-900 py-2 pl-5 pr-2 text-white shadow-2xl sm:bottom-6 xl:right-96"
         >
           <p className="min-w-0 flex-1 truncate text-base">
             {walk.atEnd ? "The furthest back we know" : `Generation ${walk.step} of ${walk.total}`}

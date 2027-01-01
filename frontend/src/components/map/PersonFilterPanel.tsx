@@ -33,7 +33,7 @@ export function PersonFilterPanel({ persons }: PersonFilterPanelProps) {
   return (
     <>
       {/* Trigger button */}
-      <div className="absolute top-32 left-2 sm:top-24 sm:left-6 z-30 pointer-events-auto">
+      <div className="absolute top-30 left-2 sm:top-34 sm:left-6 lg:top-24 short:top-20 z-30 pointer-events-auto">
         <button
           onClick={() => setPersonPanelOpen(!personPanelOpen)}
           className="flex items-center gap-2 bg-white/90 dark:bg-dark-card/90 backdrop-blur-md rounded-xl shadow-lg dark:shadow-black/20 border border-sage-200 dark:border-dark-border px-3 py-2.5 hover:bg-white dark:hover:bg-dark-card transition-colors"
@@ -50,7 +50,7 @@ export function PersonFilterPanel({ persons }: PersonFilterPanelProps) {
 
       {/* Slide-out panel */}
       <div
-        className={`absolute top-16 left-0 bottom-0 z-30 w-80 pointer-events-auto transition-[transform,visibility] duration-300 ease-in-out ${
+        className={`absolute top-16 left-0 bottom-0 z-[35] w-80 max-w-full sm:top-18 pointer-events-auto transition-[transform,visibility] duration-300 ease-in-out ${
           personPanelOpen ? "translate-x-0" : "invisible -translate-x-full"
         }`}
       >

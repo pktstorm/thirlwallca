@@ -62,7 +62,7 @@ export function MapQuickActions({ isLoadingTrail }: MapQuickActionsProps) {
             {isLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="hidden h-3.5 w-3.5 sm:block" />
             )}
             <span>{btn.label}</span>
           </button>

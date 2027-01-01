@@ -178,7 +178,7 @@ function LoginPage() {
           <Link
             to="/setup-link"
             search={{ email: email || undefined }}
-            className="mt-4 block text-center text-sm font-medium text-primary-dark dark:text-primary underline-offset-2 hover:underline"
+            className="mt-3 block py-2.5 text-center text-sm font-medium text-primary-dark dark:text-primary underline-offset-2 hover:underline"
           >
             First time signing in, or forgot your password?
           </Link>

@@ -33,7 +33,7 @@ export function TreeControls() {
   }
 
   return (
-    <div className="absolute bottom-44 sm:bottom-32 right-3 sm:right-4 z-10 flex flex-col gap-0 rounded-xl overflow-hidden shadow-lg dark:shadow-black/20 border border-sage-200 dark:border-dark-border">
+    <div className="absolute bottom-20 lg:bottom-50 right-3 sm:right-4 z-10 flex flex-col gap-0 rounded-xl overflow-hidden shadow-lg dark:shadow-black/20 border border-sage-200 dark:border-dark-border">
       {treeViewMode !== "orbital" && (
         <>
           <button

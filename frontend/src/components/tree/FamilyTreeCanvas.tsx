@@ -615,7 +615,7 @@ function FamilyTreeCanvasInner({
       />
       <MiniMap
         position="bottom-right"
-        className="!bg-white/90 !rounded-xl !border !border-sage-200 dark:!bg-dark-surface/90 dark:!border-dark-border"
+        className="max-lg:!hidden !bg-white/90 !rounded-xl !border !border-sage-200 dark:!bg-dark-surface/90 dark:!border-dark-border"
         style={{
           borderRadius: 12,
           marginBottom: 16,

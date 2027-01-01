@@ -4,6 +4,8 @@
 
 /* Enable class-based dark mode for Tailwind v4 */
 @custom-variant dark (&:where(.dark, .dark *));
+/* A phone on its side: wide, but with hardly any height */
+@custom-variant short (@media (max-height: 30rem));
 
 /* Custom theme configuration for Tailwind v4 */
 @theme {
@@ -292,6 +294,7 @@
       margin-inline: auto;
     }
     .react-flow__viewport :is(button, a),
+    .maplibregl-ctrl-attrib-button,
     [data-sonner-toast] button {
       min-width: 0;
       min-height: 0;
@@ -387,6 +390,18 @@
 .time-slider-thumb::-moz-range-thumb:active {
   cursor: grabbing;
   transform: scale(1.15);
+}
+
+/* A finger needs more to hold than a mouse does */
+@media (pointer: coarse) {
+  .time-slider-thumb::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+  }
+  .time-slider-thumb::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+  }
 }
 
 /* Hide the track on Firefox since we draw our own */

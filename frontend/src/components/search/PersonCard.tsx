@@ -106,7 +106,7 @@ export function PersonCard({ person }: PersonCardProps) {
             <Link
               to="/person/$personId"
               params={{ personId: person.id }}
-              className="text-lg font-bold text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors line-clamp-2"
+              className="text-lg font-bold text-earth-900 dark:text-dark-text group-hover:text-primary-dark dark:group-hover:text-primary transition-colors line-clamp-2 pointer-coarse:-mt-1.5 pointer-coarse:pt-1.5 pointer-coarse:min-h-10"
             >
               {fullName}
             </Link>

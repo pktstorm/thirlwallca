@@ -23,7 +23,7 @@ export function AddMemberButton({
     <>
       <button
         onClick={() => setModalOpen(true)}
-        className="flex items-center gap-3 bg-white dark:bg-dark-card pl-3 pr-5 py-2.5 rounded-full shadow-lg dark:shadow-black/20 border border-sage-200 dark:border-dark-border hover:shadow-xl dark:hover:shadow-black/30 hover:border-primary transition-all font-semibold text-sm dark:text-dark-text group"
+        className="flex items-center gap-2 bg-white dark:bg-dark-card pl-2 pr-3.5 py-2 sm:gap-3 sm:pl-3 sm:pr-5 sm:py-2.5 rounded-full shadow-lg dark:shadow-black/20 border border-sage-200 dark:border-dark-border hover:shadow-xl dark:hover:shadow-black/30 hover:border-primary transition-all font-semibold text-sm dark:text-dark-text group"
       >
         <span className="bg-primary text-earth-900 rounded-full p-1.5 shadow-sm group-hover:scale-110 transition-transform">
           <Plus className="h-4 w-4" />

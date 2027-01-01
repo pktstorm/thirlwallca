@@ -229,8 +229,8 @@ function MapPage() {
       <AppHeader />
 
       {/* Top controls row — simplified on mobile */}
-      <div className="absolute top-18 sm:top-16 left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-30 pointer-events-auto flex items-center gap-1.5 sm:gap-2 justify-center">
-        <div className="hidden sm:block">
+      <div className="absolute top-[4.25rem] sm:top-20 left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-30 pointer-events-auto flex items-center gap-1.5 sm:gap-2 justify-center">
+        <div className="hidden lg:block">
           <Breadcrumbs items={[{ label: breadcrumbLabel, active: true }]} />
         </div>
         <MapQuickActions isLoadingTrail={ancestorTrailLoading} />
@@ -290,9 +290,9 @@ function MapPage() {
         <PersonFilterPanel persons={allPersons} />
       )}
 
-      {/* Layer controls — above bottom nav on mobile */}
+      {/* Layer controls */}
       {!isLoading && hasData && (
-        <div className="absolute bottom-36 sm:bottom-6 left-2 sm:left-6 z-30 pointer-events-auto">
+        <div className="absolute bottom-27 left-2 sm:left-6 lg:bottom-6 short:bottom-4 z-30 pointer-events-auto">
           <MapLayerControls
             migrationCount={showMigrations ? migrationCount : 0}
             birthCount={placeCounts.birth}
@@ -302,16 +302,16 @@ function MapPage() {
         </div>
       )}
 
-      {/* Timeline slider — above bottom nav on mobile */}
+      {/* Timeline slider, clear of the map credit underneath */}
       {!isLoading && hasData && (
-        <div className="absolute bottom-20 inset-x-2 sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:-translate-x-1/2 z-30 pointer-events-auto">
+        <div className="absolute bottom-9 inset-x-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 lg:bottom-6 short:max-lg:left-54 short:max-lg:translate-x-0 z-30 pointer-events-auto">
           <MapTimelineSlider minYear={yearBounds[0]} maxYear={yearBounds[1]} />
         </div>
       )}
 
       {/* Ancestor trail legend (when in ancestor mode) */}
       {mapMode === "ancestor-trail" && ancestorTrail && (
-        <div className="absolute top-32 right-2 sm:top-24 sm:right-6 z-30 pointer-events-auto">
+        <div className="absolute top-30 right-2 sm:top-34 short:top-20 sm:right-6 z-30 pointer-events-auto">
           <div className="bg-white/90 dark:bg-dark-card/90 backdrop-blur-md rounded-xl border border-sage-200 dark:border-dark-border shadow-lg px-4 py-3 min-w-[160px]">
             <p className="text-xs font-semibold text-earth-900 dark:text-dark-text mb-2">Generation Legend</p>
             {[
