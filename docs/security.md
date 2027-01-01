@@ -39,13 +39,11 @@ To limit where `make ssh` works from, set `allowed_ssh_cidr` when you plan, for 
 
 ## 3. Require people to be signed in to see photos
 
-Wait at least 10 minutes, so the API has picked up the key. Sign in to the site and look in your browser's developer tools under Application > Cookies (Storage in Firefox and Safari): there should be three whose names begin with `CloudFront-`, with the path `/media`.
+`production.tfvars` has `require_signed_media = true`. The first time this is set up, or after replacing the key, set it to `false` until this check passes.
 
-Only then add this to `production.tfvars` and repeat step 2:
+Wait at least 10 minutes after step 2, so the API has picked up the key. Sign in, then open any photo in its own tab, so the address starts with `https://thirlwall.ca/media/`. In that tab's developer tools, look under Application > Cookies (Storage in Firefox and Safari). There should be three whose names begin with `CloudFront-`. They belong to `/media`, so other pages don't list them.
 
-```
-require_signed_media = true
-```
+Only then set it to `true` and repeat the plan and apply from step 2.
 
 Check that photos load when you're signed in, and not in a private window. If photos stop loading, set it back to `false` and apply again.
 
